@@ -131,6 +131,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}
  ${select('Renderer',['Auto','WebGPU','WebGL 2'],['auto','webgpu','webgl'].indexOf(s.renderer),'renderer')}
  <div class="row" id="reload-hint" hidden><span>Reload to switch renderer.</span>${b('reload','Save & reload')}</div>
+ ${check('Edge smoothing (Medium and up)','smoothing')}
  ${choice('Frame limit','cap',['Off','30 FPS','60 FPS','120 FPS'])}
  ${range('Field of view','fov',52,92)}
  ${choice('Sky','weather',['Live','Sun','Night','Rain'])}

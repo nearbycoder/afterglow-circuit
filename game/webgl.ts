@@ -1,4 +1,4 @@
-import {on,bloomPass,lightPass,mirrorPass} from './effects';
+import {on,bloomPass,lightPass,mirrorPass,smoothPass} from './effects';
 import { distant, type Mesh, type Queue, type Renderer } from './mesh';
 import meshVertex from '../shaders/mesh.vert.glsl';
 import meshFragment from '../shaders/mesh.frag.glsl';
@@ -60,8 +60,9 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  const glow=program(gl,postVertex,variant(postFragment,'GLOW'));
  const across=program(gl,postVertex,variant(postFragment,'CROSS'));
  const down=program(gl,postVertex,variant(postFragment,'DOWN'));
+ const edges=program(gl,postVertex,variant(postFragment,'EDGES'));
  const samplers=['atlas','shadows','sceneColor','sceneDepth','bay','air','blur','halo'];
- for(const pass of [opaque,mirror,post,lighting,glow,across,down]){
+ for(const pass of [opaque,mirror,post,lighting,glow,across,down,edges]){
   gl.useProgram(pass);
   samplers.forEach((name,i)=>{const loc=gl.getUniformLocation(pass,name);if(loc!==null)gl.uniform1i(loc,i)});
  }
@@ -70,8 +71,8 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  }
  type Target=ReturnType<typeof createTarget>;
  const map=createTarget(true,false),image=createTarget(true,true),bay=createTarget(true,true),
-  air=createTarget(false,true),halo=createTarget(false,true),temp=createTarget(false,true),empty=createTarget(false,true);
- const surfaces=[map,image,bay,air,halo,temp,empty];
+  air=createTarget(false,true),halo=createTarget(false,true),temp=createTarget(false,true),finish=createTarget(false,true),empty=createTarget(false,true);
+ const surfaces=[map,image,bay,air,halo,temp,finish,empty];
  const bind=(id:number,tex:WebGLTexture|null)=>{
   gl.activeTexture(gl.TEXTURE0+id);gl.bindTexture(gl.TEXTURE_2D,tex);
  };
@@ -123,6 +124,8 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
   draw(view,q){
    const w=canvas.width,h=canvas.height,shadow=Math.max(view[46],1);
    const bright=on(view,bloomPass),volume=on(view,lightPass),reflect=on(view,mirrorPass);
+   const smooth=on(view,smoothPass);
+   if(smooth)resize(finish,w,h);
    const blurScale=view[49]===4?3:4;
    resize(map,shadow,shadow);resize(image,w,h);
    if(reflect)resize(bay,Math.ceil(w/2),Math.ceil(h/2));
@@ -162,11 +165,12 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
     bind(6,temp.color);quad(halo,down);
    }
    bind(5,volume?air.color:empty.color);bind(7,bright?halo.color:empty.color);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(post);
+   if(smooth){quad(finish,post);bind(6,finish.color)}
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(smooth?edges:post);
    gl.drawArrays(gl.TRIANGLES,0,3);
   },
   dispose(){
-   for(const p of [opaque,depth,mirror,post,lighting,glow,across,down])gl.deleteProgram(p);
+   for(const p of [opaque,depth,mirror,post,lighting,glow,across,down,edges])gl.deleteProgram(p);
    gl.deleteBuffer(matrices);
    geom.forEach(g=>{gl.deleteBuffer(g.instances);gl.deleteBuffer(g.v);gl.deleteBuffer(g.e);gl.deleteVertexArray(g.vao)});
    gl.deleteTexture(atlas);

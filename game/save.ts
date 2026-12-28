@@ -6,7 +6,7 @@ export type RecordRun={time:number,score:number,chain:number,skater:number,split
 export type Settings={
  difficulty:number; assist:number; autoBalance:boolean; reduced:boolean; contrast:boolean;
  renderer:'auto'|'webgpu'|'webgl'; quality:number; volume:number; fx:number; fov:number;
- hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; steering:number; vibration:boolean; autoPush:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
+ hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; steering:number; vibration:boolean; smoothing:boolean; autoPush:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
 };
 export type Save={
  v:1; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
@@ -15,7 +15,7 @@ export type Save={
  latestZone:number; seen:string[]; minutes:number; story:boolean; lastTrack:number;
 };
 export const defaults:Settings={difficulty:1,assist:1,autoBalance:false,reduced:false,contrast:false,
- renderer:'auto',quality:0,volume:44,fx:65,fov:66,hints:true,touch:false,invert:false,sensitivity:1,cap:0,weather:0,effects:4095,exposure:100,deadzone:15,steering:1,vibration:true,autoPush:false,stickRight:false,touchScale:100,touchOpacity:100};
+ renderer:'auto',quality:0,volume:44,fx:65,fov:66,hints:true,touch:false,invert:false,sensitivity:1,cap:0,weather:0,effects:4095,exposure:100,deadzone:15,steering:1,vibration:true,smoothing:true,autoPush:false,stickRight:false,touchScale:100,touchOpacity:100};
 export const colors=[0x121126,0xfff6e4,0x474d75,0xe02b3f,0x60e8ff,0xffec17,0x04d49a,0xff6927,0xab6dff,0x0063f2,0xf2298b,0xa0ef3b,0x633954,0xf5b2c2,0x57a19a,0x743cf9,0xd26b3f,0xa9bed2,0x6029b0,0x34bbc0,0xb13d29,0xdef38a,0x214aa7,0xffb90c];
 export const swatches=['Ink','Rice','Slate','Hot sauce','Glacier','Volt','Cactus','Clementine','Wisteria','Lagoon','Punch','Lime','Plum','Sakura','Jade','Ultraviolet','Cinnamon','Chrome','Grape','Pool','Paprika','Pear','Denim','Honey'];
 export const closet=[

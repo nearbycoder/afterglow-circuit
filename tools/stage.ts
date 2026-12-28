@@ -21,7 +21,7 @@ export type Shot={
  light?:number,rain?:number,exposure?:number,start?:number,fov?:number,angle?:number,speed?:number,live?:boolean,
  model?:boolean,portrait?:boolean,blackout?:boolean,theme?:number,pose?:Partial<Record<keyof typeof R,number>>,
  gear?:Partial<Record<keyof typeof L,number>>,input?:[ticks:number,gas:number,turn:number,held:number,tap:number][],
- time?:number,effects?:number,quality?:number
+ time?:number,effects?:number,quality?:number,smoothing?:boolean
 };
 export async function setup(width:number,height:number,gpu=true){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -93,6 +93,7 @@ export async function setup(width:number,height:number,gpu=true){
   view[35]=time;view[40]=shot.light??0;view[41]=shot.rain??0;view[42]=p[R.thrust]+Math.max(0,p[R.speed]-18)*.036;
   view[43]=0;view[44]=width;view[45]=height;view[46]=[0,512,1024,2048,3072][quality];view[47]=1;
   const settings=profile.settings;settings.exposure=shot.exposure??100;settings.effects=shot.effects??4095;
+  settings.smoothing=shot.smoothing??true;
   configure(view,settings,quality,shot.portrait);
   if(!shot.portrait){live.backdrop.draw(q,view,550);city.draw(q,view,320)}
   gfx.draw(view,q);

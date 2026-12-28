@@ -1,4 +1,4 @@
-import {on,bloomPass,lightPass,mirrorPass} from './effects';
+import {on,bloomPass,lightPass,mirrorPass,smoothPass} from './effects';
 import sceneCode from '../shaders/scene.wgsl';
 import postCode from '../shaders/print.wgsl';
 import mipCode from '../shaders/mip.wgsl';
@@ -67,13 +67,17 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
    vertex:{module:shader,entryPoint:'mirrorVertex',buffers:attributes},
    fragment:{module:shader,entryPoint:'mirrorColor',targets:[{format:'rgba8unorm'}]},depthStencil:depth
   }),
-  quadPipeline('ambientColor'),quadPipeline('glowColor'),quadPipeline('blurX'),quadPipeline('blurY')
+  quadPipeline('ambientColor'),quadPipeline('glowColor'),quadPipeline('blurX'),quadPipeline('blurY'),
+  gpu.createRenderPipelineAsync({
+   label:'Subpixel coverage',layout:'auto',vertex:{module:post,entryPoint:'screenVertex'},
+   fragment:{module:post,entryPoint:'edgeColor',targets:[{format}]}
+  })
  ]).catch(async e=>{
   const info=await Promise.all([shader,post,mips].map(sh=>sh.getCompilationInfo()));
   const details=info.flatMap(a=>a.messages.map(m=>m.lineNum+':'+m.linePos+' '+m.message));
   gpu.destroy();throw Error(details.join('\n')||e.message);
  });
- const [sun,ink,screen,mipmap,mirror,ambient,glow,across,down]=setup;
+ const [sun,ink,screen,mipmap,mirror,ambient,glow,across,down,edges]=setup;
  const group=(layout:GPUBindGroupLayout,...resources:GPUBindingResource[])=>gpu.createBindGroup({layout,entries:resources.map((resource,binding)=>({binding,resource}))});
  const camera=group(common,{buffer:uniform});
  const textureUse=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT;
@@ -113,6 +117,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
   return {color,z:depth,view:color.createView(),depth:depth?.createView()};
  };
  let shadow:GPUTexture,shadowView:GPUTextureView;
+ let finished:GPUTexture|undefined,finalView:GPUTextureView,edgeGroup:GPUBindGroup;
  let image:Target,bay:Target,air:Target,halo:Target,ping:Target;
  const empty=scaled(1,1,1),linear=gpu.createSampler({minFilter:'linear',magFilter:'linear'});
  let materials:GPUBindGroup,water:GPUBindGroup,sky:GPUBindGroup,pages:GPUBindGroup;
@@ -188,12 +193,22 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
    if(on(view,bloomPass)){
     quad(halo.view,glow,seed);quad(ping.view,across,row);quad(halo.view,down,col);
    }
-   quad(ctx.getCurrentTexture().createView(),screen,pages);
+   const surface=ctx.getCurrentTexture().createView();
+   if(on(view,smoothPass)){
+    if(!finished||finished.width!==canvas.width||finished.height!==canvas.height){
+     finished?.destroy();
+     finished=make(canvas.width,canvas.height,format);
+     finalView=finished.createView();
+     edgeGroup=passes(edges,[[5,linear],[8,finalView]]);
+    }
+    quad(finalView,screen,pages);
+    quad(surface,edges,edgeGroup);
+   }else quad(surface,screen,pages);
 
    gpu.queue.submit([encoder.finish()]);
   },
   dispose(){
-   closed=true;ctx.unconfigure();
+   closed=true;ctx.unconfigure();finished?.destroy();
    for(const m of geo){m.vertex.destroy();m.indices.destroy()}
    batches?.destroy();uniform.destroy();release(image,bay,air,halo,ping,empty);shadow?.destroy();prints.destroy();
    gpu.destroy();

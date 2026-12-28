@@ -12,6 +12,7 @@ export const allEffects=(1<<effects.length)-1;
 export const lightPass=8|512;
 export const bloomPass=1024;
 export const mirrorPass=64;
+export const smoothPass=4096;
 export const on=(view:Float32Array,flags:number)=>(view[48]&flags)!==0;
 export function visibleWater(view:Float32Array){
  const x=view[32],z=view[34],a=view[36];
@@ -27,7 +28,8 @@ export function visibleWater(view:Float32Array){
  return false;
 }
 export function configure(view:Float32Array,settings:Settings,quality:number,wardrobe=false){
- let flags=settings.effects;
+ let flags=settings.effects&allEffects;
+ if(settings.smoothing&&quality>1)flags|=smoothPass;
  // Low uses pre-baked cavity shading and keeps the rest of the surface treatment.
  if(quality===1)flags&=~(lightPass|bloomPass|mirrorPass);
  if(wardrobe||!visibleWater(view))flags&=~mirrorPass;

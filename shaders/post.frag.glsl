@@ -20,8 +20,11 @@ vec3 blurSource(vec2 p) {return texture(blur,p).rgb;}
 // @include air.shared.wgsl
 // @include glow.shared.wgsl
 // @include look.shared.wgsl
+// @include edges.shared.wgsl
 void main(){
-#ifdef AIR
+#ifdef EDGES
+    pixel=smoothInk(uv);
+#elif defined(AIR)
     pixel=airAt(uv);
 #elif defined(GLOW)
     pixel=glowAt(uv);

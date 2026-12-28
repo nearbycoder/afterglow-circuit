@@ -26,6 +26,8 @@ fn blurSource(p:vec2f)->vec3f {return textureSampleLevel(source,smoothSampler,fl
 // @include air.shared.wgsl
 // @include glow.shared.wgsl
 // @include look.shared.wgsl
+// @include edges.shared.wgsl
+@fragment fn edgeColor(q:Quad)->@location(0) vec4f {return smoothInk(q.uv);}
 @fragment fn ambientColor(q:Quad)->@location(0) vec4f {return airAt(q.uv);}
 @fragment fn glowColor(q:Quad)->@location(0) vec4f {return glowAt(q.uv);}
 @fragment fn blurX(q:Quad)->@location(0) vec4f {return blurAt(q.uv,vec2f(1.,0.));}
