@@ -1,0 +1,168 @@
+/// Replayable challenge rules. Each task starts with a fresh rider and a fixed course.
+/// Results stay latched until the host constructs a new contract.
+namespace circuit
+
+@repr(C)
+@derive(Copy)
+pub struct Gate {
+    pub x:f32 = 0.0
+    pub y:f32 = 0.0
+    pub z:f32 = 0.0
+    pub radius:f32 = 5.4
+    pub art:f32 = 0.0
+}
+
+@repr(C)
+@derive(Copy)
+pub struct Contract {
+    pub kind: f32 = 0.0
+    pub limit: f32 = 90.0
+    pub target: f32 = 0.0
+    pub goal: f32 = 0.0
+    pub elapsed: f32 = 0.0
+    pub reached: f32 = 0.0
+    pub value: f32 = 0.0
+    pub points: f32 = 0.0
+    pub outcome: f32 = 0.0
+    pub chips: f32 = 0.0
+    pub launch: f32 = 0.0
+    pub alert: f32 = 0.0
+    pub drone_x: f32 = 0.0
+    pub drone_z: f32 = 0.0
+    pub pressure: f32 = 0.0
+    pub catches: f32 = 0.0
+    pub bonus: f32 = 0.0
+    pub rhythm: f32 = 0.0
+    pub damage: f32 = 0.0
+    pub last_jump: f32 = 0.0
+    pub last_touch: f32 = 0.0
+    pub last_serial: f32 = 0.0
+    pub tricks: f32 = 0.0
+    pub in_air: f32 = 0.0
+    pub finish: f32 = 0.0
+    pub streak: f32 = 0.0
+    pub best_chain: f32 = 0.0
+}
+
+priv fn pursue(mut c: Contract,p:Rider) {
+    let x=p.x-c.drone_x
+    let z=p.z-c.drone_z
+    let dist=(x*x+z*z).sqrt()
+    let surge=if dist>21.0 { 2.4 } else { 0.0 }
+    let rate=(10.6+c.pressure*1.7+surge).min(19.0)
+    let move_by=(DT*rate/dist.max(0.05)).min(1.0)
+    c.drone_x+=x*move_by
+    c.drone_z+=z*move_by
+    if dist<5.0 && c.elapsed>2.0 && p.mode!=RAIL && p.mode!=WALL && p.mode!=AIR {
+        c.alert+=DT*0.58
+    } else { c.alert=(c.alert-0.43*DT).max(0.0) }
+    if c.alert>=1.0 { c.outcome= -3.0 }
+}
+
+@export("ac_contract")
+pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
+    if c.outcome!=0.0 || c.launch<=0.0 { return }
+    c.elapsed+=DT
+    c.points=p.bank+p.combo
+    c.best_chain=c.best_chain.max(p.chain)
+    if p.jump_count!=c.last_jump {
+        c.last_jump=p.jump_count
+        let phase=(c.elapsed*c.rhythm/60.0).rem_euclid(1.0)
+        if phase<0.22 || phase>0.78 { c.bonus+=1.0 }
+    }
+    if p.serial>c.last_serial {
+        c.last_serial=p.serial
+        if p.last>=1.0 && p.last<=32.0 { c.tricks+=1.0 }
+    }
+    if p.mode==AIR { c.in_air+=DT }
+    c.damage=p.fail_count
+    if c.kind==2.0 && c.damage>=3.0 { c.outcome= -2.0; return }
+    if c.kind==7.0 {
+        pursue(mut c,p)
+        if c.outcome!=0.0 { return }
+    }
+    if c.kind==6.0 && p.combo_count+p.fail_count>0.0 && c.best_chain>0.0 && c.best_chain<c.target {
+        c.outcome= -4.0
+        return
+    }
+    let i=c.reached.to_u64()
+    if i<gates.len() {
+        let g=gates[i]
+        let dx=p.x-g.x
+        let dz=p.z-g.z
+        let close=dx*dx+dz*dz<=g.radius*g.radius
+        let active=g.art==0.0 || lit&(1u32<<(g.art.to_u32()-1))!=0
+        // Street gates are vertical ribbons. A roof socket must be reached on its own level.
+        let height=if g.art!=0.0 { (p.y-g.y).abs()<3.5 } else { p.y>=g.y-2.2 }
+        if close && active && height {
+            c.reached+=1.0
+            c.last_touch=c.elapsed
+        }
+    }
+    c.value=match c.goal.to_u32() {
+        1 => c.points
+        2 => p.rail_m
+        3 => p.manual_m
+        4 => p.wall_m
+        5 => p.drift_m
+        6 => c.in_air
+        7 => p.boost_m
+        8 => c.best_chain
+        9 => c.tricks
+        10 => c.bonus
+        11 => c.chips
+        12 => p.max_speed*3.6
+        13 => p.distance
+        14 => p.rail_count
+        15 => p.flow
+        _ => c.reached
+    }
+    if c.elapsed>c.limit { c.outcome= -1.0; return }
+    if c.reached.to_u64()>=gates.len() && c.value>=c.target {
+        c.outcome=1.0
+        c.finish=c.elapsed
+    }
+}
+
+test "courier arrival needs the correct sequence and intact cargo" {
+    let p=Rider {}
+    let gates=[Gate { x:33.0 },Gate {}]
+    let c=Contract { launch:1.0,kind:2.0 }
+    contract(mut c,p,gates,0)
+    assert c.reached==0.0
+    p.x=33.0
+    contract(mut c,p,gates,0)
+    assert c.reached==1.0 && c.outcome==0.0
+    p.x=0.0
+    contract(mut c,p,gates,0)
+    assert c.outcome==1.0
+    let damaged=Contract { launch:1.0,kind:2.0 }
+    p.fail_count=3.0
+    contract(mut damaged,p,gates,0)
+    assert damaged.outcome== -2.0
+}
+
+test "a roof installation cannot be claimed from the pavement" {
+    let p=Rider {}
+    let c=Contract { launch:1.0,kind:3.0 }
+    let course=[Gate { y:7.1,art:2.0 }]
+    contract(mut c,p,course,2)
+    assert c.reached==0.0
+    p.y=7.1
+    contract(mut c,p,course,1)
+    assert c.reached==0.0
+    contract(mut c,p,course,2)
+    assert c.outcome==1.0
+}
+
+test "a pursuit recognises losing the tail on rails" {
+    let p=Rider {}
+    let c=Contract { launch:1.0,kind:7.0,elapsed:4.0,alert:0.92 }
+    let course=[Gate { y:5.0,x:42.5 }]
+    p.mode=RAIL
+    for _ in 0..260 { contract(mut c,p,course,0) }
+    assert c.alert<0.01
+    p.mode=0.0
+    for _ in 0..260 { contract(mut c,p,course,0) }
+    assert c.outcome== -3.0
+}

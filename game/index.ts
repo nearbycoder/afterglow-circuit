@@ -1,77 +1,238 @@
-import { City,nearest } from './space';
+import { City,inZone } from './space';
 import { MovingCity,Sparks } from './living';
-import { districts } from '../website/lib/catalog';
 import { Kernel } from './kernel';
-import { R,R0 } from './schema';
-import { Queue,kit } from './mesh';
+import { R,R0,C,L } from './schema';
+import { Queue,kit,type Renderer } from './mesh';
 import { webgl } from './webgl';
 import { prints } from './prints';
 import { Input } from './input';
-import { Chase } from './camera';
-import { tricks,modes,number } from './tricks';
+import { Chase,clamp } from './camera';
+import { Profile } from './save';
+import { Run } from './mission';
+import { Atlas } from './map';
+import { Radio } from './audio';
+import { Menu } from './menu';
+import { Markers } from './marks';
+import { HUD } from './hud';
+import { paint,type Design } from './studio';
+import { spawn,type Activity } from '../worlds/courses';
+import { districts } from '../website/lib/catalog';
 
-export async function start(root:HTMLElement) {
- const canvas=root.querySelector('canvas')!;
+const fixedStep=1/120;
+export async function start(root:HTMLElement){
+ const canvas=root.querySelector<HTMLCanvasElement>('#stage')!;
  const ui=root.querySelector<HTMLElement>('#ui')!;
  const load=root.querySelector<HTMLElement>('#loader')!;
  const progress=(pct:number,msg:string)=>{
-  load.querySelector('output')!.textContent=msg;
-  load.querySelector('progress')!.value=pct;
+  load.hidden=false;load.querySelector('output')!.textContent=msg;load.querySelector('progress')!.value=pct;
  };
- progress(15,'Threading the wheel frames…');
- const city=new City();
- const initial=Number(location.hash.match(/^#zone-(\d)$/)?.[1]||0)%7;
- const [k,meshes,,sheets]=await Promise.all([Kernel.load(),kit(),city.load(initial),prints()]);
- const living=new MovingCity(k), sparks=new Sparks();
- progress(76,'Warming the pavement…');
- const gfx=webgl(canvas,meshes,sheets);
+ progress(8,'Threading the wheel frames…');
+ const player=new Profile(),city=new City(),data=player.data;
+ const initial=Number(location.hash.match(/^#zone-([0-6])$/)?.[1]??data.latestZone);
+ let pct=12;
+ const stage=async<T>(p:Promise<T>,message:string)=>{
+  const result=await p;progress(pct+=15,message);return result;
+ };
+ const [k,meshes,,sheets]=await Promise.all([
+  stage(Kernel.load(),'Checking the bearings…'),stage(kit(),'Fitting the skates…'),
+  stage(city.load(initial),'Opening '+districts[initial].name+'…'),stage(prints(),'Hanging the signs…')
+ ]);
+ const living=new MovingCity(k),sparks=new Sparks(),run=new Run(k,player),radio=new Radio(player,initial);
+ const atlas=new Atlas(city,run),markers=new Markers(city,run,sparks);
  const q=new Queue(),camera=new Chase(),events=new AbortController();
- const input=new Input(canvas,events.signal);
- const ctx=canvas.getContext('webgl2')!;
- const debug=ctx.getExtension('WEBGL_debug_renderer_info');
- const soft=!!debug&&/swiftshader|llvmpipe|software/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL));
- let time=0,here=initial;
- const spawn=()=>{
-  k.rider.set(R0);k.rider[R.z]=districts[here].z+(here===6?93:97);k.rider[R.x]=districts[here].x;k.rider[R.y]=here===6?16:0;
-  camera.first=true;
+ const input=new Input(canvas,events.signal),hud=new HUD(ui,input,radio,markers,atlas);
+ const redraw=(sheet:number,d:Design)=>{
+  sheets[sheet].getContext('2d')!.resetTransform();
+  paint(sheets[sheet],d);
  };
- spawn();
- input.command=key=>{if(key==='KeyR')spawn()};
- ui.innerHTML='<div id="first-hud">Old Quarter <div>Prism Bay</div></div>';
- const hud=ui.querySelector<HTMLElement>('div div')!;
- let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0;
- const tick=(now:number)=>{
-  const size=soft?Math.min(1,880/canvas.clientWidth):Math.min(1.6,devicePixelRatio);
-  const w=Math.max(1,Math.round(canvas.clientWidth*size)),h=Math.max(1,Math.round(canvas.clientHeight*size));
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-  const dt=Math.max(0,Math.min(.15,(now-last)/1000));
-  elapsed+=now-last;frames++;
-  if(elapsed>700){fps=Math.round(frames*1000/elapsed);frames=elapsed=0}
-  last=now;debt+=dt;
-  input.poll(dt);time+=dt;
-  here=city.stream(k.rider[R.x],k.rider[R.z]);
-  q.clear();
-  const limit=soft?145:260;
-  living.sample(city,q,time,[],limit);
-  while(debt>=1/120){
-   k.step(input.gas,input.turn,input.held,input.pressed,input.look);
-   input.pressed=input.look=0;
-   debt-=1/120;
-  }
-  if(k.rider[R.y]<-15)spawn();
+ for(const [id,d] of Object.entries(data.murals))redraw(+id+48,d);
+ if(data.designs.length)redraw(47,data.designs.at(-1)!);
+ progress(81,'Preparing lights and outlines…');
+ const gfx:Renderer=webgl(canvas,meshes,sheets);
+ const gl=canvas.getContext('webgl2')!;
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const soft=!!ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+ let worldTime=0,here=initial,day=0,rain=0;
+ let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0,stopped=false;
+ let savedAt=0,bank=0,distance=0,lights=player.lights,lastGood=[...spawn(initial),0],safeAge=0;
+ const bankChanges=()=>{
   const p=k.rider;
-  const view=camera.update(k,input,dt,w/h);
-  view[35]=now/1000;view[42]=p[R.boosted];
-  view[44]=w;view[45]=h;view[46]=soft?512:2048;view[47]=soft?.78:1;
-  city.draw(q,view,limit);q.add(k.figure());
-  sparks.update(dt,q,p,k.outfit[12],false);
-  gfx.draw(view,q);
-  hud.parentElement!.firstChild!.textContent=districts[here].name;
-  hud.textContent=modes[p[R.mode]]+' • '+Math.round(p[R.speed]*3.6)+' km/h  '+number(p[R.combo]+p[R.bank])+'  '+tricks[p[R.last]]+' '+fps+' fps';
-  handle=requestAnimationFrame(tick);
+  data.total+=Math.max(0,p[R.bank]-bank);bank=p[R.bank];
+  data.best=Math.max(data.best,p[R.best]);
+  data.far+=Math.max(0,p[R.distance]-distance);distance=p[R.distance];
  };
- tick(performance.now());
- load.hidden=true;
- canvas.focus({preventScroll:true});
- return ()=>{cancelAnimationFrame(handle);events.abort();gfx.dispose()};
+ const set=()=>{
+  const s=player.settings;
+  player.apply(k.rider,k.outfit);
+  input.invert=s.invert;input.sensitivity=s.sensitivity;
+  camera.fov=s.fov;camera.reduced=s.reduced;
+  hud.settings();radio.settings();player.save();
+ };
+ const place=(pos:number[],yaw=0)=>{
+  const p=k.rider;
+  p[R.x]=pos[0];p[R.y]=pos[1];p[R.z]=pos[2];p[R.yaw]=p[R.travel]=yaw;
+  lastGood=[pos[0],pos[1],pos[2],yaw];
+  camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
+ };
+ const reset=(zone:number,event?:Activity,replay=false,initial=false)=>{
+  bankChanges();here=zone;hud.onZone(zone,true);
+  bank=distance=0;k.rider.set(R0);run.event=undefined;
+  if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
+  place(event?.start??spawn(zone),event?.yaw);
+  player.apply(k.rider,k.outfit);
+  player.visit(zone);radio.follow(zone,!!event);city.key=Infinity;
+  safeAge=0;markers.near=-1;
+  if(!initial)hud.notice(event?event.title:districts[zone].name,2);
+ };
+ const go=async(zone:number,event?:Activity,ghost=false)=>{
+  menu.busy=true;input.clear();
+  if(!city.zones.has(zone))progress(57,'Catching the tram to '+districts[zone].name+'…');
+  try{
+   await city.load(zone);if(stopped)return;
+   reset(zone,event,ghost);
+   menu.busy=false;menu.close();last=performance.now();debt=0;
+  }catch{
+   menu.busy=false;menu.close();hud.notice('Travel failed. Check your connection and try again.');
+  }finally{load.hidden=true}
+ };
+ const fullscreen=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen({navigationUI:'hide'})}
+  catch{hud.notice('Fullscreen unavailable. Use your browser’s fullscreen control.')}
+ };
+ const print=(d:Design,index:number)=>{
+  data.designs=data.designs.filter(p=>p.name!==d.name).slice(-11);
+  data.designs.push(d);redraw(47,d);gfx.update(47,sheets[47]);
+  if(index<0){hud.notice('Saved to sketchbook   /   Equip in Crew');player.save();return}
+  const newWall=!data.murals[index];data.murals[index]=d;lights=player.lights;
+  redraw(48+index,d);gfx.update(48+index,sheets[48+index]);
+  if(newWall)k.e.ac_reward(k.p,55,325);
+  const p=k.rider;
+  sparks.burst(p[R.x],p[R.y]+1.32,p[R.z],0x1affcb,41,2.2);radio.sparkle();
+  const done=lights[here]===7;
+  hud.notice(done?'Circuit live  /  The neighborhood is back':newWall?'Light rail and lift active  /  +3 rep':'Remix updated',4);
+  if(done&&!run.event)radio.follow(here,false,true);
+  player.save();
+ };
+ const menu=new Menu(hud,{go,set,fullscreen,print,renderer:()=>gfx.name});
+ reset(initial,undefined,false,true);set();
+ if(player.error)hud.notice(player.error,8);
+ input.isMenu=()=>menu.open||menu.busy;
+ input.command=key=>menu.command(key);
+ input.unlock=()=>radio.unlock();
+ city.fault=message=>hud.notice(message);
+ const pause=()=>{
+  if(!menu.open&&!menu.busy&&k.rider[R.distance]>1)menu.show('Ride');
+  player.save();input.clear();
+ };
+ const opts={signal:events.signal};
+ window.addEventListener('pagehide',()=>player.save(),opts);
+ window.addEventListener('resize',()=>menu.canvas(),opts);
+ canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();pause();progress(80,'Restoring graphics…')},opts);
+ canvas.addEventListener('webglcontextrestored',()=>location.reload(),opts);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){pause();radio.ctx?.suspend().catch(()=>{})}
+  else{radio.ctx?.resume().catch(()=>{});last=performance.now()}
+ },opts);
+ let rollingQuality=soft?1:3,slow=0,fast=0;
+ let lastCrew=0;
+ const tick=(now:number)=>{
+  if(stopped)return;
+  handle=requestAnimationFrame(tick);
+  const settings=player.settings;
+  const cap=[0,30,60,120][settings.cap];
+  if(cap&&now-last+.6<1000/cap&&now>last)return;
+  const dt=Math.max(0,Math.min(.125,(now-last)/1000));
+  input.poll(dt);
+  if(menu.open||menu.busy||document.hidden){
+   debt=0;last=now;
+   if(!menu.isCrew||document.hidden)return;
+   if(now-lastCrew<33)return;
+   lastCrew=now;menu.canvas();
+  }else{
+   elapsed+=now-last;frames++;last=now;
+   if(elapsed>950){
+    fps=Math.round(frames*1000/elapsed);frames=elapsed=0;
+    if(!settings.quality){
+     const expected=cap||60;
+     slow=fps<Math.min(42,expected*.78)?slow+1:0;
+     fast=fps>=Math.min(57,expected*.96)?fast+1:0;
+     if(slow>=2&&rollingQuality>1){rollingQuality--;slow=0}
+     if(fast>=10&&rollingQuality<3){rollingQuality++;fast=0}
+    }
+   }
+  }
+  const quality=settings.quality||rollingQuality;
+  const px=canvas.clientWidth||1,py=canvas.clientHeight||1;
+  const scale=Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,soft?880:1040,1480,2272,3240][quality]/Math.max(px,py));
+  const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  q.clear();
+  let view:Float32Array;
+  const p=k.rider;
+  if(menu.isCrew){
+   const hold=p.slice();
+   p.set(R0);p[R.yaw]=menu.angle;p[R.age]=settings.reduced?0:now*.001;
+   q.add(k.figure());p.set(hold);
+   q.part(0,0,-.13,0,8,.25,8,0xfbde00);
+   q.part(0,0,2,-2.9,12,7,.1,0x0f53e5,12);
+   q.part(7,0,.006,0,2.04,.4,2.04,0x201933);
+   q.part(21,-.2,1.38,-2.4,3.28,3.28,.07,0xffea1b,12,0,0,.29);
+   const range=Math.max(2.97,1.7*h/w);
+   view=k.frame(0,1.25,range,0,.065,w/h,.81,4);
+   view[40]=view[41]=view[42]=0;
+  }else{
+   worldTime+=dt;data.minutes+=dt/60;debt+=dt;
+   const zone=city.stream(p[R.x],p[R.z]);
+   if(zone!==here&&city.zones.has(zone)&&inZone(p[R.x],p[R.z])>=0){
+    here=zone;player.visit(here);hud.onZone(here);radio.follow(here,!!run.event);
+    if(!data.seen.includes('district-'+zone)){data.seen.push('district-'+zone);k.e.ac_reward(k.p,56,242)}
+   }
+   const limit=[0,141,192,247,315][quality];
+   living.sample(city,q,worldTime,lights,limit);
+   const go=input.gas>0||input.pressed!==0||input.held!==0;
+   while(debt>=fixedStep){
+    const next=inZone(p[R.x],p[R.z]);
+    if(next>=0&&!city.zones.has(next)){debt=0;break}
+    p[R.grip]=1-rain*.15;
+    k.step(input.gas,input.turn,input.held,input.pressed,input.look);
+    if(run.event)run.tick(lights[run.event.zone],go);
+    input.pressed=input.look=0;debt-=fixedStep;
+    if(run.event&&run.state[C.outcome])break;
+   }
+   safeAge+=dt;
+   if(p[R.mode]===0&&p[R.y]>=-.4&&inZone(p[R.x],p[R.z])>=0&&safeAge>1.8){
+    lastGood=[p[R.x],p[R.y]+.1,p[R.z],p[R.yaw]];safeAge=0
+   }
+   if(p[R.y]<-8){
+    place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
+    p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
+   }
+   const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);
+   const wet=settings.weather?+(settings.weather===3):clamp((Math.sin(worldTime*.033-1)-.69)*3.42,0,1);
+   day+=(night-day)*Math.min(1,dt*1.45);rain+=(wet-rain)*Math.min(1,dt*.85);
+   view=camera.update(k,input,dt,w/h);
+   view[40]=day;view[41]=rain;view[42]=settings.reduced?0:p[R.boosted]+Math.max(0,p[R.speed]-18)*.036;
+   view[43]=settings.reduced?0:radio.peak;
+   city.draw(q,view,limit);q.add(k.figure());
+   markers.sample(q,p,worldTime,dt,here);
+   run.draw(q,p,worldTime);
+   sparks.update(dt,q,p,k.outfit[L.trail],settings.reduced);
+   radio.update(p,dt,run.event?run.state[C.reached]:0,markers.venue);
+   hud.draw(p,view,dt,fps,gfx.name,q.groups.reduce((n,b)=>n+b.n,0));
+   const result=run.finish();bankChanges();
+   if(result){radio.follow(here,false);menu.call(result.event,result)}
+   if(worldTime-savedAt>11){player.save();savedAt=worldTime}
+  }
+  view[35]=worldTime;
+  view[44]=w;view[45]=h;view[46]=[0,512,1024,2048,3072][quality];view[47]=[0,.78,.94,1,1.25][quality];
+  gfx.draw(view,q);
+ };
+ const dispose=()=>{
+  stopped=true;cancelAnimationFrame(handle);player.save();events.abort();radio.close();gfx.dispose();
+  ui.replaceChildren();
+ };
+ try{tick(performance.now())}catch(e){dispose();throw e}
+ load.hidden=true;canvas.focus({preventScroll:true});
+ return dispose;
 }
+

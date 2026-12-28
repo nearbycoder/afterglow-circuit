@@ -59,6 +59,7 @@ export class Queue {
 }
 export interface Renderer {
  readonly name: string
+ update(layer:number,sheet:HTMLCanvasElement):void
  draw(view:Float32Array, q:Queue):void
  dispose():void
 }

@@ -1,0 +1,136 @@
+import {crew,districts,tracks} from '../website/lib/catalog';
+import {campaign,sideEvents,modes,advice,objective,type Activity} from '../worlds/courses';
+import {chapters} from '../worlds/story';
+import {tricks,number} from './tricks';
+import {type Profile,countOptions,closet,options,requirement,type Settings} from './save';
+import {escapeHtml as esc,label,time,shortTime} from './share';
+import type {Result} from './mission';
+import {icon,portrait} from './hud';
+import type {Radio} from './audio';
+import {asset} from './kernel';
+
+export const siteRoot=()=>new URL('../',import.meta.url).href;
+export const b=(action:string,title:string,style='')=>`<button class="${style}" data-act="${action}">${title}</button>`;
+export function select(title:string,names:readonly string[],index:number,action:string){
+ return `<label class="pref">${title}<select data-select="${action}" aria-label="${title}">${names.map((name,i)=>`<option value="${i}" ${index===i?'selected':''}>${esc(name)}</option>`).join('')}</select></label>`;
+}
+export function heads(title:string,sub:string){
+ return `<div class="head-row"><h2>${title}</h2><p>${sub}</p></div>`;
+}
+export function dialogue(a:Activity,player:Profile,result?:Result){
+ const data=player.data,character=crew[a.speaker];
+ const old=data.records[a.id],finish=!!result,win=result?.win,free=a.index<0,fest=a.index===51&&win;
+ const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
+ const tip=advice[a.kind];
+ const labelText=finish?win?(fest?'Festival live!':result.personal?'Personal best':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ return `<article class="conversation" style="--d:${districts[a.zone].color}">
+  <div class="caller"><img src="${portrait(a.speaker)}" alt=""><b>${character.name}</b></div>
+  <div class="call">
+   <span class="eyebrow">${labelText}</span>
+   <h2>${esc(a.title)}</h2>
+   <p class="talk">${win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
+   ${finish?`<div class="results">${[['Time',time(result!.elapsed)],['Score',number(result!.score)],['Chain',String(result!.chain)],['Rep','+'+result!.rep]].map(([name,n])=>`<div>${name}<strong>${n}</strong></div>`).join('')}</div>`:
+   `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${shortTime(seconds)}</b>
+   <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
+   ${old?`<p class="pb">Best  •  ${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
+   <div class="row actions-call">
+   ${finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
+   ${b('start',finish?'Retry':'Start ride ↗',!win||free?'main-action':'soft')}
+   ${old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
+   ${b('resume',finish?'Free roam':'Back to city')}</div>
+  </div></article>`;
+}
+
+export const controlsList=[
+ ['W / S','Left stick ↑ ↓','Push / brake'],
+ ['A / D','Left stick ← →','Carve and balance'],
+ ['Drag / right drag','Right stick','Steer / orbit camera'],
+ ['Space × 2','A × 2','Jump, then jump again in air'],
+ ['Hold Shift','Right trigger','Spend Flow on a boost'],
+ ['Hold Q + turn','Left bumper','Slide around a corner'],
+ ['Hold F','Left trigger','Manual to hold a combo'],
+ ['Land on rail / hold G','Approach a rail','Grind or jump across to transfer'],
+ ['Jump at a wall','A near a wall','Ride along it, kick away or pull up'],
+ ['J K L I / Z X C V','X B Y RB','Grab, spin, flip or special'],
+ ['E','D-pad up','Paint a Remix wall'],
+ ['M / Enter','View / Menu','Map / story call'],
+ ['R','Left stick click','Respawn or restart the run'],
+ ['[ / ] / N','D-pad ← →','Previous, next, toggle sound'],
+ ['P / U','Routes menu','Place a checkpoint / edit route'],
+ ['H / Esc','D-pad down / Menu','Controls / pause'],
+ ['B / F3','Settings','Hide HUD / telemetry'],
+];
+export function instructions(){
+ const rows=controlsList.map(r=>`<tr>${r.map(c=>'<td>'+c+'</td>').join('')}</tr>`).join('');
+ const dirs=['Neutral','←','→','↑','↓','↖','↗','↙ or ↘'];
+ return heads('Field guide','Your momentum carries through jumps, transfers and wall kicks.')+`
+ <div class="columns manual"><div><h3>Controls</h3>
+ <table><thead><tr><th>Keys</th><th>Gamepad</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+ <div><h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
+ <table><thead><tr><th>Stick</th><th>J</th><th>K</th><th>L</th><th>I</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
+ ${['Rail','Wall'].map((s,i)=>`<tr><td>${s}</td>${[0,1,2,3].map(j=>'<td>'+tricks[43+i*4+j]+'</td>').join('')}</tr>`).join('')}</tbody></table>
+ <h3>Keep the chain alive</h3><p>Land cleanly, then link another move before the yellow bar runs out. Keep the balance needle centered. Repeats earn less. Above 80% Flow you get higher jumps, longer wall rides and stronger air control.</p>
+ <h3>Read the street</h3><p>Mint diamonds mark Remix walls. Stars power springboards. Tiny white dots are vinyl chips and pink dots are rare pressings. Earn reputation from chips, jobs and art to unlock gear. Touch players can use the on-screen stick and trick buttons together.</p></div></div>`;
+}
+
+export function collection(player:Profile){
+ const d=player.data;
+ const unlocked=closet.reduce((n,[key])=>n+options(key).filter((_,i)=>requirement(key,i)<=player.rep).length,0);
+ const stats=[['Story calls',player.stage+' / 52'],['Side events',sideEvents.filter(a=>d.records[a.id]).length+' / 105'],
+  ['Chips',d.chips.length+' / 126'],['Secret pressings',player.secrets+' / 21'],['Remix walls',Object.keys(d.murals).length+' / 21'],['Gear',unlocked+' / '+countOptions],
+  ['Distance',(d.far/1000).toFixed(2)+' km'],['Time',Math.floor(d.minutes)+' min'],['Best chain',number(d.best)],['Points banked',number(d.total)]];
+ const badges=[
+  ['First pressing',d.chips.length>=1,'Collect a vinyl chip'],
+  ['Night Shift',player.stage>0,'Finish the first story call'],
+  ['Route planner',d.courses.length>0,'Publish a line to your route book'],
+  ['House painter',Object.keys(d.murals).length>=3,'Light three walls'],
+  ['Wide awake',new Set(d.visits).size===7,'Skate all seven districts'],
+  ['All city',player.lights.every(x=>x===7),'Light every wall'],
+  ['Selector',player.secrets===21,'Find all secret pressings'],
+  ['Headliner',d.story,'Throw the festival'],
+ ];
+ const recent=Object.keys(d.records).reverse().map(id=>{
+  const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id);
+  return `<tr><td>${a?esc(a.title):'Custom line'}</td><td>${crew[r.skater]?.nick||'Local'}</td><td>${time(r.time)}</td><td>${number(r.score)}</td></tr>`
+ }).join('');
+ return heads('Your record',player.rep+' rep   /   '+(player.available?'Saved on this device':'Session only'))+`
+ <div class="totals">${stats.map(([name,v])=>`<div><span>${name}</span><b>${v}</b></div>`).join('')}</div>
+ <div class="columns"><div><h3>Achievements</h3><div class="badge-list">${badges.map(([name,won,how])=>`<div class="${won?'won':''}"><b>${won?'★':'☆'} ${name}</b><span>${how}</span></div>`).join('')}</div></div>
+ <div><h3>Personal bests</h3>${recent?`<table><thead><tr><th>Run</th><th>Rider</th><th>Time</th><th>Score</th></tr></thead><tbody>${recent}</tbody></table>`:'<p>Your fastest lines and highest scores will land here. Finish a job to save a record.</p>'}</div></div>`;
+}
+export function settings(player:Profile,radio:Radio,gpu:string){
+ const s=player.settings;
+ const range=(name:string,k:keyof Settings,min:number,max:number,step=1)=>`<label class="pref">${name}<span><input aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${s[k]}" data-set="${k}"><b>${s[k]}</b></span></label>`;
+ const check=(name:string,k:keyof Settings)=>`<label class="pref">${name}<input aria-label="${name}" type="checkbox" ${s[k]?'checked':''} data-set="${k}"></label>`;
+ const choice=(name:string,k:keyof Settings,values:string[])=>select(name,values,Number(s[k]),'set-'+k);
+ const t=tracks[radio.index];
+ return heads('Settings',gpu+'   /   Saved on this device')+`<div class="columns prefs">
+ <div><h3>Skating</h3>
+ ${choice('Difficulty','difficulty',['Easy','Arcade','Expert'])}
+ ${choice('Rail assist','assist',['Off • hold G','Standard','Wide'])}
+ ${check('Automatic balance','autoBalance')}
+ ${check('Control hints','hints')}
+ ${check('Touch controls','touch')}
+ ${range('Turn sensitivity','sensitivity',.3,2.5,.1)}
+ ${check('Invert camera tilt','invert')}
+ <h3>Display</h3>
+ ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}
+ ${select('Renderer',['Auto','WebGPU','WebGL 2'],['auto','webgpu','webgl'].indexOf(s.renderer),'renderer')}
+ <div class="row" id="reload-hint" hidden><span>Reload to switch renderer.</span>${b('reload','Save & reload')}</div>
+ ${choice('Frame limit','cap',['Off','30 FPS','60 FPS','120 FPS'])}
+ ${range('Field of view','fov',52,92)}
+ ${choice('Sky','weather',['Live','Sun','Night','Rain'])}</div>
+ <div><h3>Accessibility</h3>
+ ${check('Reduce motion','reduced')}
+ ${check('High contrast HUD','contrast')}
+ <p>Easy adds time, wider landing windows and more balance range. Changes to event timers apply at the next start.</p>
+ <h3>Prism FM</h3><div class="radio-sheet">
+ <img src="${asset('../art/'+t.art)}" alt=""><div><b>${t.title}</b><p>${t.genre}</p>
+ <div class="row">${b('previous',icon('back'))}${b('mute',icon(radio.muted?'mute':'sound'))}${b('skip',icon('next'))}${b('auto','Auto DJ')}</div></div></div>
+ ${range('Music','volume',0,100)}${range('Sound effects','fx',0,100)}
+ ${select('Track',tracks.map(x=>x.title),radio.index,'radio')}
+ <h3>Tools</h3><div class="row">${b('fullscreen','Fullscreen')}${b('profiler','Telemetry')}${b('backup','Export save')}${b('defaults','Defaults')}</div>
+ <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p></div>
+ </div>`;
+}
+

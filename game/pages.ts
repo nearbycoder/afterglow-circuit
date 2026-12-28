@@ -1,0 +1,83 @@
+import {crew,districts} from '../website/lib/catalog';
+import {campaign,sideEvents,customEvent,modes,walls,objective} from '../worlds/courses';
+import {chapters} from '../worlds/story';
+import {b,select,heads,siteRoot} from './book';
+import {icon,portrait,type HUD} from './hud';
+import {escapeHtml as esc,label,time} from './share';
+import {type Profile,closet,options,requirement,color,hex,type Slot} from './save';
+
+export function ride(hud:HUD,here:number){
+ const run=hud.hints.run,player=run.player,job=run.event,stage=player.stage,next=campaign[stage];
+ const caller=job||next||sideEvents[here*15];
+ const d=districts[here];
+ return heads('On hold',d.name+'   /   '+d.local)+`<div class="ride-view">
+  <div class="flyer" style="--d:${d.color}"><img src="${portrait(player.active)}" alt=""><b>${crew[player.active].nick}</b></div>
+  <div class="call"><span class="eyebrow">${job?'In progress':next?'Next story call   /   '+label(stage+1):'Afterparty  /  Local event'}</span>
+  <h2>${esc(caller.title)}</h2><p>${districts[caller.zone].name}   •   ${objective(caller)}</p>
+  <div class="row">${b('resume','Resume ↗','main-action')}${job?b('restart','Retry')+b('quit','Leave event'):b(next?'next':'local','View call')}</div>
+  <h3>Locals say</h3><p>${d.guide}</p>
+  <div class="row">${b('help','Controls')}${b('reset','Respawn')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
+  </div></div>`;
+}
+export function cityPage(hud:HUD,id:number){
+ const zone=districts[id],p=hud.hints.run.player,lights=p.lights[id];
+ return heads(zone.name,zone.local+'   /   '+zone.spot)+`<div class="map-page">
+  <div><canvas width="780" height="780" aria-label="Neighborhood map. Select a spot to place a waypoint."></canvas>
+   <div class="map-legend"><span>▲ You</span><span>◆ Remix</span><span>• Vinyl</span><span>● Secret</span></div></div>
+  <div><div class="city-layout">${[3,6,-1,4,1,5,2,0,-1].map(i=>i<0?'<div></div>':`<button style="--d:${districts[i].color}" data-act="zone-${i}" aria-pressed="${i===id}">${districts[i].name}</button>`).join('')}</div>
+  <p>${zone.bio}</p><p class="map-progress">${p.data.chips.filter(n=>Math.floor(n/18)===id).length}/18 chips   •   ${sideEvents.filter(n=>n.zone===id&&p.data.records[n.id]).length}/15 local events</p>
+  <div class="row">${b('warp',hud.hints.run.event?'Leave job & travel ↗':'Fast travel ↗','main-action')}${b('local','Local events')}</div>
+  <h3>Pin a Remix wall</h3><div class="row">${walls[id].map((w,i)=>b('pin-'+i,(lights&(1<<i)?'★ ':'')+['Street','West','East'][i]+(w[1]>(id===6?16:1)?' ↑':''))).join('')}</div>
+  <p>Tap the map to place a waypoint. A job’s gates take priority while you ride.</p></div></div>`
+}
+export function jobs(player:Profile,zone:number,chap:number,side:boolean){
+ const list=side?sideEvents.filter(a=>a.zone===zone):campaign.filter(a=>a.chapter===chap);
+ return heads('Dispatch',label(player.stage)+' / 52 story calls   •   '+sideEvents.filter(a=>player.data.records[a.id]).length+' / 105 local events')+
+ `<div class="row shelf">${b('story','Story',side?'':'on')}${b('side','Local events',side?'on':'')}
+ ${side?select('District',districts.map(d=>d.name),zone,'events'):select('Chapter',[...chapters.map(([name],i)=>(i+1)+'   '+name),'8   The festival'],chap,'chapter')}</div>
+ <div class="jobs">${list.map(a=>{
+  const old=player.data.records[a.id];
+  return `<button data-act="job-${a.id}" ${!side&&a.index>player.stage?'disabled':''}>
+   <img src="${portrait(a.speaker)}" alt=""><span><small>${modes[a.kind]}   /   ${districts[a.zone].name}</small><strong>${esc(a.title)}</strong></span>
+   <span class="description">${objective(a)}</span><b>${old?'★ '+time(old.time):!side&&a.index>player.stage?'Locked':'Open ↗'}</b></button>`
+ }).join('')}</div>`;
+}
+export function gear(player:Profile,index:number){
+ const who=player.active,c=crew[who],slot=closet[index][0],on=player.data.outfits[who]?.[slot];
+ const stats=['Push','Turn','Lift','Glide','Style','Balance'];
+ return `<div class="gear-page">
+  <div class="turntable"><div id="model" aria-label="3D outfit preview"></div><div class="row">${b('left',icon('left'))}<span>Rotate</span>${b('right',icon('right'))}</div></div>
+  <div class="rack"><div class="row person"><h2>${c.name}</h2><span>${c.role}   /   ${player.rep} rep</span></div>
+   <p>“${c.line}”</p>
+   <div class="faces">${crew.map((a,i)=>`<button data-act="skater-${i}" aria-pressed="${who===i}" aria-label="${a.name}" title="${a.name}"><img src="${portrait(i)}" alt=""></button>`).join('')}</div>
+   <div class="abilities">${c.stats.map((v,i)=>`<div>${stats[i]}<i style="--p:${(v-.8)*180}%"></i></div>`).join('')}</div>
+   ${select('Customize',closet.map(k=>k[1]),index,'slot')}
+   <div class="gear-picks">${options(slot).map((name,i)=>{
+    const n=color(slot,i),cost=requirement(slot,i);
+    return `<button title="${name}${cost>player.rep?' • '+cost+' rep':''}" aria-label="${name}" data-act="wear-${i}" aria-pressed="${i===on}" ${cost>player.rep?'disabled':''} style="${n?'background:'+hex(n):''}">${n?'':name}${cost>player.rep?'<span>'+cost+'</span>':''}</button>`;
+   }).join('')}</div>
+   <p>${on===undefined?'Original':options(slot)[on]}   •   Earn rep from chips, murals and events. Numbers show rep needed.</p>
+   <div class="row">${b('resume','Skate ↗','main-action')}${b('factory','Original fit')}${b('patch','My print')}</div>
+  </div></div>`;
+}
+
+export function lines(hud:HUD){
+ const m=hud.hints,p=m.run.player;
+ const creating=m.tracing&&m.draft.length;
+ return heads('Route book','Record up to 41 gates and share your own challenge.')+
+ `<div class="columns routes"><div><h3>${creating?'Editing line   /   '+Math.max(0,m.draft.length-1)+' gates':'Make a new line'}</h3>
+ <p>Start where you’re standing. Skate to the next spot and hit P to drop a checkpoint. Use U to come back and set the rules.</p>
+ <div class="row">${creating?b('resume','Keep marking ↗','main-action')+b('remove','Undo gate')+b('cancel','Discard'):b('record',m.run.event?'Leave job & start marking':'Start marking ↗','main-action')}</div>
+ ${creating?`<div class="print-rules"><label class="pref">Name<input id="route-name" maxlength="36" value="Line ${p.data.courses.length+1}"></label>
+ ${select('Mode',['Circuit','Freestyle','Courier','Ghost race'],0,'kind')}
+ <label class="pref">Time in seconds<input id="limit" type="number" min="15" max="900" value="90"></label>
+ <label class="pref" id="target-pref" hidden>Points to earn<input id="points" type="number" min="1" max="999999" value="3000"></label>
+ ${b('store','Save line')}</div>`:''}
+ <h3>Exchange</h3><textarea maxlength="100000" placeholder="Paste an AC1-line code" aria-label="Route code"></textarea>
+ <div class="row">${b('import','Load route')}${b('copy','Copy code')}</div><output role="status"></output></div>
+ <div><h3>My lines</h3>${p.data.courses.map((a,i)=>{
+  const event=customEvent(a);
+  return `<div class="saved-line"><strong>${esc(a.name)}</strong><span>${modes[a.kind]} • ${event.gates.length} gates • ${a.seconds}s</span><div class="row">${b('run-'+i,'Ride')}${b('code-'+i,'Share')}${b('delete-'+i,'Remove')}</div></div>`
+ }).reverse().join('')||'<p>No saved routes yet. You can keep up to 16 lines here. Copy a code to share a route or back it up.</p>'}</div></div>`;
+}
+

@@ -75,6 +75,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  };
  return {
   name:'WebGL 2',
+  update(layer,sheet){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);upload(sheet,layer);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)},
   draw(view,q){
    const w=canvas.width,h=canvas.height,shadow=Math.max(view[46],1);
    if(w!==width||h!==height){

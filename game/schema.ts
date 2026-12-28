@@ -3,3 +3,5 @@ export const R = { x:0, y:1, z:2, yaw:3, speed:4, age:5, stride:6, mode:7, trick
 export const R0 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -90, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1];
 export const L = { skin:0, hair:1, style:2, jacket:3, pants:4, boots:5, wheels:6, stripe:7, graphic:8, gear:9, phones:10, bag:11, trail:12, gloves:13, build:14, shirt:15, hat:16, eyes:17 } as const;
 export const L0 = [12084542, 16731402, 0, 16767239, 2696259, 16774875, 16735507, 1578023, 0, 0, 16766471, 0, 16750592, 1315883, 0, 16775887, 0, 3347766];
+export const C = { kind:0, limit:1, target:2, goal:3, elapsed:4, reached:5, value:6, points:7, outcome:8, chips:9, launch:10, alert:11, drone_x:12, drone_z:13, pressure:14, catches:15, bonus:16, rhythm:17, damage:18, last_jump:19, last_touch:20, last_serial:21, tricks:22, in_air:23, finish:24, streak:25, best_chain:26 } as const;
+export const C0 = [0, 90, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];

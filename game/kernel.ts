@@ -11,6 +11,7 @@ export interface Exports {
   ac_harbor: (...args:number[])=>number
   ac_reward: (...args:number[])=>void
   ac_bank: (address:number)=>void
+  ac_contract: (...args:number[])=>void
 }
 export const root = new URL('./', import.meta.url);
 export function asset(file: string) { return new URL(file,root).href }

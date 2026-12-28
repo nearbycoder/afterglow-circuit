@@ -1,0 +1,267 @@
+import {campaign,activities,customEvent,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
+import {districts} from '../website/lib/catalog';
+import {type Profile,closet,defaults,requirement} from './save';
+import {type Result} from './mission';
+import {icon,type HUD} from './hud';
+import {studio,fresh,type Design} from './studio';
+import {heads,dialogue,collection,settings,instructions} from './book';
+import {ride,gear,lines,jobs,cityPage} from './pages';
+import {decodeCode,encodeCode} from './share';
+import {asset} from './kernel';
+import {R} from './schema';
+
+export interface Host {
+ go:(zone:number,event?:Activity,ghost?:boolean)=>void;
+ set:()=>void;
+ print:(d:Design,wall:number)=>void;
+ fullscreen:()=>void;
+ renderer:()=>string;
+}
+const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
+type Page=typeof tabs[number]|'Call';
+export class Menu {
+ box:HTMLElement;
+ player:Profile;
+ tab:Page='Ride';
+ open=false;
+ zone=0;chapter=0;side=false;slot=0;
+ angle=2.62;
+ busy=false;
+ event?:Activity;result?:Result;
+ confirmation='';
+ constructor(readonly hud:HUD,readonly host:Host){
+  this.box=hud.dialog;this.player=hud.hints.run.player;
+  this.box.onclick=e=>{
+   const target=(e.target as Element).closest<HTMLElement>('[data-act]');
+   if(target){this.act(target.dataset.act!,target);return}
+   if(e.target===this.box&&this.tab!=='Studio')this.close();
+  };
+  this.box.onchange=e=>{
+   const target=e.target as HTMLSelectElement;
+   if(target.dataset.select)this.select(target.dataset.select,+target.value);
+  };
+  this.box.oninput=e=>{
+   const target=e.target as HTMLInputElement;
+   const id=target.dataset.set;
+   if(id){
+    const value=target.type==='checkbox'?target.checked:+target.value;
+    Object.assign(this.player.settings,{[id]:value});
+    if(target.nextElementSibling)target.nextElementSibling.textContent=String(value);
+    this.host.set();
+   }
+  };
+ }
+ get markers(){return this.hud.hints}
+ get run(){return this.markers.run}
+ get playerZone(){return this.hud.zone}
+ get isCrew(){return this.open&&this.tab==='Crew'}
+ close(){
+  if(this.busy)return;
+  this.box.hidden=true;this.box.replaceChildren();this.open=false;
+  this.hud.el.hidden=this.hud.hide;this.hud.radio.pause(false);this.hud.input.clear();
+  this.canvas();
+  this.hud.input.canvas.focus({preventScroll:true});this.host.set();
+ }
+ canvas(){
+  const stage=this.hud.input.canvas;
+  if(this.isCrew){
+   const rect=this.box.querySelector('#model')?.getBoundingClientRect();
+   if(rect&&rect.width&&rect.height)stage.style.cssText=`top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;z-index:4;pointer-events:none;clip-path:polygon(4% 0%,100% 1%,96% 99%,0% 100%);`;
+  }else if(stage.hasAttribute('style'))stage.removeAttribute('style');
+ }
+ show(tab:Page,keep=false){
+  if(this.busy)return;
+  if(!this.open){
+   this.zone=this.playerZone;this.chapter=Math.min(7,Math.floor(this.player.stage/7));
+   this.side=false;
+   this.hud.input.clear();this.hud.radio.pause(true);
+   this.open=true;this.hud.el.hidden=true;this.box.hidden=false;
+   this.player.save();
+  }
+  if(!keep)this.confirmation='';
+  this.tab=tab;
+  const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
+  const p=this.player;
+  let body='';
+  switch(tab){
+   case 'Ride':body=ride(this.hud,this.playerZone);break;
+   case 'Map':body=cityPage(this.hud,this.zone);break;
+   case 'Jobs':body=jobs(p,this.zone,this.chapter,this.side);break;
+   case 'Crew':body=gear(p,this.slot);break;
+   case 'Studio':body=heads('Remix studio',this.markers.near>=0?'Wall '+(this.markers.near+1)+'   /   '+districts[this.playerZone].name:'Sketchbook   /   '+p.data.designs.length+' of 12')+'<div id="ink-panel"></div>';break;
+   case 'Routes':body=lines(this.hud);break;
+   case 'Records':body=collection(p);break;
+   case 'Settings':body=settings(p,this.hud.radio,this.host.renderer());break;
+   case 'Help':body=instructions();break;
+   case 'Call':body=dialogue(this.event!,p,this.result);break;
+  }
+  this.box.innerHTML=`<div class="menu-frame ${tab==='Call'?'scene':''}"><div class="menu-chrome">
+   <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
+   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</nav>
+   <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
+  </div><div class="menu-body" data-page="${tab}">${body}</div></div>`;
+  const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
+  q('.menu-body').scrollTop=y;
+  q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(tab==='Map')this.map();
+  if(tab==='Studio'){
+   const index=this.markers.near;
+   const d=p.data.murals[index]||p.data.designs.at(-1)||fresh(this.playerZone);
+   studio(q('#ink-panel'),d,p.data.designs,index,(design:Design)=>{
+    this.host.print(design,index);this.close()
+   });
+  }
+  this.canvas();
+  const primary=this.box.querySelector<HTMLElement>('.main-action')||q<HTMLElement>('button[aria-pressed=true]');
+  if(!keep)primary?.focus({preventScroll:true});
+ }
+ map(){
+  const c=this.box.querySelector('canvas')!,d=districts[this.zone],id=this.zone,atlas=this.hud.atlas;
+  c.onclick=e=>{
+   const r=c.getBoundingClientRect();
+   this.markers.setPin(d.x+((e.clientX-r.x)/r.width-.5)*288,-1,d.z+((e.clientY-r.y)/r.height-.5)*288);
+   this.close();this.hud.notice('Waypoint set');
+  };
+  c.style.opacity='.48';
+  atlas.city.load(id).then(()=>{
+   if(!c.isConnected)return;
+   atlas.draw(c,this.run.k.rider,144,0,id,this.markers.pin);
+   c.style.opacity='1';
+  }).catch(()=>{if(c.isConnected)c.replaceWith('District unavailable. Try again once connected.')});
+ }
+ call(a:Activity,result?:Result){this.event=a;this.result=result;this.show('Call')}
+ next(){const a=campaign[this.player.stage];if(a)this.call(a);else this.show('Jobs')}
+ select(action:string,n:number){
+  const s=this.player.settings;
+  if(action==='chapter'){this.chapter=n;this.show('Jobs')}
+  if(action==='events'){this.zone=n;this.show('Jobs')}
+  if(action==='slot'){this.slot=n;this.show('Crew',true)}
+  if(action==='radio'){this.hud.radio.manual=true;this.hud.radio.tune(n);this.show('Settings',true)}
+  if(action==='kind')this.box.querySelector<HTMLElement>('#target-pref')!.hidden=n!==1;
+  if(action==='renderer'){s.renderer=(['auto','webgpu','webgl'] as const)[n];this.box.querySelector<HTMLElement>('#reload-hint')!.hidden=false;this.host.set()}
+  if(action.startsWith('set-')){Object.assign(s,{[action.slice(4)]:n});this.host.set()}
+ }
+ async act(action:string,button?:HTMLElement){
+  if(this.busy)return;
+  const h=this.hud,m=this.markers,p=this.player,d=p.data,r=this.run,radio=h.radio;
+  const [cmd,arg]=action.split('-'),n=+arg;
+  const q=<T extends HTMLElement=HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
+  if(cmd==='tab'){this.show(arg as Page);return}
+  if(cmd==='job'){
+   const a=activities.find(e=>e.id===action.slice(4));
+   if(a&&(a.index<0||a.index<=p.stage))this.call(a);
+   return;
+  }
+  if(this.tab==='Routes'&&['store','import','delete','copy','code','remove','cancel','run','record'].includes(cmd)){
+   const line=d.courses[n],out=q('output'),text=q<HTMLTextAreaElement>('textarea');
+   if(cmd==='record'){
+    m.tracing=true;m.draft=[];r.event=undefined;
+    m.add(r.k.rider);this.close();return;
+   }
+   if(cmd==='run'){this.call(customEvent(line));return}
+   if(cmd==='code'){text.value=encodeCode('line',line);text.select();out.textContent='Share this code to send your route.';return}
+   if(cmd==='copy'){
+    if(!text.value){out.textContent='Choose Share on a saved line first.';return}
+    text.select();try{await navigator.clipboard.writeText(text.value);out.textContent='Route code copied.'}catch{out.textContent='Use Copy on the selected code.'}
+    return;
+   }
+   if(cmd==='remove'&&m.draft.length>1)m.draft.pop();
+   if(cmd==='cancel'){m.tracing=false;m.draft=[]}
+   if(cmd==='delete'){
+    if(this.confirmation!==action){this.confirmation=action;button!.textContent='Confirm removal';return}
+    d.courses.splice(n,1);this.confirmation='';
+   }
+   if(cmd==='import'||cmd==='store'){
+    if(d.courses.length>=16){out.textContent='Your book is full. Save a code, then remove one line.';return}
+    let data:unknown;
+    if(cmd==='import'){try{data=decodeCode('line',text.value)}catch{}}
+    else{
+     if(m.draft.length<2){out.textContent='Drop one checkpoint after your starting point.';return}
+     const v=(id:string)=>q<HTMLInputElement>(id).value;
+     data={name:v('#route-name').trim(),points:m.draft,seconds:+v('#limit'),target:+v('#points'),kind:[0,1,2,5][+v('[data-select=kind]')]};
+    }
+    if(!safeCourse(data)){out.textContent='Check the code, route name, checkpoint positions and time (15–900s).';return}
+    const line:Course={name:data.name,points:data.points,seconds:data.seconds,target:data.target,kind:data.kind};
+    d.courses.push(line);
+    if(cmd==='store'){m.tracing=false;m.draft=[]}
+   }
+   p.save();this.show('Routes',true);return;
+  }
+  switch(cmd){
+   case 'resume':this.close();break;
+   case 'reset':case 'restart':this.host.go(r.event?.zone??this.playerZone,r.event,r.replay);break;
+   case 'quit':r.event=undefined;radio.follow(this.playerZone,false);this.close();h.notice('Back to free roam');break;
+   case 'help':this.show('Help');break;
+   case 'next':this.next();break;
+   case 'local':this.side=true;this.show('Jobs');break;
+   case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,cmd==='ghost');break;
+   case 'warp':this.host.go(this.zone);break;
+   case 'zone':this.zone=n;this.show('Map',true);break;
+   case 'story':case 'side':this.side=cmd==='side';this.show('Jobs');break;
+   case 'pin':m.pin=walls[this.zone][n];this.close();h.notice('Remix wall pinned  /  '+districts[this.zone].name);break;
+   case 'left':case 'right':this.angle+=cmd==='left'?-1.08:1.08;break;
+   case 'patch':case 'skater':case 'wear':case 'factory':{
+    if(cmd==='skater'){d.skater=n;this.angle=2.62}
+    const look=d.outfits[p.active]??={};
+    if(cmd==='factory')d.outfits[p.active]={};
+    if(cmd==='patch'){
+     if(!d.designs.length){this.show('Studio');return}
+     look.graphic=15;this.angle=.21;
+    }
+    if(cmd==='wear'){
+     const slot=closet[this.slot][0];
+     if(requirement(slot,n)>p.rep)return;
+     if(look[slot]===n)delete look[slot];else look[slot]=n;
+     if(slot==='graphic'||slot==='bag')this.angle=.21;
+    }
+    this.host.set();this.show('Crew',true);break;
+   }
+   case 'auto':radio.follow(this.playerZone,!!r.event,true);this.show('Settings',true);break;
+   case 'previous':case 'skip':radio.next(cmd==='previous'?-1:1);this.show('Settings',true);break;
+   case 'mute':radio.toggle();h.settings();this.show('Settings',true);break;
+   case 'fullscreen':this.host.fullscreen();break;
+   case 'profiler':h.profile=!h.profile;q('#setting-note').textContent='Telemetry '+(h.profile?'on':'off')+'   /   F3';break;
+   case 'backup':{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
+    a.download='prism-bay-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);break;
+   }
+   case 'defaults':d.settings={...defaults};this.host.set();this.show('Settings',true);break;
+   case 'reload':p.save();location.reload();break;
+  }
+ }
+ command(key:string){
+  if(this.busy)return;
+  const h=this.hud,r=this.run,radio=h.radio;
+  if(key==='F11'){this.host.fullscreen();return}
+  if(key==='F3'){h.profile=!h.profile;return}
+  if(this.open){
+   if(key==='Escape'){this.close();return}
+   if(key==='Enter'&&h.input.gamepad){(document.activeElement as HTMLElement)?.click();return}
+   if(key.startsWith('Arrow')){
+    const available=Array.from(this.box.querySelectorAll<HTMLElement>('button:not(:disabled),select,input,a')).filter(x=>x.offsetWidth);
+    const dir=['ArrowLeft','ArrowUp'].includes(key)?-1:1;
+    const i=available.indexOf(document.activeElement as HTMLElement);
+    const focused=available[(i+dir+available.length)%available.length];
+    focused?.focus({preventScroll:true});focused?.scrollIntoView({block:'nearest',inline:'nearest'});return;
+   }
+   if(key==='KeyM')this.tab==='Map'?this.close():this.show('Map');
+   if(key==='KeyH')this.tab==='Help'?this.close():this.show('Help');
+   return;
+  }
+  switch(key){
+   case 'Escape':case 'Tab':this.show('Ride');break;
+   case 'KeyM':this.show('Map');break;
+   case 'KeyT':this.show('Jobs');break;
+   case 'KeyU':this.show('Routes');break;
+   case 'KeyH':this.show('Help');break;
+   case 'KeyE':if(this.markers.near<0)h.notice('Sketchbook  /  Pin a wall on the map to install');this.show('Studio');break;
+   case 'KeyP':this.markers.add(r.k.rider);break;
+   case 'KeyB':h.hide=!h.hide;h.el.hidden=h.hide;break;
+   case 'Enter':if(r.event)this.show('Ride');else if(this.markers.tracing)this.show('Routes');else this.next();break;
+   case 'KeyR':this.host.go(r.event?.zone??this.playerZone,r.event,r.replay);break;
+   case 'KeyN':radio.toggle();h.settings();h.notice(radio.muted?'Muted':'Sound on');break;
+   case 'BracketLeft':case 'BracketRight':radio.next(key==='BracketLeft'?-1:1);break;
+  }
+ }
+}
+

@@ -31,10 +31,15 @@ export class Input {
   const opts={signal};
   window.addEventListener('keydown',e=>{
    if(e.metaKey||e.ctrlKey||e.altKey)return;
+   if(e.code==='F11'||e.code==='F3')e.preventDefault();
+   if(e.code==='Enter'&&this.isMenu()&&e.target instanceof HTMLButtonElement)return;
+   if(e.code.startsWith('Arrow')&&this.isMenu()&&e.target instanceof HTMLButtonElement)e.preventDefault();
    if(e.target instanceof HTMLElement && e.target.matches('input,select,textarea,[contenteditable=true]')&&e.code!=='Escape')return;
    if(!this.isMenu()&&(e.code.startsWith('Arrow')||controls[e.code]||e.code==='Tab'))e.preventDefault();
    if(!e.repeat) {
+    const inMenu=this.isMenu();
     this.unlock();this.command(e.code);
+    if(inMenu)return;
     if(!this.isMenu()){this.keys.add(e.code);this.pressed|=controls[e.code]||0;}
    }
   },opts);
@@ -84,12 +89,15 @@ export class Input {
   if(p){
    p.buttons.forEach((b,i)=>{if(b.pressed){buttons|=pad[i]||0;padBits|=1<<i;}});
    const edge=padBits&~this.previousPad;
-   for(const [b,code] of [[9,'Escape'],[8,'KeyM'],[10,'KeyR'],[11,'KeyE'],[12,'KeyE'],[13,'KeyH'],[14,'BracketLeft'],[15,'BracketRight']] as const){
+   const menu=this.isMenu();
+   if(!menu)for(const [b,code] of [[9,'Escape'],[8,'KeyM'],[10,'KeyR'],[11,'KeyE'],[12,'KeyE'],[13,'KeyH'],[14,'BracketLeft'],[15,'BracketRight']] as const){
     if(edge&(1<<b))this.command(code);
    }
-   if(this.isMenu()){
+   if(menu){
     if(edge&1)this.command('Enter');
-    if(edge&2)this.command('Escape');
+    if(edge&(2|512))this.command('Escape');
+    if(edge&(1<<14))this.command('ArrowLeft');
+    if(edge&(1<<15))this.command('ArrowRight');
     if(edge&(1<<12))this.command('ArrowUp');
     if(edge&(1<<13))this.command('ArrowDown');
    } else {

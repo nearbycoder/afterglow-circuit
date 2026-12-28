@@ -187,6 +187,6 @@ pub fn spillway(mut s:Scene) {
     s.rail(v(0.0,2.83,60.0),v(-1.9,0.83,27.0),GOLD,false)
     s.kicker(v(0.0,2.3,-89.0),7.2,4.6,12.0,0.0,MINT)
     s.rail(v(0.0,4.7,-95.0),v(0.0,9.07,-126.0),GOLD,false)
-    s.kicker(v(-7.0,4.29,-89.0),4.4,8.58,28.0,2.0,TANG,false)
+    s.kicker(v(-8.6,4.29,-89.0),4.4,8.58,28.0,2.0,TANG,false)
 }
 
