@@ -1,0 +1,26 @@
+{
+  "name": "afterglow-circuit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "setup": "bash tools/setup.sh",
+    "assets": "bash tools/kit.sh",
+    "engine": "bash tools/engine.sh",
+    "bundle": "node tools/bundle.mjs",
+    "dev": "npm run bundle && npm --prefix website run dev",
+    "build": "npm run bundle && npm --prefix website run build",
+    "test": "bash tools/test.sh",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p website/tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@webgpu/types": "0.1.74",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

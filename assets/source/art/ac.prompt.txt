@@ -1,0 +1,9 @@
+Use case: logo-brand
+Asset type: One original small header logo and favicon for an arcade skating videogame.
+Text (verbatim): "AC"
+Primary request: Draw a punchy, iconic uppercase A and uppercase C in pure white, interlocking with tight kerning and just enough transparent separation to read AC immediately at tiny scale. Make the two letters chunky, angular, forward-leaning graffiti brush lettering, with crisp lightning-bolt cutouts through the strokes. A single bright lemon-yellow four-point sparkle star sits over the upper-right corner of the C. The star should be just large enough to remain visible at 24px.
+Style: Hand-inked signwriting with thick marker strokes, a few deliberate ink streaks, confident speed cuts and a powerful silhouette. Custom Y2K racing brush lettering rising slightly to the right. Very crisp flat vector-like artwork.
+Palette: Only solid opaque pure white letters (#FFFFFF) and one solid bright lemon-yellow star (#FFEF00). Intended for placement on a black UI, so keep lettering WHITE.
+Composition: Landscape canvas, compact overall mark about 1.5 times as wide as it is tall. Center it, fill the canvas, leave very little safety margin and keep all tips inside the frame.
+Background: True transparent alpha everywhere outside the mark, including through all cutouts, counters and gaps.
+Avoid: No text besides AC. No black ink, black backing, outlines, gray, gradients, shadows, bevels, dimensional effects, 3D, texture overlay, frame, badge, other icons, mockup or background.

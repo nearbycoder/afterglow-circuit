@@ -1,0 +1,117 @@
+/// Common affine scene graph. Columns are local image axes, and w stores translation.
+namespace circuit
+
+@derive(Copy)
+pub struct V { pub x: f32, pub y: f32, pub z: f32 }
+@inline pub fn v(x: f32, y: f32, z: f32) -> V { V { x,y,z } }
+@inline pub fn V.plus(a: V, b: V) -> V { v(a.x+b.x,a.y+b.y,a.z+b.z) }
+@inline pub fn V.minus(a: V, b: V) -> V { v(a.x-b.x,a.y-b.y,a.z-b.z) }
+@inline pub fn V.mul(a: V, f: f32) -> V { v(a.x*f,a.y*f,a.z*f) }
+@inline pub fn V.cross(a: V, b: V) -> V { v(a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x) }
+@inline pub fn V.mag(a: V) -> f32 { (a.x*a.x+a.y*a.y+a.z*a.z).sqrt() }
+@inline pub fn V.norm(a: V) -> V { a.mul(1.0/a.mag().max(0.00001)) }
+
+@derive(Copy)
+pub struct Frame {
+    pub x: V = V { x: 1.0, y: 0.0, z: 0.0 }
+    pub y: V = V { x: 0.0, y: 1.0, z: 0.0 }
+    pub z: V = V { x: 0.0, y: 0.0, z: 1.0 }
+    pub p: V = V { x: 0.0, y: 0.0, z: 0.0 }
+}
+@inline pub fn Frame.apply(f: Frame, p: V) -> V { f.p.plus(f.x.mul(p.x)).plus(f.y.mul(p.y)).plus(f.z.mul(p.z)) }
+@inline pub fn Frame.shift(f: Frame, x: f32, y: f32, z: f32) -> Frame {
+    Frame { x: f.x, y: f.y, z: f.z, p: f.apply(v(x,y,z)) }
+}
+pub fn Frame.pitch(f: Frame, r: f32) -> Frame {
+    let a = r.cos()
+    let b = r.sin()
+    Frame { x: f.x, y: f.y.mul(a).plus(f.z.mul(b)), z: f.z.mul(a).minus(f.y.mul(b)), p: f.p }
+}
+pub fn Frame.yaw(f: Frame, r: f32) -> Frame {
+    let a = r.cos()
+    let b = r.sin()
+    Frame { x: f.x.mul(a).minus(f.z.mul(b)), y: f.y, z: f.z.mul(a).plus(f.x.mul(b)), p: f.p }
+}
+pub fn Frame.roll(f: Frame, r: f32) -> Frame {
+    let a = r.cos()
+    let b = r.sin()
+    Frame { x: f.x.mul(a).plus(f.y.mul(b)), y: f.y.mul(a).minus(f.x.mul(b)), z: f.z, p: f.p }
+}
+pub fn beam_frame(a: V, b: V) -> Frame {
+    let axis = b.minus(a).norm()
+    let side = if axis.z.abs() > 0.99 { v(0.0,1.0,0.0) } else { v(0.0,0.0,1.0) }
+    let across = axis.cross(side).norm()
+    Frame { p: a.plus(b).mul(0.5),x: across,y: axis,z: across.cross(axis) }
+}
+
+/// Draw records map directly to five per-instance float4 vertex attributes.
+@repr(C)
+@derive(Copy)
+pub struct Stamp {
+    pub xx:f32, pub xy:f32, pub xz:f32, pub tx:f32
+    pub yx:f32, pub yy:f32, pub yz:f32, pub ty:f32
+    pub zx:f32, pub zy:f32, pub zz:f32, pub tz:f32
+    pub r:f32, pub g:f32, pub b:f32, pub material:f32
+    pub u:f32, pub v_scale:f32, pub layer:f32, pub mesh:f32
+}
+
+/// Solids use centre + extent. Rails use two endpoints. Metadata markers have kind >= 10.
+@repr(C)
+@derive(Copy)
+pub struct Shape {
+    pub kind:f32 = 0.0
+    pub x:f32 = 0.0
+    pub y:f32 = 0.0
+    pub z:f32 = 0.0
+    pub w:f32 = 1.0
+    pub h:f32 = 1.0
+    pub d:f32 = 1.0
+    pub tag:f32 = 0.0
+}
+
+pub struct Scene {
+    pub pieces: Vec<Stamp> = []
+    pub shapes: Vec<Shape> = []
+}
+
+pub fn Scene.draw(mut s: Scene, mesh: u32, f: Frame, size: V, color: u32,
+                  mat: f32 = 0.0, u: f32 = 1.0, vv: f32 = 1.0, layer: f32 = 0.0) {
+    let a = f.x.mul(size.x)
+    let b = f.y.mul(size.y)
+    let c = f.z.mul(size.z)
+    s.pieces.push(Stamp {
+        xx:a.x,xy:a.y,xz:a.z,tx:f.p.x
+        yx:b.x,yy:b.y,yz:b.z,ty:f.p.y
+        zx:c.x,zy:c.y,zz:c.z,tz:f.p.z
+        r:((color>>16)&255).to_f32()/255.0,g:((color>>8)&255).to_f32()/255.0,b:(color&255).to_f32()/255.0
+        material:mat,u,v_scale:vv,layer,mesh:mesh.to_f32()
+    })
+}
+pub fn Scene.part(mut s: Scene, mesh: u32, pos: V, size: V, tint: u32, mat: f32 = 0.0) {
+    s.draw(mesh,Frame { p: pos },size,tint,mat)
+}
+pub fn Scene.block(mut s: Scene, pos: V, size: V, tint: u32, mat: f32 = 0.0) {
+    s.part(M_BOX,pos,size,tint,mat)
+}
+pub fn Scene.beam(mut s: Scene, a: V, b: V, diameter: f32, tint: u32, mesh: u32 = M_ROD, mat: f32 = 0.0) {
+    s.draw(mesh,beam_frame(a,b),v(diameter,b.minus(a).mag(),diameter),tint,mat)
+}
+pub fn Scene.emit(s: Scene, mut out: [Stamp]) -> u32 {
+    if out.len() < s.pieces.len() { return 0 }
+    for i in 0..s.pieces.len() { out[i] = s.pieces[i] }
+    s.pieces.len().to_u32()
+}
+pub fn Scene.collider(mut s: Scene, kind: f32, pos: V, size: V, tag: f32 = 0.0) {
+    s.shapes.push(Shape { kind,x:pos.x,y:pos.y,z:pos.z,w:size.x,h:size.y,d:size.z,tag })
+}
+pub fn Scene.solid(mut s: Scene, pos: V, size: V, tint: u32, mat: f32 = 0.0) {
+    s.block(pos,size,tint,mat)
+    s.collider(1.0,pos,size)
+}
+pub fn Scene.submit(s: Scene, mut out: [Stamp], mut shapes: [Shape], mut meta: [u32]) -> u32 {
+    if meta.len() < 2 || shapes.len() < s.shapes.len() { return 0 }
+    for i in 0..s.shapes.len() { shapes[i] = s.shapes[i] }
+    meta[0] = s.pieces.len().to_u32()
+    meta[1] = s.shapes.len().to_u32()
+    s.emit(mut out)
+}

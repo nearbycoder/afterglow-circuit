@@ -1,0 +1,311 @@
+/// Rider input, locomotion and integration. SI metres and seconds, +Y up.
+/// Heading is clockwise from -Z. The travel angle lags heading when carving.
+namespace circuit
+
+pub const DT: f32 = 1.0 / 120.0
+pub const JUMP: u32 = 1
+pub const BOOST: u32 = 2
+pub const SLIDE: u32 = 4
+pub const MANUAL: u32 = 8
+pub const GRIND: u32 = 16
+pub const TRICKS: u32 = 480
+pub const AIR: f32 = 1.0
+pub const RAIL: f32 = 2.0
+pub const WALL: f32 = 3.0
+pub const WHEELIE: f32 = 4.0
+pub const DRIFT: f32 = 5.0
+pub const HANG: f32 = 6.0
+
+/// The host owns a flat buffer. Each field is one float on both targets.
+/// tools/levels.mjs derives the TypeScript indices directly from this record.
+@repr(C)
+@derive(Copy)
+pub struct Rider {
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+    pub z: f32 = 0.0
+    pub yaw: f32 = 0.0
+    pub speed: f32 = 0.0
+    pub age: f32 = 0.0
+    pub stride: f32 = 0.0
+    pub mode: f32 = 0.0
+    pub trick: f32 = 0.0
+    pub trick_left: f32 = 0.0
+    pub squash: f32 = 0.0
+    pub spin: f32 = 0.0
+    pub lean: f32 = 0.0
+    pub balance: f32 = 0.0
+    pub flip: f32 = 0.0
+    pub travel: f32 = 0.0
+    pub vy: f32 = 0.0
+    pub coyote: f32 = 0.12
+    pub buffer: f32 = 0.0
+    pub double_used: f32 = 0.0
+    pub wall_time: f32 = 0.0
+    pub nx: f32 = 0.0
+    pub nz: f32 = 0.0
+    pub detach: f32 = 0.0
+    pub bail: f32 = 0.0
+    pub airtime: f32 = 0.0
+    pub base: f32 = 0.0
+    pub peak: f32 = 0.0
+    pub launch: f32 = 0.0
+    pub ground: f32 = 0.0
+    pub boosted: f32 = 0.0
+    pub flow: f32 = 0.0
+    pub multiplier: f32 = 1.0
+    pub combo: f32 = 0.0
+    pub chain: f32 = 0.0
+    pub expiry: f32 = 0.0
+    pub bank: f32 = 0.0
+    pub banked: f32 = 0.0
+    pub best: f32 = 0.0
+    pub combo_count: f32 = 0.0
+    pub serial: f32 = 0.0
+    pub last: f32 = 0.0
+    pub award: f32 = 0.0
+    pub prev1: f32 = 0.0
+    pub prev2: f32 = 0.0
+    pub prev3: f32 = 0.0
+    pub jump_count: f32 = 0.0
+    pub land_count: f32 = 0.0
+    pub fail_count: f32 = 0.0
+    pub rail_count: f32 = 0.0
+    pub rail_m: f32 = 0.0
+    pub wall_m: f32 = 0.0
+    pub manual_m: f32 = 0.0
+    pub drift_m: f32 = 0.0
+    pub boost_m: f32 = 0.0
+    pub distance: f32 = 0.0
+    pub max_speed: f32 = 0.0
+    pub max_air: f32 = 0.0
+    pub risk_cd: f32 = 0.0
+    pub last_rail: f32 = -90.0
+    pub rail_x: f32 = 0.0
+    pub rail_y: f32 = 0.0
+    pub rail_z: f32 = 0.0
+    pub rail_tx: f32 = 0.0
+    pub rail_ty: f32 = 0.0
+    pub rail_tz: f32 = 0.0
+    pub rail_t: f32 = 0.0
+    pub rail_length: f32 = 1.0
+    pub balance_t: f32 = 0.0
+    pub pose_time: f32 = 0.0
+    pub spin_total: f32 = 0.0
+    pub flip_total: f32 = 0.0
+    pub trick_cd: f32 = 0.0
+    pub style_cd: f32 = 0.0
+    pub ledge: f32 = 0.0
+    pub high_flow: f32 = 0.0
+    pub assist: f32 = 1.0
+    pub tolerance: f32 = 1.0
+    pub auto_balance: f32 = 0.0
+    pub push: f32 = 1.0
+    pub steer: f32 = 1.0
+    pub lift: f32 = 1.0
+    pub glide: f32 = 1.0
+    pub style: f32 = 1.0
+    pub surefoot: f32 = 1.0
+    pub gravity: f32 = 1.0
+    pub grip: f32 = 1.0
+}
+
+@inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
+@inline pub fn ease(from: f32,to: f32,rate: f32) -> f32 { from+(to-from)*(rate*DT).min(1.0) }
+@inline pub fn decay(t: f32) -> f32 { (t-DT).max(0.0) }
+@inline pub fn angle(d: f32) -> f32 { (d+std.f32.PI).rem_euclid(std.f32.TAU)-std.f32.PI }
+
+priv fn advance(mut p: Rider) {
+    p.age+=DT
+    p.detach=decay(p.detach)
+    p.buffer=decay(p.buffer)
+    p.coyote=decay(p.coyote)
+    p.bail=decay(p.bail)
+    p.squash=decay(p.squash*0.94)
+    p.style_cd=decay(p.style_cd)
+    p.trick_cd=decay(p.trick_cd)
+    p.risk_cd=decay(p.risk_cd)
+    p.trick_left=decay(p.trick_left)
+    p.high_flow=decay(p.high_flow)
+    p.boosted=0.0
+    let d=p.speed*DT
+    p.distance+=d
+    p.max_speed=p.max_speed.max(p.speed)
+    p.stride=(p.stride+(0.35+p.speed*0.74)*DT).rem_euclid(std.f32.TAU)
+    if p.trick_left>0.0 {
+        let progress=1.0-p.trick_left/p.pose_time.max(0.001)
+        let u=progress*progress*(3.0-2.0*progress)
+        p.spin=u*p.spin_total
+        p.flip=u*p.flip_total
+    } else {
+        p.spin=0.0
+        p.flip=0.0
+    }
+    if p.mode==AIR {
+        p.airtime+=DT
+        p.max_air=p.max_air.max(p.airtime)
+        p.peak=p.peak.max(p.y-p.base)
+    }
+    if p.mode==RAIL { p.rail_m+=d }
+    if p.mode==WALL { p.wall_m+=d }
+    if p.mode==DRIFT { p.drift_m+=d }
+    if p.mode==WHEELIE { p.manual_m+=d }
+    if p.mode!=0.0 {
+        p.expiry=p.expiry.max(1.15)
+        if p.mode!=AIR && p.combo>0.0 { p.combo+=d*6.0*p.multiplier }
+    }
+    p.expiry=decay(p.expiry)
+    if p.expiry==0.0 && p.combo>0.0 { finish_combo(mut p) }
+    if p.speed>13.5 {
+        p.flow=(p.flow+DT*1.77).min(100.0)
+    } else if p.combo<=0.0 {
+        p.flow=(p.flow-DT*1.8).max(0.0)
+    }
+    if p.flow>=80.0 { p.high_flow=2.8 }
+}
+
+priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
+    let hot=p.high_flow>0.0
+    let grounded=ground_mode(p.mode)
+    let skate=grounded || p.mode==AIR
+    let assisted=p.mode==WHEELIE || p.mode==RAIL
+    let drift=p.mode==DRIFT
+    if p.bail>0.0 { p.speed=ease(p.speed,3.6,8.0) }
+    else if held&BOOST!=0 && p.flow>0.28 && p.mode!=HANG {
+        p.flow=(p.flow-DT*23.0).max(0.0)
+        p.boosted=1.0
+        p.boost_m+=p.speed*DT
+        p.speed=ease(p.speed.max(11.0),if hot { 33.0 } else { 29.0 },4.3)
+    } else if gas< -0.1 {
+        p.speed=(p.speed+gas*DT*(if grounded { 29.0 } else { 7.0 })).max(0.0)
+    } else if gas>0.0 && !drift {
+        let top=19.8+if hot { 2.2 } else { 0.0 }
+        let power=if grounded { 1.0 } else if p.mode==RAIL { 0.54 } else { 0.26 }
+        let inc=DT*power*(if hot { 25.0 } else { 18.7 })*p.push*gas
+        if p.speed<top { p.speed+=inc*(1.0-0.55*p.speed/top) }
+        else { p.speed=(p.speed-1.64*DT/p.glide).max(top) }
+    } else {
+        let loss=if drift { 7.2 } else if grounded { 1.72 } else { 0.23 }
+        p.speed=(p.speed-DT*loss/p.glide).max(0.0)
+    }
+    let handling=(3.14-0.062*p.speed.min(22.0))*p.steer
+    let rate=if drift { 4.34 } else if grounded { handling } else if hot { 2.51 } else { 1.78 }
+    p.lean=ease(p.lean,turn,8.2)
+    if skate {
+        let steering=if assisted { 0.69 } else { 1.0 }
+        p.yaw=angle(p.yaw+rate*turn*DT*steering+look)
+        let response=if drift { 3.2 } else if grounded { 18.0*p.grip } else if hot { 10.2 } else { 7.4 }
+        p.travel=angle(p.travel+angle(p.yaw-p.travel)*response*DT)
+    }
+}
+
+pub fn rise(mut p: Rider, speed: f32, allow_double: bool) {
+    p.base=p.y
+    p.peak=0.0
+    p.airtime=0.0
+    p.mode=AIR
+    p.vy=speed
+    p.coyote=0.0
+    p.buffer=0.0
+    p.launch=0.0
+    p.squash=0.0
+    p.balance=0.0
+    if allow_double { p.double_used=0.0 }
+}
+
+priv fn pop(mut p: Rider) {
+    if p.buffer<=0.0 || p.bail>0.0 { return }
+    let base=(if p.high_flow>0.0 { 12.7 } else { 10.9 })*p.lift
+    if p.mode==WALL || p.mode==HANG {
+        let face=p.travel
+        let x=face.sin()*0.79+p.nx
+        let z=-face.cos()*0.79+p.nz
+        p.travel=x.atan2(-z)
+        p.yaw=p.travel
+        p.detach=0.30
+        p.speed=p.speed.max(12.0)
+        credit(mut p,54,230.0)
+        rise(mut p,base*1.12,true)
+    } else if p.mode==RAIL || p.coyote>0.0 || ground_mode(p.mode) {
+        if p.mode==RAIL {
+            p.last_rail=p.age
+            p.detach=0.16
+            credit(mut p,33,145.0)
+        }
+        rise(mut p,base+p.launch*0.25,true)
+    } else if p.double_used<0.5 && p.airtime>0.13 && (p.vy> -2.8 || p.y-p.ground>0.54) {
+        p.vy=base*0.94
+        p.double_used=1.0
+        p.buffer=0.0
+        credit(mut p,34,110.0)
+    } else { return }
+    p.jump_count+=1.0
+}
+
+/// One fixed step. The host latches edge-triggered actions until at least one tick consumes them.
+@export("ac_step")
+pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, pressed: u32, look: f32) {
+    let turn=steering.clamp(-1.0,1.0)
+    advance(mut p)
+    if pressed&JUMP!=0 { p.buffer=0.163*p.tolerance }
+    if ground_mode(p.mode) {
+        if held&SLIDE!=0 && p.speed>3.2 {
+            if p.mode!=DRIFT && p.style_cd<=0.0 {
+                credit(mut p,41,85.0)
+                p.style_cd=0.48
+            }
+            p.mode=DRIFT
+        } else if held&MANUAL!=0 && p.speed>1.1 && p.bail<=0.0 {
+            if p.mode!=WHEELIE {
+                p.balance_t=0.0
+                p.balance=0.0
+                credit(mut p,40,98.0)
+            }
+            p.mode=WHEELIE
+        } else {
+            p.mode=0.0
+            p.balance=0.0
+        }
+    }
+    roll(mut p,gas.clamp(-1.0,1.0),turn,held,look)
+    pop(mut p)
+    if p.mode==WHEELIE || p.mode==RAIL { steady(mut p,turn) }
+    if pressed&TRICKS!=0 && p.trick_cd<=0.0 && p.bail<=0.0 {
+        freestyle(mut p,gas,turn,pressed)
+    }
+    if p.mode==RAIL {
+        ride(mut p)
+        return
+    }
+    if p.mode==HANG {
+        p.wall_time+=DT
+        if p.wall_time>0.135 {
+            p.y=p.ledge+0.052
+            p.x-=p.nx*0.56
+            p.z-=p.nz*0.56
+            p.mode=0.0
+            p.vy=0.0
+            p.speed=p.speed.max(5.9)
+            p.squash=0.63
+            credit(mut p,38,125.0)
+        }
+        return
+    }
+    if p.mode==WALL {
+        p.wall_time+=DT
+        p.vy=ease(p.vy,-1.45,7.0)
+        p.x-=0.025*p.nx
+        p.z-=0.025*p.nz
+        if p.wall_time>if p.high_flow>0.0 { 2.38 } else { 1.48 } {
+            p.mode=AIR
+            p.detach=0.26
+        }
+    } else {
+        p.vy=(p.vy-25.3*p.gravity*DT).max(-33.0)
+    }
+    let before=p.y
+    p.x+=p.travel.sin()*p.speed*DT
+    p.z-=p.travel.cos()*p.speed*DT
+    p.y+=p.vy*DT
+    resolve(mut p,shapes,before,held)
+}

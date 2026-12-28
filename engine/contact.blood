@@ -1,0 +1,215 @@
+/// Continuous vertical contact and planar circle-vs-box resolution at 120 Hz.
+namespace circuit
+
+pub fn ride(mut p: Rider) {
+    p.rail_t+=DT*p.speed
+    p.x=p.rail_x+p.rail_t*p.rail_tx
+    p.y=p.rail_y+p.rail_t*p.rail_ty+0.063
+    p.z=p.rail_z+p.rail_t*p.rail_tz
+    p.speed=(p.speed-4.9*p.rail_ty*DT).clamp(5.0,32.0)
+    if p.rail_t>=p.rail_length {
+        p.last_rail=p.age
+        p.detach=0.056
+        rise(mut p,1.02+p.speed*p.rail_ty.max(0.0),true)
+        p.coyote=0.143
+    }
+}
+
+priv fn snap(mut p: Rider, r: Shape, held: u32) -> bool {
+    if p.speed<2.1 || p.detach>0.0 || p.bail>0.0 || held&SLIDE!=0 { return false }
+    let manual=held&GRIND!=0
+    if !manual && p.assist<=0.0 { return false }
+    let a=v(r.x,r.y,r.z)
+    let b=v(r.w,r.h,r.d)
+    let direction=b.minus(a)
+    let length=direction.mag()
+    if length<0.10 { return false }
+    let axis=direction.mul(1.0/length)
+    let advance=v(p.travel.sin(),0.0,-p.travel.cos()).dot(axis)
+    if advance.abs()<if manual { 0.27 } else { 0.63 } { return false }
+    let progress=v(p.x,p.y,p.z).minus(a).dot(axis)
+    if progress< -0.5 || progress>length+0.5 { return false }
+    if (advance>0.0 && progress>length-0.15) || (advance<0.0 && progress<0.15) { return false }
+    let target=a.plus(axis.mul(progress))
+    let radius=if manual { 1.60 } else { 0.38+p.assist*0.56 }
+    if (target.x-p.x)*(target.x-p.x)+(target.z-p.z)*(target.z-p.z)>radius*radius { return false }
+    let drop=p.y-target.y
+    if drop>(if manual { 1.19 } else { 0.54 }) || drop< -(if manual { 1.69 } else { 1.12 }) { return false }
+    if !manual && p.mode==AIR && p.vy>2.1 { return false }
+    let origin=if advance>=0.0 { a } else { b }
+    let forward=if advance>=0.0 { axis } else { axis.mul(-1.0) }
+    if p.mode==AIR || p.mode==WALL { touch_down(mut p,true) }
+    p.rail_x=origin.x
+    p.rail_y=origin.y
+    p.rail_z=origin.z
+    p.rail_tx=forward.x
+    p.rail_ty=forward.y
+    p.rail_tz=forward.z
+    p.rail_length=length
+    p.rail_t=(if advance>=0.0 { progress } else { length-progress }).clamp(0.0,length)
+    p.x=target.x
+    p.y=target.y+0.064
+    p.z=target.z
+    p.travel=forward.x.atan2(-forward.z)
+    p.yaw=p.travel
+    p.speed=(p.speed+1.32).clamp(7.0,32.0)
+    p.vy=0.0
+    p.mode=RAIL
+    p.balance=0.0
+    p.balance_t=0.0
+    p.double_used=0.0
+    p.launch=0.0
+    p.rail_count+=1.0
+    credit(mut p,if p.age-p.last_rail<1.53 { 42 } else { 35 },155.0)
+    true
+}
+
+priv fn side_contact(mut p: Rider, nx: f32,nz: f32,top: f32) -> bool {
+    let vx=p.travel.sin()
+    let vz=-p.travel.cos()
+    let into= -(vx*nx+vz*nz)
+    let dx=vx+into*nx
+    let dz=vz+into*nz
+    if p.mode==WALL && p.nx==nx && p.nz==nz { return true }
+    if into<=0.001 { return false }
+    let gap=top-p.y
+    if p.detach<=0.0 && gap<1.12 && p.speed>4.3 && (p.mode!=AIR || p.vy<3.0) {
+        p.detach=0.13
+        p.y=top+0.06
+        p.x-=nx*0.41
+        p.z-=nz*0.41
+        rise(mut p,3.14,true)
+        credit(mut p,37,114.0)
+        return false
+    }
+    if p.mode==AIR && p.detach<=0.0 && p.speed>3.0 && gap<1.49 && p.vy<4.0 && into>0.48 {
+        p.mode=HANG
+        p.wall_time=0.0
+        p.ledge=top
+        p.nx=nx
+        p.nz=nz
+        p.vy=0.0
+        return false
+    }
+    if p.mode==AIR && p.detach<=0.0 && p.speed>6.0 && into<0.929 && p.y>p.ground+0.28 {
+        p.mode=WALL
+        p.nx=nx
+        p.nz=nz
+        p.wall_time=0.0
+        p.vy=p.vy.clamp(-1.1,5.8)
+        p.travel=dx.atan2(-dz)
+        p.yaw=p.travel
+        p.double_used=0.0
+        p.launch=0.0
+        credit(mut p,36,178.0)
+        return true
+    }
+    if into>0.98 {
+        p.speed*=0.39
+    } else {
+        p.speed*=1.0-0.24*into
+        p.travel=dx.atan2(-dz)
+        p.yaw=angle(p.yaw+0.68*angle(p.travel-p.yaw))
+    }
+    false
+}
+pub fn surface(q: Shape, x: f32, z: f32) -> f32 {
+    if q.kind!=2.0 && q.kind!=4.0 { return q.y+q.h*0.5 }
+    let u=match q.tag.to_u32()%4 {
+        0 => (q.z-z)/q.d
+        1 => (x-q.x)/q.w
+        2 => (z-q.z)/q.d
+        _ => (q.x-x)/q.w
+    }
+    let t=(u+0.5).clamp(0.0,1.0)
+    q.y+q.h*((if q.kind==4.0 { t*t } else { t })-0.5)
+}
+
+pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
+    let was_ground=ground_mode(p.mode)
+    let floor= -100.0f32
+    let ramp_speed=0.0f32
+    let wall_found=false
+    let cushion=false
+    let floor_push=0.0f32
+    let hit_rail: u64=shapes.len()
+    let ground_dist=if was_ground { 0.38 } else { 0.055 }
+    for i in 0..shapes.len() {
+        let q=shapes[i]
+        if q.kind==3.0 {
+            if (p.x-q.x.min(q.w))> -1.86 && (p.x-q.x.max(q.w))<1.86 &&
+                (p.z-q.z.min(q.d))> -1.86 && (p.z-q.z.max(q.d))<1.86 { hit_rail=i }
+            continue
+        }
+        if q.kind<1.0 || q.kind>=10.0 { continue }
+        let dx=p.x-q.x
+        let dz=p.z-q.z
+        let ox=q.w*0.5-dx.abs()
+        let oz=q.d*0.5-dz.abs()
+        if ox< -0.28 || oz< -0.28 {
+            if p.speed>10.5 && q.kind!=2.0 && p.risk_cd<=0.0 && ox> -0.57 && oz> -0.57 &&
+               q.y+q.h*0.5>p.y+0.4 && q.y-q.h*0.5<p.y+1.5 {
+                p.risk_cd=1.44
+                credit(mut p,51,93.0)
+            }
+            continue
+        }
+        let top=surface(q,p.x,p.z)
+        let bottom=q.y-q.h*0.5
+        if top<=before+ground_dist && (ox>= -0.035 && oz>= -0.035 || !was_ground) {
+            if top>floor {
+                floor=top
+                ramp_speed=0.0
+                cushion=q.kind==5.0
+                floor_push=if q.kind==5.0 { if q.tag==2.0 { 30.0 } else { 20.8 } } else if q.kind==6.0 { q.tag } else { 0.0 }
+                if (q.kind==2.0 || q.kind==4.0) && q.tag>=4.0 {
+                    let a=q.tag.to_u32()%4
+                    let depth=if a==0 || a==2 { q.d } else { q.w }
+                    let alignment=(p.travel-a.to_f32()*std.f32.HALF_PI).cos()
+                    if alignment>0.14 && top>q.y+q.h*0.26 {
+                        ramp_speed=(p.speed*alignment*q.h/depth*1.67+4.6).min(15.8)
+                        if q.kind==4.0 { ramp_speed=(ramp_speed*1.25).min(18.6) }
+                    }
+                }
+            }
+            continue
+        }
+        if top<=before+ground_dist { continue }
+        if before+1.63<=bottom+0.03 {
+            if p.y+1.63>bottom && p.vy>0.0 { p.y=bottom-1.63; p.vy= -1.0 }
+            continue
+        }
+        if ox<oz {
+            let sign:f32=if dx<0.0 { -1.0 } else { 1.0 }
+            p.x+=sign*(ox+0.28)
+            wall_found=side_contact(mut p,sign,0.0,top) || wall_found
+        } else {
+            let sign:f32=if dz<0.0 { -1.0 } else { 1.0 }
+            p.z+=sign*(oz+0.28)
+            wall_found=side_contact(mut p,0.0,sign,top) || wall_found
+        }
+    }
+    p.ground=floor
+    if p.mode==HANG { return }
+    if hit_rail<shapes.len() && snap(mut p,shapes[hit_rail],held) { return }
+    if p.mode==WALL && !wall_found {
+        p.mode=AIR
+        p.detach=0.19
+        p.coyote=0.10
+    }
+    if p.vy<=0.0 && p.y<=floor+(if was_ground { 0.39 } else { 0.001 }) {
+        if !was_ground { touch_down(mut p,cushion); p.mode=0.0 }
+        p.y=floor+if cushion { 0.0 } else { floor_push*DT }
+        p.vy=0.0
+        p.coyote=0.119*p.tolerance
+        p.double_used=0.0
+        p.launch=ramp_speed
+        p.base=floor
+        if cushion { rise(mut p,if floor_push>0.0 { floor_push } else { 20.8 },true); credit(mut p,52,204.0) }
+    } else if was_ground && ground_mode(p.mode) {
+        let takeoff=p.launch
+        rise(mut p,takeoff,true)
+        p.coyote=0.11*p.tolerance
+        if takeoff>0.0 { credit(mut p,53,135.0) }
+    }
+}

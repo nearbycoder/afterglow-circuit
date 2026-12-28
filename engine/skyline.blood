@@ -1,0 +1,27 @@
+/// Silhouettes beyond the skateable quay. This panorama contains no contacts.
+namespace circuit
+@export("ac_harbor")
+pub fn harbor(mut out:[Stamp]) -> u32 {
+    let s=Scene {}
+    for i in 0..168 {
+        let angle=i.to_f32()*2.399963
+        let radius=536.0+(i*37%264).to_f32()
+        let p=v(angle.sin()*radius,0.0,angle.cos()*radius-288.0)
+        let tint=if i%3==0 { 0x678bc9u32 } else { 0x6480acu32 }
+        let h=23.0+(i*117%87).to_f32()
+        let w=12.0+(i*722%31).to_f32()
+        s.block(p.plus(v(0.0,h*0.5-6.0,0.0)),v(w,h+10.0,w),tint,3.0)
+        if i%4==0 {
+            s.block(p.plus(v(0.0,h+1.2,0.0)),v(w*0.52,8.5,w*0.52),tint)
+            s.part(M_ROD,p.plus(v(0.0,h+8.5,0.0)),v(0.78,19.93,0.78),INK)
+        }
+    }
+    // The decommissioned radio tower is the visual north star from the Quarter.
+    s.part(M_TOWER,v(-12.0,36.0,-165.0),v(19.5,72.0,19.5),TANG)
+    s.part(M_PIPE,v(-12.0,62.0,-165.0),v(14.8,7.0,14.8),INK,6.0)
+    s.part(M_PIPE,v(-12.0,66.0,-165.0),v(17.7,1.5,17.7),PAPER)
+    s.part(M_TRUNK,v(-12.0,87.0,-165.0),v(3.36,32.2,3.36),TANG)
+    for j in 0..3 { s.part(M_PIPE,v(-12.0,79.0+j.to_f32()*7.5,-165.0),v(3.17,2.25,3.17),PAPER) }
+    s.part(M_BALL,v(-12.0,103.0,-165.0),v(2.43,2.43,2.43),GOLD,5.0)
+    s.emit(mut out)
+}

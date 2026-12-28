@@ -1,0 +1,215 @@
+/// Rigid bone animation. Clothing, wheels and headphones are separate mesh attachments.
+/// All key poses use the same hinge hierarchy and local forward (-Z).
+namespace circuit
+
+@repr(C)
+@derive(Copy)
+pub struct Look {
+    pub skin: u32 = 0xb8653e
+    pub hair: u32 = 0xff4d0a
+    pub style: u32 = 0
+    pub jacket: u32 = 0xffd907
+    pub pants: u32 = 0x292443
+    pub boots: u32 = 0xfff6db
+    pub wheels: u32 = 0xff5d13
+    pub stripe: u32 = 0x181427
+    pub graphic: u32 = 0
+    pub gear: u32 = 0
+    pub phones: u32 = 0xffd607
+    pub bag: u32 = 0
+    pub trail: u32 = 0xff9800
+    pub gloves: u32 = 0x14142b
+    pub build: u32 = 0
+    pub shirt: u32 = 0xfffacf
+    pub hat: u32 = 0
+    pub eyes: u32 = 0x331536
+}
+
+priv const JET: u32 = 0x111125
+
+priv fn skate(mut s: Scene, f: Frame, c: Look, detail: bool) {
+    let dim = v(0.205,0.22,0.373)
+    s.draw(M_BOOT,f,dim,c.boots)
+    s.draw(M_SOLE,f.shift(0.0,-0.113,0.0),v(0.202,0.089,0.389),JET)
+    if detail {
+        s.draw(M_STRAPS,f,dim,c.stripe)
+        for i in 0..4 {
+            let w = f.shift(0.0,-0.16,0.141-i.to_f32()*0.094).roll(1.5708)
+            s.draw(M_TIRE,w,v(0.097,0.105,0.097),c.wheels,5.0)
+            s.draw(M_PIPE,w,v(0.043,0.105,0.043),JET)
+            s.draw(M_ROD,w,v(0.018,0.118,0.018),PAPER)
+        }
+    } else {
+        s.draw(M_BOX,f.shift(0.0,-0.16,0.0),v(0.068,0.084,0.353),c.wheels)
+    }
+}
+
+priv fn face(mut s: Scene, f: Frame, c: Look, t: f32, wind: f32, detail: bool) {
+    let dome = f.shift(0.0,0.047,0.045)
+    s.draw(M_HEAD,f,v(0.339,0.394,0.36),c.skin)
+    s.draw(M_BALL,dome,v(0.412,0.393,0.424),c.hair)
+    if detail {
+        for side in [-1.0f32,1.0f32] {
+            let eye = f.shift(side*0.068,-0.008,-0.17).yaw(-side*0.36).roll(side*0.18)
+            s.draw(M_BALL,eye,v(0.071,0.038,0.02),PAPER)
+            s.draw(M_BALL,eye.shift(-side*0.005,0.0,-0.009),v(0.033,0.041,0.014),c.eyes)
+            s.draw(M_BOX,eye.shift(0.0,0.042,0.0).roll(side*0.12),v(0.084,0.012,0.015),JET)
+            s.draw(M_BALL,eye.shift(0.0,-0.044,0.008),v(0.068,0.016,0.023),0xb14239)
+        }
+        s.draw(M_BALL,f.shift(0.0,-0.106,-0.174),v(0.078,0.014,0.016),0x6c2730)
+        s.draw(M_BALL,f.shift(0.0,-0.073,-0.184),v(0.037,0.034,0.036),c.skin)
+    }
+    let moving = dome.pitch(0.04*wind*(t*9.0).sin())
+    match c.style {
+        1 => {
+            for i in 0..10 {
+                let a = i.to_f32()*2.4
+                s.draw(M_TRUNK,dome.yaw(a).shift(0.0,0.08,0.16).pitch(0.55+0.8*a.cos()),v(0.115,0.246,0.105),c.hair)
+            }
+        }
+        2 => {
+            s.draw(M_COLLAR,dome.shift(0.0,-0.018,0.035),v(0.48,0.42,0.45),c.hair)
+            s.draw(M_FRINGE,dome,v(0.385,0.35,0.43),c.hair)
+        }
+        3 => { s.draw(M_BALL,dome.shift(0.0,0.068,-0.03),v(0.389,0.302,0.394),c.hair) }
+        4 | 8 => {
+            s.draw(M_CROWN,moving,v(if c.style==4 { 0.24 } else { 0.48 },0.50,0.48),c.hair)
+        }
+        5 => {
+            for side in [-1.0f32,1.0f32] {
+                s.draw(M_CURLS,moving.shift(0.208*side,0.055,0.096),v(0.315,0.35,0.35),c.hair)
+            }
+        }
+        6 => {
+            s.draw(M_FRINGE,dome,v(0.42,0.38,0.4),c.hair)
+            s.draw(M_PONY,moving.shift(0.0,0.04,0.045).pitch(1.12-0.64*wind),v(0.4,0.54,0.52),c.hair)
+        }
+        7 => {
+            s.draw(M_COLLAR,f.shift(0.0,-0.171,0.05),v(0.423,0.32,0.383),c.hair)
+            s.draw(M_BALL,dome.shift(0.0,0.0,0.062),v(0.435,0.526,0.427),c.hair)
+        }
+        9 => { s.draw(M_CURLS,moving,v(0.65,0.58,0.65),c.hair) }
+        10 => {
+            for side in [-1.0f32,1.0f32] {
+                s.draw(M_BALL,dome.roll(side*0.45).shift(0.0,0.11,0.0),v(0.448,0.23,0.447),c.hair)
+            }
+            s.draw(M_BALL,f.shift(0.0,-0.156,-0.052),v(0.28,0.163,0.265),JET)
+        }
+        11 => {
+            for side in [-1.0f32,1.0f32] {
+                let end = moving.shift(side*0.155,-0.021,0.12).pitch(1.22-0.45*wind).yaw(side*0.22)
+                for j in 0..6 {
+                    s.draw(M_BALL,end.shift(0.0,0.0,j.to_f32()*0.067),v(0.101,0.12,0.12),c.hair)
+                }
+            }
+        }
+        _ => {
+            s.draw(M_FRINGE,dome,v(0.391,0.348,0.429),c.hair)
+            let band = dome.shift(0.0,0.144,0.094).yaw((t*6.0).sin()*0.12)
+            s.draw(M_BALL,band,v(0.159,0.136,0.158),JET)
+            let flick = 0.50-0.40*wind+(t*9.0).sin()*0.095
+            s.draw(M_PONY,band.pitch(flick),v(0.67,0.62,0.66),c.hair)
+            if detail { s.draw(M_PONY,band.shift(0.0,0.028,0.0).pitch(flick-0.25),v(0.43,0.45,0.56),0xff7022) }
+        }
+    }
+    if c.hat > 0 {
+        let brim = f.shift(0.0,0.178,0.016)
+        s.draw(M_BALL,brim,v(0.473,0.274,0.467),c.stripe)
+        if c.hat==1 { s.draw(M_PIPE,brim.shift(0.0,-0.02,0.0),v(0.477,0.08,0.477),c.stripe) }
+        if c.hat==2 { s.draw(M_DISC,brim.shift(0.0,-0.07,-0.19),v(0.405,0.01,0.32),c.jacket) }
+        if c.hat==3 { s.draw(M_TRUNK,brim.shift(0.0,-0.044,0.0),v(0.623,0.115,0.641),c.stripe) }
+    }
+    for side in [-1.0f32,1.0f32] {
+        let ear = f.shift(side*0.199,0.0,-0.016).roll(-side*1.5708)
+        s.draw(M_PIPE,ear,v(0.208,0.102,0.212),JET)
+        s.draw(M_PIPE,ear.shift(0.0,0.05,0.0),v(0.163,0.028,0.163),c.phones,5.0)
+        s.draw(M_PIPE,ear.shift(0.0,0.066,0.0),v(0.121,0.015,0.121),JET)
+        if detail { s.draw(M_LOOP,ear.shift(-side*0.114,0.003,0.0),v(0.088,0.04,0.080),GOLD) }
+    }
+}
+
+priv fn suit(mut s: Scene, body: Frame, c: Look, detail: bool) {
+    let width = 0.547+0.018*(c.build%4).to_f32()
+    s.draw(M_JACKET,body.shift(0.0,0.291,0.0),v(width,0.525,0.376),c.jacket)
+    s.draw(M_PIPE,body.shift(0.0,0.033,0.0),v(0.417,0.079,0.298),c.shirt)
+    s.draw(M_COLLAR,body.shift(0.0,0.534,0.013),v(0.441,0.179,0.413),c.jacket)
+    s.draw(M_COLLAR,body.shift(0.0,0.538,0.015),v(0.451,0.049,0.416),c.stripe)
+    s.draw(M_PIPE,body.shift(0.0,0.588,0.006),v(0.173,0.25,0.159),c.skin)
+    if detail {
+        s.draw(M_BOX,body.shift(0.0,0.297,-0.184),v(0.023,0.421,0.023),c.stripe)
+        s.draw(M_BOX,body.shift(0.144,0.352,-0.154).yaw(-0.42),v(0.129,0.048,0.023),c.stripe)
+        s.draw(M_PIPE,body.shift(0.0,0.109,0.0),v(width*0.885,0.046,0.364),c.stripe)
+    }
+    let back = body.shift(0.0,0.322,0.172)
+    if c.bag>0 {
+        for side in [-1.0f32,1.0f32] {
+            s.draw(M_SOFT,body.shift(side*0.155,0.355,0.0),v(0.058,0.357,0.34),JET)
+        }
+        s.draw(M_SOFT,back.shift(0.0,-0.012,0.056),v(0.326,0.372,0.181),c.stripe)
+        s.draw(M_SOFT,back.shift(0.0,-0.07,0.149),v(0.273,0.169,0.056),c.jacket)
+        s.draw(M_STARS,back.shift(0.0,-0.061,0.185),v(0.121,0.121,0.04),JET)
+        s.draw(M_SPRAY,back.shift(-0.201,-0.03,0.083),v(0.088,0.236,0.088),c.wheels)
+    } else {
+        s.draw(M_BOX,back.shift(0.0,0.0,0.016),v(0.315,0.291,0.014),PAPER,7.0,1.0,1.0,32.0+c.graphic.to_f32())
+    }
+}
+
+pub fn Scene.rider(mut s: Scene, p: Rider, c: Look, detail: bool) {
+    let t = p.age
+    let speed = (p.speed.abs()/14.0).clamp(0.0,1.0)
+    let kick = p.stride.sin()*speed
+    let air = p.mode==1.0 || p.mode==3.0 || p.mode==6.0
+    let rail = p.mode==2.0
+    let slide = p.mode==5.0
+    let manual = p.mode==4.0
+    let pose = p.trick.to_u32()
+    let trick = (p.trick_left*5.0).clamp(0.0,1.0)
+    let stretch = if air { 1.0 } else if rail || slide { 0.88 } else { 0.10 }
+    let tuck = if air { 0.56+trick*0.21 } else if rail { 0.62 } else if slide { 0.94 } else { 0.27*speed+0.48*p.squash }
+    let push = if rail || air || slide { 0.0 } else { kick }
+    let lean = -0.112-0.32*speed-0.32*tuck
+    let spin = if rail { 1.17 } else if slide { -1.09 } else { p.spin }
+    let height = 1.011-0.22*tuck-0.042*push.abs()+0.009*(5.0*t).sin()
+    let root = Frame { p: v(p.x,p.y+height,p.z) }.yaw(-p.yaw+spin).roll(-0.23*p.lean+0.24*p.balance).pitch(p.flip)
+    let chest = root.pitch(lean).yaw(0.22*push+if rail { -0.49 } else { 0.0 })
+    suit(mut s,chest,c,detail)
+    face(mut s,chest.shift(0.0,0.766,-0.021).pitch(-lean*0.71).yaw(-0.35*push-0.4*p.lean),c,t,speed,detail)
+    s.draw(M_BALL,root,v(0.445,0.24,0.336),c.pants)
+    for side in [-1.0f32,1.0f32] {
+        let phase = side*push
+        let carve = if slide { 0.72+side*0.38 } else if rail { 0.54 } else { 0.143+0.54*phase.max(0.0) }
+        let knee = if air { 0.741+0.394*side+trick*0.25 } else { 0.309+0.71*tuck }
+        let thigh = root.shift(0.123*side,0.0,0.0).roll(side*carve).pitch(knee-0.32*phase)
+        let calf = thigh.shift(0.0,-0.426,0.0).pitch(-1.94*knee-0.23*phase).roll(-0.59*side*carve)
+        let ankle = calf.shift(0.0,-0.424,0.0)
+        let toe = ankle.pitch(0.94*knee+0.55*phase).roll(-0.41*side*carve).yaw(-side*(0.128+0.51*phase.max(0.0)))
+        let foot_y = if air { toe.p.y } else { p.y+0.209+(phase.max(0.0)*0.181)+if manual && side>0.0 { 0.20 } else { 0.0 } }
+        let shoe = Frame { x:toe.x,y:toe.y,z:toe.z,p:v(toe.p.x,foot_y,toe.p.z) }
+        let ankle_len = calf.p.minus(shoe.p).mag()
+        let shin = beam_frame(shoe.p,calf.p)
+        s.draw(M_CARGO,thigh.shift(0.0,-0.191,0.0),v(0.294,0.569,0.326),c.pants)
+        s.draw(M_CARGO,shin,v(0.276,ankle_len+0.123,0.284),c.pants)
+        s.draw(M_SOFT,thigh.shift(0.126*side,-0.209,0.0),v(0.065,0.216,0.223),c.stripe)
+        s.draw(M_PIPE,shin.shift(0.0,-ankle_len*0.33,0.0),v(0.253,0.064,0.252),c.stripe)
+        s.draw(M_PIPE,shin.shift(0.0,-ankle_len*0.29,0.0),v(0.254,0.024,0.253),c.jacket)
+        skate(mut s,shoe.pitch(if manual { 0.24*side } else { -0.22*phase }),c,detail)
+        let grab = if air && pose%3 == 1 && side>0.0 { trick } else { 0.0 }
+        let shoulder = chest.shift(side*0.231,0.423,0.0).roll(side*(0.26+1.08*stretch-1.16*grab+0.08*p.lean))
+                        .pitch(0.16+phase*0.86-0.84*grab)
+        let arm = shoulder.shift(0.0,-0.281,0.0).pitch(0.76+phase*0.35-0.4*stretch)
+        s.draw(M_SLEEVE,shoulder.shift(0.0,-0.113,0.0),v(0.245,0.417,0.245),c.jacket)
+        s.draw(M_PIPE,shoulder.shift(0.0,-0.148,0.0),v(0.258,0.082,0.254),c.stripe)
+        s.draw(M_SLEEVE,arm.shift(0.0,-0.098,0.0),v(0.211,0.32,0.216),c.jacket)
+        s.draw(M_PIPE,arm.shift(0.0,-0.22,0.0),v(0.157,0.085,0.148),c.stripe)
+        s.draw(M_SOFT,arm.shift(0.0,-0.321,0.0),v(0.126,0.17,0.15),c.gloves)
+        s.draw(M_BALL,arm.shift(-0.058*side,-0.311,-0.04),v(0.085,0.112,0.088),c.gloves)
+        s.draw(M_SOFT,arm.shift(0.0,-0.396,0.0),v(0.114,0.059,0.142),c.skin)
+    }
+}
+
+@export("ac_pose")
+pub fn pose(p: Rider, c: Look, mut out: [Stamp], detail: u32) -> u32 {
+    let scene = Scene {}
+    scene.rider(p,c,detail==1)
+    scene.emit(mut out)
+}

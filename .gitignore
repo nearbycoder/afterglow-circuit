@@ -1,0 +1,13 @@
+.tools/
+.blood/
+node_modules/
+dist/
+.vinext/
+.wrangler/
+target/
+test-results/
+playwright-report/
+.env*
+*.log
+.DS_Store
+*.tsbuildinfo

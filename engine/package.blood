@@ -1,0 +1,4 @@
+Package {
+    name: "circuit"
+    ffi: Ffi { symbols: ["ac_*"] }
+}

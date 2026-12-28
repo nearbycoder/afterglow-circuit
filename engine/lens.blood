@@ -1,0 +1,53 @@
+/// View projection and shadow projection. The OpenGL depth convention is remapped by the WebGPU vertex stage.
+namespace circuit
+
+@inline pub fn V.dot(a: V,b: V) -> f32 { a.x*b.x+a.y*b.y+a.z*b.z }
+
+priv fn clip(mut result: [f32], pos: V, back: V, sx: f32, sy: f32, near: f32, far: f32, persp: bool) {
+    let x = v(0.0,1.0,0.0).cross(back).norm()
+    let y = back.cross(x)
+    let zz = if persp { -(far+near)/(far-near) } else { -2.0/(far-near) }
+    let zt = if persp { -2.0*far*near/(far-near) } else { -(far+near)/(far-near) }
+    result[0] = x.x*sx
+    result[1] = y.x*sy
+    result[2] = back.x*zz
+    result[3] = if persp { -back.x } else { 0.0 }
+    result[4] = x.y*sx
+    result[5] = y.y*sy
+    result[6] = back.y*zz
+    result[7] = if persp { -back.y } else { 0.0 }
+    result[8] = x.z*sx
+    result[9] = y.z*sy
+    result[10] = back.z*zz
+    result[11] = if persp { -back.z } else { 0.0 }
+    result[12] = -pos.dot(x)*sx
+    result[13] = -pos.dot(y)*sy
+    result[14] = zt-pos.dot(back)*zz
+    result[15] = if persp { pos.dot(back) } else { 1.0 }
+}
+
+@export("ac_view")
+pub fn camera(mut out: [f32], x: f32,y: f32,z: f32, yaw: f32, pitch: f32, aspect: f32, fov: f32, span: f32) {
+    let eye = v(x,y,z)
+    let back = v(-yaw.sin()*pitch.cos(), pitch.sin(), yaw.cos()*pitch.cos())
+    let sy = 1.0/(fov*0.5).tan()
+    clip(mut out[0..16],eye,back,sy/aspect,sy,0.10,550.0,true)
+    let sun = v(0.62,1.0,0.44).norm()
+    let focus = eye.minus(v(back.x,0.0,back.z).mul(span*0.58))
+    let grid: f32 = 12.0
+    let anchor = v((focus.x*grid).round()/grid,(focus.y*grid).round()/grid,(focus.z*grid).round()/grid)
+    clip(mut out[16..32],anchor.plus(sun.mul(104.0)),sun,1.0/span,1.0/span,0.5,228.0,false)
+    out[32] = x
+    out[33] = y
+    out[34] = z
+    out[36] = yaw
+    out[37] = pitch
+    out[38] = aspect
+    out[39] = 1.0/sy
+}
+
+test "the horizon projects to the optical centre" {
+    let a: [f32;40] = [0.0;40]
+    camera(mut a,0.0,0.0,1.0,0.0,0.0,1.6,1.0,32.0)
+    assert a[12].abs()<0.001 && a[13].abs()<0.001 && a[15]==1.0
+}

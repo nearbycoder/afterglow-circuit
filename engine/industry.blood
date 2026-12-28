@@ -1,0 +1,192 @@
+/// Heavy plant, transit and storm infrastructure. Every platform shares a collision surface.
+namespace circuit
+
+priv fn cargo_box(mut s:Scene,p:V,tint:u32,logo:f32) {
+    s.solid(p.plus(v(0.0,1.52,0.0)),v(12.44,3.04,4.14),tint,4.0)
+    s.block(p.plus(v(0.0,2.96,0.0)),v(12.72,0.17,4.36),INK)
+    s.block(p.plus(v(0.0,0.12,0.0)),v(12.72,0.21,4.36),INK)
+    for sign in [-1.0f32,1.0f32] {
+        s.block(p.plus(v(6.22*sign,1.5,0.0)),v(0.17,2.92,4.12),tint)
+        s.block(p.plus(v(6.3*sign,1.5,0.0)),v(0.14,2.74,0.18),INK)
+        s.block(p.plus(v(6.03*sign,1.5,0.0)),v(0.21,2.92,4.3),STEEL)
+    }
+    s.sign(p.plus(v(0.0,1.58,2.08)),7.67,1.68,0.0,logo)
+}
+priv fn crane(mut s:Scene,p:V,swivel:f32) {
+    let f=Frame {p}.yaw(swivel)
+    s.solid(p.plus(v(0.0,1.5,0.0)),v(7.0,3.0,7.0),0x334260,4.0)
+    s.part(M_TOWER,p.plus(v(0.0,14.0,0.0)),v(6.6,23.0,6.6),TANG)
+    s.collider(1.0,p.plus(v(0.0,14.0,0.0)),v(3.0,23.0,3.0))
+    s.draw(M_TRUSS,f.shift(8.0,24.0,0.0),v(44.0,2.1,2.0),GOLD)
+    s.draw(M_PIPE,f.shift(0.0,27.1,0.0),v(1.14,7.0,1.14),TANG)
+    s.beam(f.apply(v(0.0,30.2,0.0)),f.apply(v(29.41,25.1,0.0)),0.143,INK)
+    s.beam(f.apply(v(0.0,30.2,0.0)),f.apply(v(-13.5,25.1,0.0)),0.143,INK)
+    s.draw(M_BOX,f.shift(-11.3,22.53,0.0),v(5.1,3.67,3.53),INK,11.0)
+    s.draw(M_SOFT,f.shift(2.3,22.34,0.0),v(3.6,2.3,2.71),TANG)
+    s.draw(M_BOX,f.shift(2.4,22.59,0.0),v(3.63,1.23,2.73),INK,6.0)
+    s.rail(f.apply(v(-13.7,25.15,0.0)),f.apply(v(29.5,25.15,0.0)),GOLD,false)
+    for sign in [-1.0f32,1.0f32] {
+        s.draw(M_ROD,f.shift(18.0,16.25,1.52*sign),v(0.084,15.5,0.084),INK)
+    }
+    let cargo=f.apply(v(18.0,5.43,0.0))
+    cargo_box(mut s,cargo,BLUE,15.0)
+    s.rail(cargo.plus(v(-5.61,3.14,0.0)),cargo.plus(v(5.61,3.14,0.0)),MINT,false)
+}
+
+pub fn docks(mut s:Scene) {
+    s.solid(v(0.0,-1.0,0.0),v(288.0,2.0,288.0),0xab9d9a,2.0)
+    let inks:[u32;6]=[TANG,MINT,0xcc3147,0x166db3,GOLD,0x3dbdb4]
+    for side in [-1.0f32,1.0f32] {
+        let x=24.0*side
+        for i in 0..6 {
+            let z=i.to_f32()*42.0-111.0
+            let tint=inks[(i*5+2)%6]
+            let height=1+i%3
+            for j in 0..height {
+                cargo_box(mut s,v(x,j.to_f32()*3.04,z),inks[(i+j*2)%6],(i+j*4).to_f32())
+            }
+            cargo_box(mut s,v(x,0.0,z+4.58),tint,7.0)
+            s.kicker(v(x,1.52,z+11.66),5.2,3.04,10.04,0.0,tint,false)
+            s.rail(v(x+5.94*side,3.14,z+6.4),v(x+5.94*side,3.08*height.to_f32(),z-2.1),GOLD,false)
+            if i%2==0 {
+                crane(mut s,v(52.0*side,0.0,z),if side>0.0 { std.f32.PI } else { 0.0 })
+            } else {
+                s.tower(59.0*side,z,22.5,13.5,24.0,0xa45046,tint,i*3)
+                s.launchpad(v(42.0*side,0.0,z+1.28),0.0)
+            }
+            s.lamp(v(9.4*side,0.0,z),0.0,TANG)
+            s.rail(v(7.68*side,0.88,z-13.4),v(7.68*side,0.88,z+12.4),GOLD)
+            s.block(v(6.2*side,0.021,z),v(0.82,0.04,33.0),GOLD,11.0)
+        }
+        for i in 0..10 {
+            let z=i.to_f32()*28.0-122.0
+            let h=1.0+(i%4).to_f32()
+            s.part(M_PIPE,v(111.0*side,h*2.55,z),v(14.0,h*5.1,14.0),0xd3c5bb,4.0)
+            s.part(M_PIPE,v(111.0*side,h*5.1-1.3,z),v(14.27,1.71,14.27),TANG)
+            s.collider(1.0,v(111.0*side,h*2.55,z),v(12.0,h*5.1,12.0))
+            s.rail(v(91.6*side,0.94,z-10.0),v(91.6*side,0.94,z+10.0),MINT)
+            s.sign(v(111.0*side,h*2.26,z+7.05),7.1,3.12,0.0,2.0)
+        }
+        s.plaza(v(76.0*side,0.0,110.0),4.52,TANG)
+    }
+    s.kicker(v(0.0,1.52,72.0),5.82,3.04,11.0,0.0,TANG,false)
+    for i in 0..5 {
+        let z=64.52-i.to_f32()*4.14
+        cargo_box(mut s,v(0.0,0.0,z),inks[i],(i+1).to_f32())
+    }
+    s.kicker(v(0.0,3.99,50.1),4.35,1.90,7.0,0.0,BLUE)
+    s.rail(v(0.0,5.18,46.0),v(0.0,6.4,17.0),GOLD,false)
+    s.bridge(v(0.0,5.48,15.0),115.0,5.36,GOLD,true)
+    s.part(M_TRUSS,v(0.0,4.58,15.0),v(22.0,1.25,4.86),TANG)
+    s.sign(v(0.0,4.4,17.78),10.0,1.43,0.0,6.0)
+    s.kicker(v(0.0,1.91,-34.0),7.37,3.82,12.43,0.0,BLUE)
+    s.rail(v(0.0,4.04,-40.2),v(0.0,7.09,-74.0),MINT,false)
+    s.plaza(v(0.0,0.0,-84.0),6.08,TANG)
+}
+
+priv fn track(mut s: Scene,x:f32) {
+    s.block(v(x,0.016,0.0),v(4.9,0.03,287.0),0x434459,4.0)
+    for i in 0..124 {
+        let z=i.to_f32()*2.3-142.0
+        s.block(v(x,0.046,z),v(3.9,0.07,0.36),0x845847)
+    }
+    for side in [-1.0f32,1.0f32] {
+        let dx=1.31*side+x
+        s.rail(v(dx,0.155,-141.0),v(dx,0.155,141.0),0xd2e0e7,false)
+        s.block(v(3.2*side+x,0.029,0.0),v(0.51,0.055,287.0),GOLD,11.0)
+    }
+}
+pub fn yard(mut s:Scene) {
+    s.solid(v(0.0,-1.0,0.0),v(288.0,2.0,288.0),0x656c83,1.0)
+    for side in [-1.0f32,1.0f32] {
+        track(mut s,11.52*side)
+        track(mut s,25.91*side)
+        track(mut s,84.0*side)
+        for i in 0..7 {
+            let z=i.to_f32()*39.0-120.0
+            let x=side*18.74
+            s.solid(v(x,0.52,z),v(7.32,1.04,26.12),DECK,2.0)
+            s.kicker(v(x,0.52,z+15.0),5.1,1.04,4.0,0.0,GOLD,false)
+            s.rail(v(x+3.4*side,1.91,z-12.8),v(x+3.4*side,1.91,z+12.8),PINK)
+            s.block(v(x,5.3,z),v(8.6,0.27,18.1),0xc4d4da,4.0)
+            s.collider(1.0,v(x,5.3,z),v(8.6,0.27,18.1))
+            for t in [-1.0f32,1.0f32] { s.part(M_PIPE,v(x,3.01,z+t*7.6),v(0.42,4.5,0.42),TANG) }
+            s.sign(v(x,4.51,z+8.95),7.9,1.35,0.0,24.0+5.0)
+            s.tower(119.0*side,z,25.0,7.3+3.0*(i%4).to_f32(),28.0,0x729dc1,TANG,i)
+            s.rail(v(5.7*side,0.88,z+14.5),v(5.7*side,0.88,z-16.0),GOLD)
+            s.lamp(v(7.41*side,0.0,z+5.0),std.f32.HALF_PI*side,BLUE)
+        }
+        for i in 0..4 {
+            let z=i.to_f32()*68.0-112.0
+            s.plaza(v(56.0*side,0.0,z),6.26,if i%2==0 { TANG } else { BLUE })
+            s.part(M_TRUSS,v(25.1*side,10.5,z),v(47.62,0.86,1.03),STEEL)
+            s.part(M_ROD,v(40.0*side,5.12,z),v(0.29,10.38,0.29),INK)
+            s.rail(v(32.5*side,0.91,z+11.0),v(45.1*side,7.17,z),MINT,false)
+        }
+    }
+    s.bridge(v(0.0,6.26,24.0),86.0,7.6,0xff7341,true)
+    s.bridge(v(0.0,6.26,-112.0),86.0,7.6,0xff7341,true)
+    s.kicker(v(0.0,1.74,73.0),5.0,3.48,11.6,0.0,GOLD)
+    s.rail(v(0.0,3.65,67.23),v(1.0,7.21,27.55),MINT,false)
+    s.stairs(v(0.0,0.0,3.5),9.58,23,0.2722,0.73,true)
+    s.kicker(v(0.0,1.37,-39.0),4.7,2.74,9.6,0.0,BLUE)
+    s.rail(v(0.0,3.15,-43.7),v(-10.19,0.92,-83.0),GOLD,false)
+}
+
+priv fn bank_curve(mut s:Scene, cx:f32, z:f32, length:f32, side:f32, paint:u32) {
+    let width=10.0f32
+    let high=5.6f32
+    s.collider(4.0,v(cx+side*width*0.5,high*0.5,z),v(width,high,length),if side>0.0 { 5.0 } else { 7.0 })
+    for band in 0..16 {
+        let a=band.to_f32()/16.0
+        let b=a+0.0625
+        let dx=width*(b-a)
+        let dy=high*(b*b-a*a)
+        let f=Frame {p:v(cx+side*width*(a+b)*0.5,high*(a*a+b*b)*0.5,z)}.roll(side*dy.atan2(dx))
+        s.draw(M_BOX,f.shift(0.0,-0.104,0.0),v((dx*dx+dy*dy).sqrt()+0.021,0.21,length),
+            if band==15 || band==12 { paint } else { 0xb7bec5 },2.0)
+    }
+    s.rail(v(cx+side*width,high+0.09,z-length*0.5),v(cx+side*width,high+0.09,z+length*0.5),paint,false)
+    s.solid(v(cx+side*(width+3.17),high*0.5,z),v(6.34,high,length),0x6f7087,2.0)
+}
+
+priv fn tunnel(mut s:Scene,x:f32,z:f32,len:f32) {
+    s.solid(v(x,8.21,z),v(25.6,0.74,len),0x5f657f,4.0)
+    for side in [-1.0f32,1.0f32] {
+        s.solid(v(x+side*12.06,3.93,z),v(1.44,7.87,len),0x4f5473,2.0)
+        for n in 0..5 {
+            let zz=z+len*(n.to_f32()/5.0-0.4)
+            s.sign(v(x+side*11.17,4.0,zz),7.12,6.5,-side*std.f32.HALF_PI,24.0+(n%8).to_f32())
+            s.draw(M_LOOP,Frame { p:v(x,0.0,zz) }.pitch(std.f32.HALF_PI),v(24.3,8.6,16.3),if n%2==0 { MINT } else { PINK },5.0)
+        }
+        s.rail(v(x+side*5.38,0.91,z+len*0.5),v(x+side*5.38,0.91,z-len*0.5),MINT)
+    }
+}
+pub fn spillway(mut s:Scene) {
+    s.solid(v(0.0,-1.0,0.0),v(288.0,2.0,288.0),0x8ca2ab,2.0)
+    for side in [-1.0f32,1.0f32] {
+        bank_curve(mut s,4.62*side,65.0,103.0,side,if side<0.0 { MINT } else { TANG })
+        bank_curve(mut s,57.0*side,-52.0,119.0,side,PINK)
+        bank_curve(mut s,57.0*side,-52.0,119.0,-side,MINT)
+        tunnel(mut s,105.0*side,32.0,95.0)
+        s.kicker(v(105.0*side,4.29,94.5),11.62,8.58,30.0,0.0,MINT,false)
+        s.kicker(v(105.0*side,4.29,-30.49),11.62,8.58,30.0,2.0,TANG,false)
+        s.bridge(v(side*61.3,8.59,55.0),65.0,5.1,MINT,true)
+        s.rail(v(side*14.82,5.94,66.0),v(side*29.1,9.5,55.0),GOLD,false)
+        for i in 0..4 {
+            let z= -121.0+i.to_f32()*68.0
+            s.tower(128.5*side,z,15.1,17.7,25.7,0x758aab,GOLD,i)
+            s.part(M_PIPE,v(31.21*side,3.52,z-12.0),v(4.89,7.04,4.89),TANG,4.0)
+            s.collider(1.0,v(31.21*side,3.52,z-12.0),v(4.17,7.04,4.17))
+            s.rail(v(29.5*side,0.91,z+2.5),v(29.5*side,0.91,z+30.9))
+        }
+        s.plaza(v(57.0*side,0.0,92.0),4.8,BLUE)
+    }
+    tunnel(mut s,0.0,-41.0,68.0)
+    s.kicker(v(0.0,1.21,64.2),3.99,2.42,8.1,0.0,PINK)
+    s.rail(v(0.0,2.83,60.0),v(-1.9,0.83,27.0),GOLD,false)
+    s.kicker(v(0.0,2.3,-89.0),7.2,4.6,12.0,0.0,MINT)
+    s.rail(v(0.0,4.7,-95.0),v(0.0,9.07,-126.0),GOLD,false)
+    s.kicker(v(-7.0,4.29,-89.0),4.4,8.58,28.0,2.0,TANG,false)
+}
+

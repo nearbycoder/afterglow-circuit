@@ -1,0 +1,163 @@
+/// Streets are laid out in metres. Forward at spawn is negative Z.
+/// Visual and collision data are authored together so every roof is solid.
+namespace circuit
+
+pub const INK: u32 = 0x181835
+pub const NIGHT: u32 = 0x262149
+pub const GOLD: u32 = 0xffdf16
+pub const TANG: u32 = 0xff5829
+pub const PAPER: u32 = 0xfff8dc
+pub const BLUE: u32 = 0x164ee9
+pub const MINT: u32 = 0x10ebc0
+pub const PINK: u32 = 0xff307a
+pub const STEEL: u32 = 0x565575
+pub const DECK: u32 = 0xd4c8c5
+
+pub fn Scene.rail(mut s: Scene, start: V, end: V, tint: u32 = GOLD, posts: bool = true, tag: f32 = 0.0) {
+    s.beam(start,end,0.14,tint,M_PIPE,5.0)
+    s.collider(3.0,start,end,tag)
+    if posts {
+        let count = (end.minus(start).mag()/3.4).ceil().max(1.0).to_u64()
+        for i in 0..count+1 {
+            let p = start.plus(end.minus(start).mul(i.to_f32()/count.to_f32()))
+            s.part(M_ROD,p.plus(v(0.0,-0.46,0.0)),v(0.105,0.92,0.105),INK)
+            s.block(p.plus(v(0.0,-0.89,0.0)),v(0.28,0.07,0.28),tint)
+        }
+    }
+}
+
+/// Quarter turns clockwise, 0 rises towards -Z. Ramps that join a deck have no launch lip.
+pub fn Scene.kicker(mut s: Scene, center: V, width: f32, height: f32, depth: f32, turns: f32, tint: u32, lip: bool = true) {
+    let pivot = Frame {p: center}.yaw(-turns*std.f32.HALF_PI)
+    let steep = height.atan2(depth)
+    let length = (depth*depth+height*height).sqrt()
+    let face = pivot.pitch(steep)
+    s.draw(M_RAMP,pivot,v(width,height,depth),tint,4.0)
+    s.draw(M_BOX,face.shift(0.0,0.018,0.0),v(width-0.24,0.044,length),tint,9.0,1.0,length/3.0)
+    for sign in [-1.0f32,1.0f32] {
+        s.draw(M_BOX,face.shift(sign*(width*0.5-0.06),0.03,0.0),v(0.12,0.06,length),INK)
+    }
+    s.draw(M_BOX,face.shift(0.0,0.05,-length*0.5+0.065),v(width,0.07,0.13),PAPER,5.0)
+    let size = if turns == 0.0 || turns == 2.0 { v(width,height,depth) } else { v(depth,height,width) }
+    s.collider(2.0,center,size,turns+if lip { 4.0 } else { 0.0 })
+}
+
+pub fn Scene.palm(mut s: Scene, p: V, h: f32, seed: f32) {
+    let root = Frame {p}.yaw(seed)
+    s.draw(M_TRUNK,root.shift(0.19,h*0.5,0.0).roll(-0.38/h),v(0.45,h,0.45),0x845462,4.0)
+    s.part(M_PIPE,p.plus(v(0.0,0.14,0.0)),v(1.15,0.28,1.15),0xffc47b)
+    for i in 0..10 {
+        let a = i.to_f32()
+        let axis = root.shift(0.38,h,0.0).yaw(a*2.4).pitch(0.28-(a*1.2).sin()*0.42)
+        s.draw(M_FROND,axis,v(1.22,2.82,2.8+0.6*(seed+a).cos()),match i%3 {
+            0 => 0x26cf90
+            1 => 0x038887
+            _ => 0x96e644
+        })
+    }
+    s.collider(1.0,p.plus(v(0.0,0.22,0.0)),v(1.0,0.44,1.0))
+}
+
+priv fn old_block(mut s: Scene, x: f32, z: f32, levels: u64, tint: u32, index: u64) {
+    let h = levels.to_f32()*3.35+3.8
+    let sign: f32 = if x>0.0 { -1.0 } else { 1.0 }
+    let door = x+sign*8.0
+    s.solid(v(x,h*0.5,z),v(16.0,h,18.0),tint,3.0)
+    s.block(v(x,h+0.01,z),v(16.32,0.21,18.32),PAPER)
+    s.block(v(x,h-0.35,z),v(16.25,0.12,18.25),INK)
+    s.block(v(x,1.83,z),v(16.16,3.66,18.16),INK,6.0)
+    s.block(v(x,3.6,z),v(16.5,0.24,18.5),tint)
+    let front = Frame { p: v(door,0.0,z) }.yaw(std.f32.HALF_PI*sign)
+    for j in 0..3 {
+        let d = j.to_f32()*5.9-5.9
+        let f = front.shift(d,0.0,0.115)
+        let paint = match (index+j)%5 {
+            0 => TANG
+            1 => BLUE
+            2 => MINT
+            3 => GOLD
+            _ => PINK
+        }
+        s.draw(M_BOX,f.shift(0.0,1.40,0.0),v(5.6,2.8,0.10),0x1f4768,6.0)
+        s.draw(M_BOX,f.shift(0.0,3.02,0.13),v(5.72,1.02,0.25),paint,7.0,1.0,1.0,((index*3+j)%16).to_f32())
+        for u in 0..5 {
+            let col = if u%2 == 0 { paint } else { PAPER }
+            s.draw(M_BOX,f.shift(u.to_f32()*1.13-2.26,2.39,0.47).pitch(0.22),v(1.135,0.18,1.05),col)
+        }
+        s.draw(M_BOX,f.shift(0.0,0.29,0.06),v(5.68,0.58,0.20),paint)
+    }
+    for fl in 0..levels {
+        let f = front.shift(0.0,fl.to_f32()*3.35+5.25,0.05)
+        s.draw(M_BOX,f,v(17.1,1.98,0.10),0x153e72,6.0)
+        s.draw(M_BOX,f.shift(0.0,-1.08,0.12),v(17.4,0.18,0.42),PAPER)
+        for i in 0..6 {
+            let a = f.shift(i.to_f32()*2.88-7.2,0.0,0.09)
+            s.draw(M_BOX,a,v(0.3,2.14,0.08),tint)
+        }
+        if (fl+index)%2 == 0 {
+            let b = f.shift(3.3,-0.44,1.04)
+            s.draw(M_BOX,b.shift(0.0,-0.66,-0.48),v(6.35,0.16,1.35),PAPER)
+            s.draw(M_BOX,b,v(6.3,0.075,0.06),INK)
+            for i in 0..11 {
+                s.draw(M_BOX,b.shift(i.to_f32()*0.615-3.07,-0.32,0.0),v(0.048,0.65,0.048),INK)
+            }
+            let ac = f.shift(-6.0,-0.16,0.28)
+            s.draw(M_BOX,ac,v(1.34,0.84,0.67),0xeae2cd)
+            s.draw(M_VENTS,ac.shift(0.0,0.0,0.35),v(1.1,0.64,0.06),STEEL)
+        }
+    }
+    let blade = front.shift(-7.64,6.85,0.92).yaw(-sign*std.f32.HALF_PI)
+    s.draw(M_BOX,blade,v(1.8,5.6,0.42),INK)
+    s.draw(M_BOX,blade.shift(0.0,0.0,0.05),v(1.63,5.36,0.45),tint,7.0,1.0,1.0,16.0+(index%8).to_f32())
+    if index%3 == 0 {
+        s.part(M_PIPE,v(x,h+1.55,z),v(2.42,3.1,2.42),0xb06c54,4.0)
+        s.part(M_POINT,v(x,h+3.58,z),v(2.61,1.0,2.61),INK)
+    }
+}
+
+priv fn old_avenue(mut s: Scene) {
+    s.solid(v(0.0,-1.0,0.0),v(288.0,2.0,288.0),0x737492,1.0)
+    let paints: [u32;8] = [0xff9857,0x62d5db,0xf9e8c6,0xfa5a74,0x5d9dfa,0xffcb4c,0xfba59a,0x30d7b8]
+    for side in 0..2 {
+        let sign: f32 = if side == 0 { -1.0 } else { 1.0 }
+        for i in 0..10 {
+            let z = 119.0-i.to_f32()*24.0
+            let k = i+side*11
+            if i != 3 && i != 5 && i != 8 {
+                old_block(mut s,sign*21.0,z,2+(k*5+1)%4,paints[(k*3+2)%8],k)
+                s.solid(v(sign*10.5,0.055,z),v(5.0,0.11,21.0),DECK,2.0)
+                s.block(v(sign*8.07,0.115,z),v(0.22,0.05,21.0),PAPER)
+            }
+            if i%2 == 0 { s.palm(v(sign*9.6,0.1,z+2.5),6.7+(k%4).to_f32(),k.to_f32()) }
+        }
+        s.block(v(sign*7.35,0.014,0.0),v(0.14,0.02,274.0),PAPER)
+        s.block(v(sign*6.96,0.012,0.0),v(0.07,0.02,274.0),PAPER)
+        for i in 0..61 {
+            let z = i.to_f32()*4.5-135.0
+            s.block(v(sign*0.17,0.016,z),v(0.105,0.024,2.8),0xffcc56)
+        }
+        for j in 0..4 {
+            let z = 119.0-j.to_f32()*67.0
+            s.rail(v(sign*6.15,0.91,z),v(sign*6.15,0.91,z-33.0))
+        }
+    }
+    for z in [85.0f32,40.0f32,-12.0f32,-84.0f32] {
+        for i in 0..15 {
+            s.block(v(i.to_f32()-7.0,0.035,z),v(0.61,0.024,3.4),0xfffcde)
+        }
+    }
+    s.kicker(v(0.0,0.87,70.0),4.8,1.74,7.8,0.0,TANG)
+    s.rail(v(0.0,1.8,65.6),v(0.0,1.05,43.2),GOLD,false)
+    s.kicker(v(-3.5,1.48,24.0),5.0,2.96,10.0,0.0,BLUE)
+    s.kicker(v(3.5,1.48,24.0),5.0,2.96,10.0,0.0,PINK)
+    s.solid(v(0.0,5.3,11.5),v(84.0,0.55,6.0),0xe9ecfc,4.0)
+    s.block(v(0.0,5.26,14.57),v(83.95,0.42,0.1),TANG)
+    for sign in [-1.0f32,1.0f32] {
+        s.part(M_PIPE,v(8.25*sign,2.5,11.5),v(1.22,5.0,1.22),0xa398ae)
+        s.collider(1.0,v(8.25*sign,2.5,11.5),v(1.22,5.0,1.22))
+    }
+    s.rail(v(-42.0,6.48,14.3),v(42.0,6.48,14.3))
+    s.rail(v(-42.0,6.48,8.7),v(42.0,6.48,8.7))
+    s.kicker(v(0.0,1.28,-32.0),6.2,2.56,8.0,0.0,GOLD)
+}
+

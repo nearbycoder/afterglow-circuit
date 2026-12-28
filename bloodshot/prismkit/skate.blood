@@ -1,0 +1,132 @@
+/// Articulated rider shapes. Local forward is -Z, +Y is up. Limb seams overlap at flexion.
+namespace bloodshot.prismkit
+
+priv fn turn(profile: [bloodshot.Profile3D]) -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe_profile(profile, bloodshot.LatheOptions { segments: 12, crease_deg: 49.0 })
+}
+
+priv fn head() -> bloodshot.Mesh3D {
+    let m = turn([
+        point(0.0,-0.52), point(0.18,-0.46), point(0.39,-0.25), point(0.48,-0.04),
+        point(0.50,0.18), point(0.42,0.35), point(0.25,0.46), point(0.0,0.48)
+    ])
+    for i in 0..m.positions.len() {
+        let u = m.positions[i]
+        let chin = (u.y * -1.9).clamp(0.0,1.0)
+        m.positions[i] = v(u.x, u.y, u.z - 0.21*chin)
+    }
+    m
+}
+
+priv fn jacket() -> bloodshot.Mesh3D {
+    turn([
+        point(0.0,-0.51), point(0.34,-0.51), point(0.35,-0.43), point(0.47,-0.39),
+        point(0.50,-0.30), point(0.45,-0.18), point(0.50,0.16), point(0.49,0.32),
+        point(0.44,0.41), point(0.22,0.49), point(0.0,0.49)
+    ])
+}
+
+priv fn collar() -> bloodshot.Mesh3D {
+    turn([point(0.29,-0.42),point(0.47,-0.24),point(0.50,0.13),point(0.48,0.41),
+          point(0.38,0.47),point(0.32,0.14),point(0.29,-0.42)])
+}
+
+priv fn sleeve() -> bloodshot.Mesh3D {
+    turn([
+        point(0.0,-0.49),point(0.29,-0.49),point(0.31,-0.43),point(0.46,-0.39),
+        point(0.39,-0.29),point(0.47,-0.26),point(0.5,0.16),point(0.43,0.39),
+        point(0.29,0.47),point(0.0,0.5)
+    ])
+}
+
+priv fn cargo() -> bloodshot.Mesh3D {
+    turn([
+        point(0.0,-0.50),point(0.33,-0.50),point(0.35,-0.44),point(0.48,-0.40),
+        point(0.41,-0.30),point(0.48,-0.27),point(0.42,-0.12),point(0.50,0.23),
+        point(0.45,0.39),point(0.28,0.47),point(0.0,0.495)
+    ])
+}
+
+priv fn boot() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    m.push_beveled_aabb(v(-0.41,-0.42,-0.49), v(0.41,0.09,0.405), 0.13, 1)
+    m.push_beveled_aabb(v(-0.45,-0.26,-0.185), v(0.45,0.47,0.49), 0.105, 1)
+    m.push_beveled_aabb(v(-0.48,0.33,-0.22), v(0.48,0.5,0.50), 0.055, 1)
+    m
+}
+priv fn sole() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    m.push_beveled_aabb(v(-0.49,-0.03,-0.5), v(0.49,0.45,0.49), 0.105, 1)
+    for s in [-1.0f32,1.0f32] {
+        m.push_box_unit_uv(v(s*0.205-0.06,-0.49,-0.44),v(s*0.205+0.06,0.0,0.45))
+    }
+    m
+}
+priv fn straps() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for h in [0.01f32,0.27f32] {
+        m.push_beveled_aabb(v(-0.47,h-0.065,-0.22),v(0.47,h+0.065,0.50),0.038,1)
+    }
+    for i in 0..3 {
+        let z = -0.415 + i.to_f32()*0.078
+        m.push_box_unit_uv(v(-0.25,0.08,z),v(0.25,0.117,z+0.043))
+    }
+    m
+}
+priv fn spray() -> bloodshot.Mesh3D {
+    turn([point(0.0,-0.5),point(0.49,-0.5),point(0.5,-0.46),point(0.5,0.31),
+          point(0.44,0.35),point(0.31,0.40),point(0.2,0.4),point(0.18,0.5),point(0.0,0.5)])
+}
+
+priv fn lock(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, width: f32) {
+    m.push_tube(a,b,bloodshot.TubeOptions { r0: width*0.58, r1: width, segments: 6 })
+    m.push_tube(b,c,bloodshot.TubeOptions { r0: width*1.05, r1: width*0.57, segments: 6 })
+    m.push_tube(c,d,bloodshot.TubeOptions { r0: width*0.62, r1: 0.0, segments: 6 })
+}
+
+priv fn fringe() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for i in 0..11 {
+        let a = i.to_f32()*0.54 - 2.7
+        let x = a.sin()
+        let z = -a.cos()
+        let f = 0.5*(1.0+(i.to_f32()*7.72).sin())
+        lock(mut m, v(0.0,0.35,0.0),v(x*0.28,0.32,z*0.28),
+             v(x*0.45,0.13,z*0.47),v(x*0.52+0.12,-0.05-0.27*f,z*0.49+0.12*f),0.15)
+    }
+    m
+}
+priv fn pony() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for i in 0..10 {
+        let u = i.to_f32()*2.4
+        let x = u.sin()
+        let y = u.cos()
+        let z = 0.86+0.22*(u*3.7).sin()
+        lock(mut m, v(0.0,0.0,0.0),v(x*0.12,0.18+y*0.10,0.22),
+             v(x*0.245,0.18+y*0.21,0.49*z),v(x*0.36+0.10,-0.10+y*0.32,z),0.125)
+    }
+    m
+}
+priv fn curls() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let tuft = bloodshot.Mesh3D.icosphere(0.215,0)
+    for i in 0..26 {
+        let a = i.to_f32()*2.4
+        let r = 0.38*(i.to_f32()/25.0).sqrt()
+        m.push_mesh(tuft, bloodshot.Transform3D.at(v(a.sin()*r,0.46-r*r*2.8,a.cos()*r)))
+    }
+    m
+}
+priv fn crown() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    for i in 0..17 {
+        let a = i.to_f32()*2.4
+        let r = 0.39*(i.to_f32()/16.0).sqrt()
+        let x = a.sin()*r
+        let z = a.cos()*r
+        m.push_tube(v(x*0.66,0.2,z*0.65),v(x*1.6,0.72-r*0.8,z*1.5+0.16),
+            bloodshot.TubeOptions { r0: 0.16, r1: 0.0, segments: 5 })
+    }
+    m
+}

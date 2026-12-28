@@ -1,0 +1,62 @@
+namespace circuit
+priv fn street() -> Shape { Shape { kind:1.0,y: -1.0,w:500.0,h:2.0,d:500.0 } }
+
+test "push then coast retains most momentum" {
+    let r=Rider {}
+    let g=[street()]
+    for _ in 0..120 { step(mut r,g,1.0,0.0,0,0,0.0) }
+    assert r.z< -6.5 && r.speed>13.0
+    let speed=r.speed
+    for _ in 0..60 { step(mut r,g,0.0,0.0,0,0,0.0) }
+    assert r.speed>0.90*speed && r.mode==0.0
+}
+
+test "one air hop and a buffer before contact" {
+    let r=Rider {}
+    let g=[street()]
+    step(mut r,g,1.0,0.0,0,JUMP,0.0)
+    for _ in 0..46 { step(mut r,g,1.0,0.0,0,0,0.0) }
+    assert r.mode==AIR && r.y>2.1
+    step(mut r,g,1.0,0.0,0,JUMP,0.0)
+    assert r.jump_count==2.0
+    for _ in 0..37 { step(mut r,g,1.0,0.0,0,JUMP,0.0) }
+    assert r.jump_count==2.0
+    for _ in 0..125 {
+        if r.y<0.5 { break }
+        step(mut r,g,1.0,0.0,0,0,0.0)
+    }
+    step(mut r,g,1.0,0.0,0,JUMP,0.0)
+    for _ in 0..14 { step(mut r,g,1.0,0.0,0,0,0.0) }
+    assert r.jump_count==3.0 && r.vy>6.5
+}
+
+test "grind can be acquired in either direction and kicked out of" {
+    for angle in [0.0f32,std.f32.PI] {
+        let r=Rider { x:0.41,speed:15.0,yaw:angle,travel:angle }
+        let g=[street(),Shape { kind:3.0,y:0.94,z:10.0,w:0.0,h:0.94,d: -10.0 }]
+        step(mut r,g,1.0,0.0,0,0,0.0)
+        assert r.mode==RAIL && r.speed>=15.0 && r.x.abs()<0.01
+        step(mut r,g,1.0,0.0,0,JUMP,0.0)
+        assert r.mode==AIR && r.vy>8.0 && r.detach>0.0
+    }
+}
+test "kick ramp launches without a jump key" {
+    let r=Rider { z:5.0,speed:16.0 }
+    let g=[street(),Shape { kind:2.0,y:1.0,w:5.0,h:2.0,d:8.0,tag:4.0 }]
+    for _ in 0..76 { step(mut r,g,1.0,0.0,0,0,0.0) }
+    assert r.mode==AIR && r.y>2.3 && r.vy>1.0
+}
+test "variety pays and only settled points are banked" {
+    let a=Rider {}
+    let b=Rider {}
+    for i in 0..7 {
+        credit(mut a,1,100.0)
+        credit(mut b,1+i.to_u32(),100.0)
+    }
+    assert a.combo<b.combo*0.55 && b.flow>a.flow
+    finish_combo(mut b)
+    let score=b.bank
+    credit(mut b,12,110.0)
+    stumble(mut b)
+    assert b.bank==score && b.combo==0.0
+}

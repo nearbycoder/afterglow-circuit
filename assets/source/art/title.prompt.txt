@@ -1,0 +1,7 @@
+Use case: logo-brand
+Asset type: Standalone hero logo for an original AAA extreme-sports arcade game.
+Background: Genuinely transparent alpha around the cutout.
+Text: Exactly two tightly stacked words. The top reads “AFTERGLOW” (verbatim A F T E R G L O W) in white, the second reads “CIRCUIT” (C I R C U I T) in brilliant lemon speed yellow #ffed19. No other text.
+Composition: Landscape aspect 1.9:1, fills frame but no clipped edges. Hand-painted uppercase racing graffiti brush lettering by a master signwriter, chunky angular, very bold, deliberately exaggerated forward slant, tightly kerned semi-condensed letterforms, dramatic sharp kicks, tilted up slightly toward the right. Bottom word almost as wide, both lines fitted into one coherent, extremely legible silhouette.
+Style: Deep midnight ink-black outline and powerful offset black dimensional shadow beneath the type, a few wild black drybrush splatters, yellow lightning-fast swoosh ending in a pointed flick under CIRCUIT, sparse weathered screenprint ink scratches and a small four-point white sparkle accent. Iconic Y2K pop-punk skate game branding. High contrast flat graphic screen print.
+Avoid: No gradients, no metallic effects or rainbow, no rectangle/background or scenery, no badges or extra mascots, no inline skates.

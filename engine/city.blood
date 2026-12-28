@@ -1,0 +1,231 @@
+/// District recipes are local to a 288 metre square. Adjacent kerbs share exact seam coordinates.
+namespace circuit
+
+pub fn center(zone:u32) -> V {
+    match zone {
+        1 => v(0.0,0.0,-288.0)
+        2 => v(-288.0,0.0,0.0)
+        3 => v(-288.0,0.0,-576.0)
+        4 => v(-288.0,0.0,-288.0)
+        5 => v(288.0,0.0,-288.0)
+        6 => v(0.0,0.0,-576.0)
+        _ => v(0.0,0.0,0.0)
+    }
+}
+
+pub fn Scene.move_to(mut s: Scene,p: V) {
+    for i in 0..s.pieces.len() {
+        s.pieces[i].tx+=p.x
+        s.pieces[i].ty+=p.y
+        s.pieces[i].tz+=p.z
+    }
+    for i in 0..s.shapes.len() {
+        s.shapes[i].x+=p.x
+        s.shapes[i].y+=p.y
+        s.shapes[i].z+=p.z
+        if s.shapes[i].kind==3.0 {
+            s.shapes[i].w+=p.x
+            s.shapes[i].h+=p.y
+            s.shapes[i].d+=p.z
+        }
+    }
+}
+pub fn Scene.sign(mut s: Scene,p: V, width: f32,height: f32,dir: f32, layer:f32, border:u32=INK) {
+    let f=Frame {p}.yaw(dir)
+    s.draw(M_BOX,f,v(width+0.24,height+0.24,0.22),border)
+    s.draw(M_BOX,f.shift(0.0,0.0,0.135),v(width,height,0.06),PAPER,7.0,1.0,1.0,layer)
+}
+
+pub fn Scene.bunting(mut s: Scene,x:f32,y:f32,z:f32,width:f32,theme:u32) {
+    let f=Frame {p:v(x,y,z)}
+    s.draw(M_CABLE,f,v(width,9.2,8.3),INK)
+    let swatch: [u32;5] = [GOLD,PINK,MINT,PAPER,theme]
+    for i in 0..24 {
+        let a=(i.to_f32()+0.5)/24.0
+        let h=y-4.4*a*(1.0-a)
+        let tint=swatch[(i*7)%5]
+        s.draw(M_BOX,Frame {p:v(x+width*(a-0.5),h-0.334,z)}.pitch(a.cos()*0.25).roll((a*69.0).sin()*0.21),
+                v(0.53,0.65,0.037),tint,5.0)
+    }
+}
+
+pub fn Scene.stairs(mut s: Scene,p: V, width: f32,steps: u64,rise: f32,depth:f32,back:bool=false) {
+    let z_dir:f32=if back { 1.0 } else { -1.0 }
+    let reach=depth*steps.to_f32()
+    let high=rise*steps.to_f32()
+    for i in 0..steps {
+        let h=rise*(i+1).to_f32()
+        let f=p.plus(v(0.0,h*0.50,z_dir*depth*(i.to_f32()+0.5)))
+        s.block(f,v(width,h,depth),if i%2==0 { DECK } else { 0xbbb2b8 },2.0)
+        s.block(f.plus(v(0.0,h*0.5,-z_dir*depth*0.5)),v(width,0.045,0.07),PAPER)
+    }
+    s.collider(2.0,p.plus(v(0.0,high*0.5,z_dir*reach*0.5)),v(width,high,reach),if back { 2.0 } else { 0.0 })
+    for dx in [-0.44f32,0.0f32,0.44f32] {
+        s.rail(p.plus(v(dx*width,0.91,0.0)),p.plus(v(dx*width,high+0.91,z_dir*reach)))
+    }
+}
+pub fn Scene.lamp(mut s: Scene, p:V, dir:f32, hue:u32) {
+    let f=Frame {p}.yaw(dir)
+    s.draw(M_PIPE,f.shift(0.0,2.85,0.0),v(0.12,5.7,0.12),INK)
+    s.draw(M_PIPE,f.shift(0.0,0.49,0.0),v(0.21,0.98,0.21),STEEL)
+    s.draw(M_BOX,f.shift(0.0,5.79,0.61),v(0.16,0.13,1.34),INK)
+    s.draw(M_SOFT,f.shift(0.0,5.72,1.25),v(0.53,0.24,0.79),hue)
+    s.draw(M_BOX,f.shift(0.0,5.58,1.25),v(0.47,0.08,0.73),PAPER,5.0)
+    s.draw(M_BOX,f.shift(0.58,4.16,0.0),v(1.01,2.56,0.054),PAPER,7.0,1.0,1.0,20.0)
+}
+
+pub fn Scene.tower(mut s: Scene,x:f32,z:f32,w:f32,h:f32,d:f32,paint:u32, trim:u32, style:u64) {
+    s.solid(v(x,h*0.5,z),v(w,h,d),paint,if style%2==0 { 3.0 } else { 6.0 })
+    s.block(v(x,h-0.25,z),v(w+0.38,0.5,d+0.38),trim)
+    s.block(v(x,h+0.018,z),v(w,0.068,d),DECK,2.0)
+    s.block(v(x,h-2.4,z),v(w+0.39,0.26,d+0.39),INK)
+    s.block(v(x,1.88,z),v(w+0.23,3.76,d+0.23),INK,6.0)
+    s.block(v(x,3.82,z),v(w+0.48,0.35,d+0.48),trim,5.0)
+    if style%2==1 {
+        for side in [-1.0f32,1.0f32] {
+            s.block(v(x+side*(w*0.5-0.7),h*0.5,z),v(1.44,h,d+0.32),paint)
+            s.block(v(x+side*(w*0.5-0.7),h*0.5,z),v(0.27,h+0.08,d+0.4),trim,5.0)
+        }
+    } else {
+        for i in 1..(h/6.7).to_u64() {
+            s.block(v(x,6.70*i.to_f32(),z),v(w+0.52,0.22,d+0.52),paint)
+        }
+    }
+    if h>9.8 {
+        s.sign(v(x,h*0.55,z+d*0.5+0.19),(w*0.62).min(h*0.45),(w*0.62).min(h*0.45),0.0,24.0+(style%8).to_f32())
+        s.sign(v(x+w*0.5+0.17,2.45,z),d*0.72,1.83,std.f32.HALF_PI,(style%16).to_f32())
+    }
+    if h>16.0 {
+        s.block(v(x,h+0.86,z),v(w*0.54,1.7,d*0.43),STEEL,4.0)
+        s.part(M_ROD,v(x,h+3.32,z),v(0.25,6.66,0.25),PAPER)
+        s.part(M_BALL,v(x,h+6.58,z),v(0.48,0.48,0.48),TANG,5.0)
+    }
+}
+
+pub fn Scene.stall(mut s: Scene,p: V,dir:f32,hue:u32,sign:f32) {
+    let m=Frame {p}.yaw(dir)
+    s.draw(M_BOX,m.shift(0.0,0.56,0.0),v(5.0,1.12,2.39),hue,4.0)
+    s.draw(M_BOX,m.shift(0.0,1.16,0.0),v(5.2,0.135,2.62),PAPER)
+    s.collider(1.0,p.plus(v(0.0,0.6,0.0)),v(5.0,1.20,2.39))
+    for x in [-2.36f32,2.36f32] {
+        s.draw(M_ROD,m.shift(x,1.55,-0.45),v(0.132,3.1,0.132),INK)
+    }
+    for i in 0..9 {
+        let a=m.shift(i.to_f32()*0.60-2.4,2.96,0.06)
+        let col=if i%2==1 { hue } else { PAPER }
+        s.draw(M_BOX,a.pitch(0.17),v(0.608,0.14,3.10),col)
+        s.draw(M_BOX,a.shift(0.0,-0.35,1.48),v(0.604,0.33,0.124),col)
+        s.draw(M_BALL,a.shift(0.0,-1.49,0.78),v(0.41,0.41,0.41),if i%2==1 { TANG } else { GOLD })
+    }
+    s.draw(M_BOX,m.shift(0.0,2.09,-1.0),v(4.53,1.53,0.133),PAPER,7.0,1.0,1.0,sign)
+}
+
+pub fn Scene.plaza(mut s: Scene,p: V, tall:f32,hue:u32) {
+    let base=p.plus(v(0.0,tall*0.5,0.0))
+    s.solid(base,v(26.0,tall,24.0),hue,4.0)
+    s.block(p.plus(v(0.0,tall+0.014,0.0)),v(26.2,0.033,24.2),DECK,2.0)
+    s.stairs(p.plus(v(-5.0,0.0,25.0)),9.0,16,tall/16.0,0.8125)
+    s.kicker(base.plus(v(5.0,0.0,18.5)),6.8,tall,13.0,0.0,hue,false)
+    s.rail(p.plus(v(12.58,tall+0.91,11.7)),p.plus(v(12.58,tall+0.91,-11.7)))
+    s.rail(p.plus(v(-12.58,tall+0.91,11.7)),p.plus(v(-12.58,tall+0.91,-11.7)))
+    s.rail(p.plus(v(-11.6,tall+0.91,-11.7)),p.plus(v(11.6,tall+0.91,-11.7)))
+    s.kicker(base.plus(v(0.0,0.0,-18.5)),5.4,tall,13.0,2.0,MINT,false)
+}
+pub fn Scene.launchpad(mut s: Scene,p: V, id:f32) {
+    s.block(p.plus(v(0.0,0.06,0.0)),v(4.05,0.12,4.05),INK)
+    s.part(M_PIPE,p.plus(v(0.0,0.125,0.0)),v(3.89,0.075,3.89),GOLD,5.0)
+    s.part(M_PIPE,p.plus(v(0.0,0.17,0.0)),v(3.6,0.06,3.6),INK)
+    s.draw(M_STARS,Frame {p:p.plus(v(0.0,0.208,0.0))}.pitch(-std.f32.HALF_PI),v(3.5,3.5,0.04),MINT,5.0)
+    s.collider(5.0,p.plus(v(0.0,0.1,0.0)),v(3.86,0.2,3.86),id)
+}
+
+priv fn boardwalk(mut s: Scene) {
+    s.solid(v(111.5,0.08,2.0),v(62.4,0.16,282.0),0xe9b47f,2.0)
+    for i in 0..11 {
+        let z=i.to_f32()*24.0-120.0
+        s.palm(v(130.0,0.17,z),6.5+(i%3).to_f32(),z)
+        s.rail(v(137.9,1.07,z-10.3),v(137.9,1.07,z+10.3),MINT)
+        if i%2==0 { s.stall(v(92.0,0.16,z),0.0,if i%4==0 { PINK } else { GOLD },i.to_f32()) }
+    }
+    // A retired observation wheel at the end of the pier.
+    let wheel=Frame { p:v(114.0,22.0,-87.0) }.yaw(-0.25)
+    for sign in [-1.0f32,1.0f32] {
+        s.draw(M_LOOP,wheel.shift(0.0,0.0,sign*1.26).pitch(std.f32.HALF_PI),v(35.7,3.1,35.7),PAPER)
+        s.beam(wheel.apply(v(0.0,0.0,sign*1.52)),wheel.apply(v(sign*7.86,-22.0,sign*4.8)),1.16,TANG)
+    }
+    for i in 0..16 {
+        let angle=i.to_f32()*std.f32.TAU/16.0
+        let f=wheel.roll(angle)
+        s.draw(M_BOX,f.shift(0.0,8.45,0.0),v(0.21,16.96,0.22),GOLD,5.0)
+        let cart=f.shift(0.0,16.9,0.0).roll(-angle)
+        s.draw(M_SOFT,cart,v(3.1,3.1,3.2),if i%2==0 { TANG } else { BLUE })
+        s.draw(M_BOX,cart.shift(0.0,0.21,0.0),v(3.16,1.35,3.26),INK,6.0)
+    }
+    s.part(M_PIPE,v(114.0,0.52,-87.0),v(18.0,1.0,12.0),DECK)
+}
+
+priv fn quarter(mut s: Scene) {
+    old_avenue(mut s)
+    boardwalk(mut s)
+    s.bunting(0.0,8.85,75.0,26.0,TANG)
+    s.bunting(0.0,10.38,69.0,26.0,BLUE)
+    s.bunting(0.0,8.6,-35.0,26.0,TANG)
+    for i in 0..9 {
+        let z=114.0-i.to_f32()*28.0
+        s.lamp(v(-8.6,0.0,z),std.f32.HALF_PI,TANG)
+        s.lamp(v(8.6,0.0,z-12.0),-std.f32.HALF_PI,BLUE)
+    }
+    // The east stairs and the tea-tin roofs have two routes to the tram span.
+    s.plaza(v(61.0,0.0,17.0),5.58,BLUE)
+    s.solid(v(44.86,5.307,11.5),v(7.38,0.55,6.0),MINT)
+    s.plaza(v(-61.0,0.0,13.0),5.58,PINK)
+    s.solid(v(-44.86,5.307,11.5),v(7.38,0.55,6.0),GOLD)
+    for side in [-1.0f32,1.0f32] {
+        let x=side*61.0
+        for i in 0..3 {
+            let z= -38.0-i.to_f32()*36.0
+            let h=i.to_f32()*3.6+5.56
+            s.tower(x,z,21.0,h,24.0,if i%2==0 { TANG } else { GOLD },MINT,i)
+            s.rail(v(x-8.53,h+0.92,z+11.85),v(x-8.53,h+0.92,z-11.85))
+            s.kicker(v(x,h+0.71,z-7.7),6.2,1.42,8.4,0.0,TANG)
+            s.launchpad(v(x+14.2,0.0,z),i.to_f32())
+        }
+        s.kicker(v(x,6.5,6.5),6.0,1.82,9.0,0.0,TANG)
+        s.rail(v(x+6.0,6.4,3.0),v(x+6.0,6.51,-26.0),MINT,false)
+        s.tower(x,86.0,18.0,12.0,27.0,if side<0.0 { TANG } else { MINT },GOLD,4)
+        s.tower(x,118.0,26.0,7.2,15.0,0xf1958a,BLUE,2)
+        s.kicker(v(x,3.6,132.5),6.0,7.2,14.0,0.0,BLUE,false)
+        s.rail(v(x,8.13,111.0),v(x,12.76,99.0),GOLD,false)
+        s.rail(v(35.0*side,0.9,95.0),v(35.0*side,0.9,42.0),PINK)
+        s.rail(v(35.0*side,0.9,-8.0),v(35.0*side,0.90,-83.0),MINT)
+    }
+    // The market under threaded strings of lights.
+    for i in 0..7 {
+        let z= -114.0+36.0*i.to_f32()
+        s.tower(-123.0,z,16.0,11.0+(i%5).to_f32()*3.2,23.0,0xffad58,if i%2==1 { MINT } else { PINK },i)
+        for j in 0..3 {
+            s.stall(v(-89.0-j.to_f32()*8.7,0.0,z),0.0,if (i+j)%2==0 { TANG } else { MINT },(i+j).to_f32())
+        }
+        s.bunting(-95.0,6.2,z,38.0,GOLD)
+        s.rail(v(-81.0,0.91,z+11.35),v(-81.0,0.91,z-11.3))
+    }
+    s.sign(v(-12.7,7.05,96.0),5.9,5.9,std.f32.HALF_PI,24.0,PAPER)
+    s.sign(v(12.64,7.1,73.0),5.39,5.39,-std.f32.HALF_PI,31.0,GOLD)
+    s.sign(v(-12.58,7.95,70.0),6.5,6.5,std.f32.HALF_PI,27.0,MINT)
+    // A pinch point: the shutter cuts diagonally into the plaza.
+    s.solid(v(-7.6,1.22,48.0),v(3.85,2.44,12.4),BLUE,4.0)
+    s.sign(v(-7.5,1.36,54.27),3.36,1.81,0.0,5.0)
+    s.kicker(v(-7.6,1.22,37.0),3.85,2.44,9.6,2.0,MINT,false)
+    s.kicker(v(8.55,1.64,47.0),4.42,3.28,10.5,0.0,BLUE)
+    s.rail(v(8.55,3.61,41.63),v(6.8,6.56,14.2),MINT,false)
+}
+
+@export("ac_district")
+pub fn district(id: u32, mut pieces: [Stamp], mut shapes: [Shape], mut meta: [u32]) -> u32 {
+    let s = Scene {}
+    match id { 0 => quarter(mut s), 1 => neon(mut s), 2 => docks(mut s), 3 => gardens(mut s), 4 => spillway(mut s), 5 => yard(mut s), 6 => cloudline(mut s), _ => return 0 }
+    installations(mut s,id)
+    seafront(mut s,id)
+    s.move_to(center(id))
+    s.submit(mut pieces,mut shapes,mut meta)
+}

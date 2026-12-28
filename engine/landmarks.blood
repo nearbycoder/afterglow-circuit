@@ -1,0 +1,107 @@
+/// Kind 10 is a public art socket. 11 is a vinyl chip. 12 is a secret.
+namespace circuit
+
+priv fn socket(mut s:Scene,p:V,turn:f32,index:u32,zone:u32) {
+    let dir=turn*std.f32.HALF_PI
+    let f=Frame {p}.yaw(dir)
+    let wide=turn==0.0 || turn==2.0
+    let mat=48.0+(zone*3+index).to_f32()
+    let mid=f.apply(v(0.0,2.1,0.0))
+    s.draw(M_BOX,f.shift(0.0,2.14,0.0),v(6.52,4.28,0.40),INK)
+    s.draw(M_BOX,f.shift(0.0,2.19,0.22),v(6.08,3.97,0.09),PAPER,7.0,1.0,1.0,mat)
+    for side in [-1.0f32,1.0f32] {
+        s.draw(M_BOX,f.shift(3.12*side,2.15,0.21),v(0.103,4.16,0.16),MINT,5.0)
+    }
+    s.collider(1.0,mid,if wide { v(6.5,4.2,0.43) } else { v(0.43,4.2,6.5) })
+    let tool=f.apply(v(0.0,0.08,3.04))
+    s.collider(10.0,tool,v(turn,zone.to_f32(),1.0),index.to_f32())
+    s.draw(M_LOOP,f.shift(0.0,0.065,3.04),v(4.6,0.45,4.6),MINT,5.0)
+}
+
+priv fn chip(mut s:Scene,x:f32,y:f32,z:f32,index:u32) {
+    s.collider(if index<15 { 11.0 } else { 12.0 },v(x,y+0.95,z),v(1.0,1.0,1.0),index.to_f32())
+}
+
+pub fn installations(mut s:Scene,id:u32) {
+    let y:f32=if id==6 { 16.0 } else { 0.0 }
+    let q=match id {
+        0 => v(11.66,0.12,90.0)
+        1 => v(-12.41,0.0,94.0)
+        2 => v(-11.02,0.0,91.0)
+        3 => v(8.44,0.12,97.0)
+        4 => v(-2.7,0.0,126.0)
+        5 => v(-6.81,0.0,93.0)
+        _ => v(11.91,16.0,84.0)
+    }
+    socket(mut s,q,if q.x>0.0 { 3.0 } else { 1.0 },0,id)
+    let high=match id {
+        0 => v(-62.0,5.58,5.8)
+        1 => v(-66.0,6.0,7.0)
+        2 => v(-76.0,4.52,103.0)
+        3 => v(-63.0,7.10,-14.0)
+        4 => v(-57.0,4.8,84.0)
+        5 => v(-56.0,6.26,16.0)
+        _ => v(-84.0,16.0,-6.0)
+    }
+    socket(mut s,high,0.0,1,id)
+    let far=match id {
+        0 => v(61.0,5.56,-45.0)
+        1 => v(62.0,8.8,-65.0)
+        2 => v(0.0,6.08,-90.0)
+        3 => v(63.0,7.10,-101.0)
+        4 => v(2.0,8.58,-68.0)
+        5 => v(56.0,6.26,-51.0)
+        _ => v(84.0,16.0,-93.0)
+    }
+    socket(mut s,far,0.0,2,id)
+    for j in 0..5 {
+        let t=j.to_f32()
+        let row=if id==4 { 56.0-t*5.5 } else if id==6 { 81.0-t*4.1 } else { 63.0-t*4.0 }
+        let height=match id {
+            0 => 1.65-0.14*t
+            2 => 3.04+1.90*((54.6-row)/7.0).clamp(0.0,1.0)
+            4 => 2.43-0.27*t
+            _ => y
+        }
+        chip(mut s,0.0,height,if id==0 { 62.0-t*4.0 } else { row },j.to_u32())
+        chip(mut s,if id==6 { 86.86 } else { -36.0 },y,70.0-t*19.0,5+j.to_u32())
+        chip(mut s,if id==6 { -87.0 } else { 36.0 },y,if id==6 { -95.0+t*17.0 } else { -106.0+t*17.0 },10+j.to_u32())
+    }
+    chip(mut s,high.x-4.2,high.y,high.z+8.6,15)
+    chip(mut s,far.x+3.57,far.y,far.z+4.44,16)
+    let last=match id {
+        0 => v(114.0,0.16,-76.0)
+        1 => v(0.0,6.0,-5.0)
+        2 => v(20.0,5.48,15.0)
+        3 => v(0.0,7.10,-82.8)
+        4 => v(-105.0,8.58,39.0)
+        5 => v(36.2,6.26,24.0)
+        _ => v(0.0,16.0,-84.0)
+    }
+    chip(mut s,last.x,last.y,last.z,17)
+}
+
+/// A signed arcade promenade at open edges. Rails break at public piers.
+pub fn seafront(mut s:Scene,id:u32) {
+    let here=center(id)
+    for i in 0..4 {
+        let angle=i.to_f32()*std.f32.HALF_PI
+        let f=Frame {}.yaw(angle)
+        let next=f.apply(v(0.0,0.0,288.0)).plus(here)
+        let sea=true
+        for other in 0..7 {
+            if center(other.to_u32()).minus(next).mag()<1.0 { sea=false }
+        }
+        if sea {
+            s.draw(M_BOX,f.shift(0.0,0.031,139.85),v(287.9,0.066,7.88),0xcabeb4,2.0)
+            for j in 0..6 {
+                let start= -143.3+j.to_f32()*48.0
+                s.rail(f.apply(v(start,1.04,142.41)),f.apply(v(start+46.9,1.04,142.41)),MINT)
+                s.draw(M_ROD,f.shift(start,1.06,142.9),v(0.43,2.2,0.43),INK)
+                s.draw(M_BALL,f.shift(start,2.23,142.9),v(0.51,0.51,0.51),GOLD,5.0)
+            }
+            let sign=if i==0 || i==2 { v(288.0,0.33,0.32) } else { v(0.32,0.33,288.0) }
+            s.collider(1.0,f.apply(v(0.0,0.155,143.67)),sign)
+        }
+    }
+}
