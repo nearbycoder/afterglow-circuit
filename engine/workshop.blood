@@ -1,0 +1,44 @@
+/// Local workshop additions. Wire format is ten floats per item, in metres.
+/// A rail's last three coordinates are its second endpoint. Other items use
+/// the centre of the base and the full width, height and depth.
+namespace circuit
+
+pub fn additions(mut s: Scene, items: [f32]) -> bool {
+    if items.len() % 10 != 0 || items.len()>960 { return false }
+    for i in 0..items.len()/10 {
+        let at=i*10
+        let kind=items[at]
+        let a=v(items[at+1],items[at+2],items[at+3])
+        let b=v(items[at+4],items[at+5],items[at+6])
+        let turn=items[at+7]
+        let tint=items[at+8].to_u32()
+        let mesh=items[at+9].to_u32()
+        let p=a.plus(v(0.0,b.y*0.5,0.0))
+        if kind==0.0 {
+            s.solid(p,b,tint,4.0)
+        } else if kind==1.0 || kind==2.0 {
+            s.kicker(p,b.x,b.y,b.z,turn,tint,kind==1.0)
+        } else if kind==3.0 {
+            if a.minus(b).mag()<0.25 || a.minus(b).mag()>68.0 { return false }
+            s.rail(a,b,tint,(a.y-0.92).abs()<0.14 && (b.y-0.92).abs()<0.14)
+        } else if kind==4.0 {
+            s.palm(a,b.y,turn*0.78)
+        } else if kind==5.0 {
+            s.draw(mesh,Frame {p}.yaw(-turn*std.f32.HALF_PI),b,tint)
+        } else { return false }
+    }
+    true
+}
+
+test "workshop ramps and rails keep visual and collision data aligned" {
+    let s=Scene {}
+    let draft=[1.0f32,5.0,3.0,-9.0,3.0,2.0,9.0,1.0,27.0,0.0,
+        3.0,1.0,2.0,3.0,1.0,2.5,-6.0,0.0,27.0,0.0]
+    assert (additions(mut s,draft))
+    s.move_to(center(2))
+    assert (s.shapes.len()==2)
+    assert (s.shapes[0].kind==2.0 && s.shapes[0].tag==5.0)
+    assert (s.shapes[0].x== -283.0 && s.shapes[0].y==4.0)
+    assert (s.shapes[0].w==9.0 && s.shapes[0].d==3.0)
+    assert (s.shapes[1].x== -287.0 && s.shapes[1].w== -287.0)
+}

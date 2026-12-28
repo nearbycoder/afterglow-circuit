@@ -5,7 +5,7 @@ import {resolve,extname,sep} from 'node:path';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',
  '.png':'image/png','.webp':'image/webp','.wasm':'application/wasm','.woff2':'font/woff2','.json':'application/json',
  '.webmanifest':'application/manifest+json','.mp3':'audio/mpeg','.mp4':'video/mp4','.webm':'video/webm','.vtt':'text/vtt'};
-const port=Number(process.env.AC_PORT||4173),dir=resolve('dist');
+const port=Number(process.env.AC_PORT||4173),dir=resolve(process.argv.includes('--workshop')?'target/workshop':'dist');
 createServer((req,res)=>{
  function stop(status){res.writeHead(status);res.end()}
  if(!['GET','HEAD'].includes(req.method))return stop(405);

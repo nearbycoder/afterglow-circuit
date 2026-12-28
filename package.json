@@ -18,6 +18,7 @@
     "build:worker": "npm run bundle && npm --prefix website run build",
     "rebuild": "node tools/rebuild.mjs",
     "preview": "node tools/serve.mjs",
+    "workshop": "node tools/workshop.mjs",
     "desktop": "bash tools/desktop.sh",
     "catalog": "bash -c \"source tools/env.sh && node tools/catalog.mjs\"",
     "test:browser": "playwright test --project=chromium",

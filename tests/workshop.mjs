@@ -1,0 +1,75 @@
+// Start npm run workshop first. Use a known layout through both the editor and
+// the Wasm scene generator without mutating any project sources or save data.
+import {graphicsBrowser} from '../tools/capture.mjs';
+import {readFileSync,mkdirSync} from 'node:fs';
+import {validate,encode} from '../tools/drafts.ts';
+import assert from 'node:assert/strict';
+const root='test-results/workshop';
+mkdirSync(root,{recursive:true});
+const browser=await graphicsBrowser();
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const errors=[];
+ page.on('pageerror',e=>{console.error(e.message);errors.push(e)});
+ page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,190))});
+ page.setDefaultTimeout(12000);
+ await page.goto('http://127.0.0.1:'+(process.env.AC_PORT||4823)+'/');
+ await page.waitForFunction(()=>document.getElementById('status')?.textContent?.includes('ACK2')||document.getElementById('message')?.textContent);
+ assert.equal(await page.innerText('#message'),'');
+ await page.waitForTimeout(400);
+ await page.screenshot({path:root+'/catalog.png'});
+ const total=await page.locator('#shelf button').count();
+ assert.ok(total>=126);
+ await page.fill('#search','boot');
+ await page.locator('#shelf button').first().click();
+ assert.match((await page.innerText('#title')).toLowerCase(),/boot/);
+ await page.click('#streets');
+ const src=readFileSync('website/public/game/circuit.wasm');
+ const {instance:{exports:e}}=await WebAssembly.instantiate(src);e.__wasm_call_ctors?.();
+ const pieces=e.blood_alloc(48000*80,16),shapes=e.blood_alloc(5000*32,16),meta=e.blood_alloc(8,16),input=e.blood_alloc(960*4,16);
+ for(let zone=1;zone<=7;zone++){
+  await page.selectOption('#district',String(zone%7));
+  assert.match(await page.textContent('#status'),/draws/);
+ }
+ await page.click('#add');
+ await page.locator('[name=w]').fill('3.5');
+ await page.locator('[name=w]').press('Enter');
+ await page.locator('[name=w]').blur();
+ await page.waitForTimeout(300);
+ await page.screenshot({path:root+'/streets.png'});
+ await page.click('#ride');
+ await page.keyboard.down('w');
+ await page.waitForTimeout(1100);
+ await page.keyboard.up('w');
+ await page.keyboard.press('Escape');
+ assert.match(await page.innerText('#meter'),/km\/h/);
+ const text=await page.innerText('#meter');
+ assert.ok(Number(text.split('\n').at(-1).split(' ')[0])>2);
+ await page.click('#tick');
+ await page.waitForTimeout(300);
+ assert.notEqual(await page.innerText('#meter'),text);
+ await page.screenshot({path:root+'/ride.png'});
+ await page.click('#clone');
+ await page.click('#undo');
+ await page.click('#redo');
+ await page.click('#remove');
+ const download=page.waitForEvent('download');
+ await page.click('#save');
+ const path=await (await download).path();
+ const parts=validate(JSON.parse(readFileSync(path,'utf8')),total);
+ const added=parts.at(-1);
+ assert.equal(added.kind,1);assert.equal(added.w,3.5);
+ const props=encode(parts,0);
+ new Float32Array(e.memory.buffer,input,props.length).set(props);
+ const count=e.ac_layout(0,input,props.length,pieces,48000,shapes,5000,meta,2);
+ const n=new Uint32Array(e.memory.buffer,meta,2)[1];
+ assert.ok((await page.textContent('#status')).includes(count+' draws / '+n+' shapes'));
+ assert.deepEqual([...new Float32Array(e.memory.buffer,shapes+(n-1)*32,8)],[2,added.x,added.y+added.h/2,added.z,added.w,added.h,added.d,4]);
+ await page.setInputFiles('#file',{name:'bad.json',mimeType:'application/json',buffer:Buffer.from('[{}]')});
+ await page.waitForFunction(()=>document.querySelector('#message')?.textContent);
+ await page.setInputFiles('#file',path);
+ await page.waitForFunction(()=>!document.querySelector('#message')?.textContent);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('afterglow-circuit:1')),null);
+ assert.deepEqual(errors,[]);
+ console.log('Packed mesh filtering, 7 layout views, live physics ticks and export/reimport passed');
+}finally{await browser.close()}

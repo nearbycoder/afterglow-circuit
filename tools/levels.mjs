@@ -2,17 +2,21 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
+import {validate,encode} from './drafts.ts';
+const additions=validate(JSON.parse(readFileSync('worlds/additions.json','utf8')),JSON.parse(readFileSync('assets/generated/meshes.json','utf8')).length);
 const dir='website/public/game';
 const {instance:{exports:e}}=await WebAssembly.instantiate(readFileSync(dir+'/circuit.wasm'));
 e.__wasm_call_ctors?.();
+const draft=e.blood_alloc(96*40,16);
 const cap=48000, cols=5000;
 const instances=e.blood_alloc(cap*80,16), shapes=e.blood_alloc(cols*32,16), counts=e.blood_alloc(8,16);
 assert.ok(instances&&shapes&&counts);
 mkdirSync(dir+'/city',{recursive:true});
 for(let zone=0;zone<7;zone++){
-  const n=e.ac_district(zone,instances,cap,shapes,cols,counts,2);
+  const props=encode(additions,zone);
+  new Float32Array(e.memory.buffer,draft,props.length).set(props);
+  const n=e.ac_layout(zone,draft,props.length,instances,cap,shapes,cols,counts,2);
   const [amount,bodies]=new Uint32Array(e.memory.buffer,counts,2);
-  if(!n&&zone>0&&amount===0)continue;
   assert.equal(n,amount);assert.ok(n>0 && n<=cap && bodies<=cols);
   const coords=new Float32Array(e.memory.buffer,instances,n*20);
   assert.ok(coords.every(Number.isFinite));

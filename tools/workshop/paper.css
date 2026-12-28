@@ -1,0 +1,62 @@
+@font-face{font-family:Anton;src:url(anton.woff2)}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--black:#12111b;--gold:#ffe31f;--ink:#272533;--gray:#a6a7bd;--line:1px solid #454350}
+body{margin:0;background:var(--black);color:#fff9ed;font:14px/1.4 system-ui,sans-serif}
+header,.row,nav,#hud{display:flex;align-items:center;gap:6px}
+header{height:70px;background:#1345e2;padding:0 21px 0 13px;border-bottom:3px solid #040614}
+header img{width:60px;height:52px;object-fit:contain;margin-right:5px}
+h1,h2,h3{font:normal 28px/1 Anton,sans-serif;letter-spacing:.03em;text-transform:uppercase;margin:0}
+nav{margin-left:30px}
+#status{margin-left:auto;font:bold 12px monospace;text-transform:uppercase}
+main{height:calc(100dvh - 70px);display:grid;grid-template-columns:clamp(245px,23vw,382px) 1fr clamp(240px,21vw,308px)}
+aside{padding:17px;overflow:auto;scrollbar-color:#514c74 transparent}
+input,button,select{font:inherit;color:inherit;min-width:0;min-height:36px;padding:6px 9px;background:var(--ink);border:var(--line);border-radius:3px}
+input,select{width:100%}
+button,select,input[type=color]{cursor:pointer}
+button{font-weight:650}
+button:hover:not(:disabled){border-color:var(--gold)}
+.gold,button[aria-pressed=true]{color:#10111f;background:var(--gold);border-color:var(--gold)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid #32e3ff;outline-offset:2px}
+label,dt,small{font:bold 12px/1.4 monospace;display:block;color:#dbdbea;text-transform:uppercase;letter-spacing:.05em;margin:6px 0}
+label small{display:inline;float:right;color:var(--gold);margin:0}
+label input,label select{margin-top:3px}
+#shelf{margin-top:12px;display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+#shelf button{padding:3px 3px 5px;font:11px/1.3 monospace;text-align:left;overflow:hidden;text-overflow:ellipsis}
+#still,#shelf i{display:block;aspect-ratio:1;background-image:url(parts.webp);background-size:1400% auto;margin-bottom:4px}
+#stage{position:relative;background:linear-gradient(45deg,#271c32,#12121b);min-width:0;overflow:hidden}
+#view{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#view:active{cursor:grabbing}
+#caption{position:absolute;left:5%;top:5%;pointer-events:none;transform:rotate(-3deg);max-width:90%}
+#caption small,#caption h2{width:fit-content;padding:6px 12px;background:#111222;color:var(--gold);margin:0}
+#caption h2{font-size:clamp(24px,3vw,46px);word-break:break-word;color:#111222;background:var(--gold)}
+#hud{position:absolute;bottom:14px;left:3%;right:3%;font-size:12px;pointer-events:none}
+#hud span,output{padding:7px 10px;background:#10101beb}
+output{white-space:pre-line;color:white;font:12px/1.4 monospace}
+output:empty{display:none}
+#hud button{margin-left:auto;pointer-events:auto}
+dl{margin:10px 0 22px}
+dl div{display:flex;align-items:center;justify-content:space-between;border-bottom:var(--line);padding:4px 0}
+dd{font:bold 13px monospace;margin:0;color:#fff6cd}
+p{font-size:13px;color:#b9bbd6}
+#plan{width:100%;display:block;cursor:crosshair;touch-action:none;margin:10px 0;background:#1c1c2b;outline:var(--line)}
+.row{margin:9px 0;flex-wrap:wrap}
+.row>*{flex:1 1 auto}
+.row select{width:55%}
+#items{display:grid;gap:4px}
+#items button{text-align:left;font:13px monospace}
+h3{font-size:21px;border-top:var(--line);padding-top:18px;margin:20px 0 12px}
+#fields,#tuning{display:grid;gap:0 7px;grid-template-columns:1fr 1fr}
+#fields .wide,#tuning label,#fields p{grid-column:1/-1}
+#tuning input{display:block;padding:0;min-height:22px;accent-color:var(--gold)}
+#message:not(:empty){position:fixed;z-index:2;bottom:14px;left:5vw;right:5vw;background:#a3294b;color:white;padding:12px}
+@media(max-width:870px){
+ main{height:auto;grid-template-columns:minmax(200px,32%) 1fr}
+ #stage{height:60vh;grid-row:1;grid-column:1/-1}
+ aside{max-height:70vh}#status{display:none}
+ #still{max-width:222px}
+}
+@media(max-width:520px){
+ header{padding:8px;height:60px}h1{font-size:20px}header img{width:36px;height:34px}nav{margin-left:auto}nav button{font-size:12px}
+ main{grid-template-columns:1fr}#stage{height:48vh}aside{max-height:50vh}#hud{flex-wrap:wrap}
+}

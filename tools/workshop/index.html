@@ -1,0 +1,49 @@
+<!doctype html><html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="art/ac.webp"><title>Workshop • Afterglow Circuit</title><link rel="stylesheet" href="paper.css"></head>
+<body>
+<header><img src="art/ac.webp" alt="Afterglow Circuit"><h1>Workshop</h1><nav>
+<button id="parts" aria-pressed="true">Parts</button><button id="streets" aria-pressed="false">Streets</button>
+</nav><span id="status" role="status">Loading Blood…</span></header>
+<main>
+<aside id="catalog">
+ <label for="search">Prism kit <small id="found"></small></label>
+ <input id="search" type="search" placeholder="Search by name or number">
+ <div id="shelf"></div>
+</aside>
+<aside id="city" hidden>
+ <label for="district">District</label><select id="district"></select>
+ <canvas id="plan" width="576" height="576" aria-label="Plan view. Click to focus a point or move the selected item."></canvas>
+ <p>Click the map to set the focus or move your selection. Gold dots are additions.</p>
+ <div class="row"><select id="kind" aria-label="Object"></select><button id="add" class="gold">+ Add</button></div>
+ <div class="row"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Deselect</button></div>
+ <div id="items"></div>
+</aside>
+<section id="stage">
+ <canvas id="view" tabindex="0" aria-label="Drag to orbit and scroll to zoom"></canvas>
+ <div id="caption"><small id="code">AC / LAB</small><h2 id="title">Prism Bay</h2></div>
+ <div id="hud"><output id="meter"></output><span id="tips">Drag to orbit • Scroll to zoom</span><button id="home">Reframe</button></div>
+</section>
+<aside id="inspect">
+ <div id="model">
+  <label for="color">Material tint</label><input type="color" id="color" value="#ff6733">
+  <dl id="geometry"></dl>
+  <label>Bloodshot still</label><div id="still"></div>
+  <p>One source mesh, two views. The still uses the film lighting rig. The stage uses the game shaders and the packed mesh bank.</p>
+ </div>
+ <div id="layout" hidden>
+  <div id="fields"></div>
+  <div class="row"><button id="clone">Duplicate</button><button id="remove">Delete</button></div>
+  <h3>Test ride</h3>
+  <label for="rider">Skater</label><select id="rider"></select>
+  <div id="tuning"></div>
+  <div class="row"><button id="ride" class="gold">Ride here</button><button id="tick">Step</button><button id="reset">Reset</button></div>
+  <p>WASD to skate, Space to jump, J K L for air tricks, G to catch a rail. Step advances one physics tick. Riding starts 12 metres before the focus.</p>
+  <h3>District files</h3>
+  <div class="row"><button id="save" class="gold">Export JSON</button><button id="import">Open draft</button></div>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+  <p>To build the edits, save the export as <code>worlds/additions.json</code> and run <code>npm run engine</code>. Test settings stay in this workshop.</p>
+ </div>
+ <div id="message" role="alert"></div>
+</aside>
+</main><script type="module" src="game/workshop.js"></script></body></html>
