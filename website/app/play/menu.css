@@ -232,3 +232,7 @@
  .workshop .paper canvas {max-height:53dvh;width:auto;margin:auto}
 }
 
+
+.fx-controls {margin-top:.65em}
+.fx-controls summary {background:#1435a0;color:white;padding:.64em .88em;cursor:pointer;font:var(--display);font-size:1.23em;text-transform:uppercase}
+#pause .fx-controls p {margin:.68em 0 1em}

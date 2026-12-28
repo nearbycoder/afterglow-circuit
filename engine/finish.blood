@@ -1,0 +1,98 @@
+/// Tileable procedural surface recipes. Red and green carry tangent X/Y, blue
+/// stores perceptual roughness and alpha holds the cavity light coefficient.
+namespace circuit
+
+priv fn fade32(x:f32)->f32 { x*x*(3.0-2.0*x) }
+priv fn lattice(x:u32,y:u32)->f32 {
+    let u=x.wrapping_mul(36969)^y.wrapping_mul(126271)
+    u=(u^(u>>16)).wrapping_mul(2146121005)
+    u=(u^(u>>15)).wrapping_mul(2221713035)
+    ((u^(u>>16))&65535).to_f32()/65535.0
+}
+priv fn grain(x:f32,y:f32,size:u32)->f32 {
+    let a=x*size.to_f32()
+    let b=y*size.to_f32()
+    let i=a.floor().to_u32()
+    let j=b.floor().to_u32()
+    let fx=fade32(a-a.floor())
+    let fy=fade32(b-b.floor())
+    let x0=i%size
+    let x1=(i+1)%size
+    let y0=j%size
+    let y1=(j+1)%size
+    let low=lattice(x0,y0)*(1.0-fx)+lattice(x1,y0)*fx
+    let high=lattice(x0,y1)*(1.0-fx)+lattice(x1,y1)*fx
+    low*(1.0-fy)+high*fy
+}
+priv fn conduit(a:f32,frequency:f32)->f32 { (a*std.f32.TAU*frequency).sin() }
+
+priv fn coating(u:f32,vv:f32,kind:u32)->V {
+    let broad=grain(u,vv,6)
+    let mid=grain(u,vv,23)
+    let fine=grain(u,vv,122)
+    let scar=(1.0-((grain(u,vv,4)-0.46)+(mid-0.5)*0.216+(fine-0.5)*0.032).abs()*42.0).max(0.0)
+    let fissure=scar*(0.89-broad).max(0.0)
+    let weave=conduit(u,79.0)*conduit(vv,53.0)
+    let material=match kind {
+        0 => v(fine*0.22+mid*0.076-fissure*1.5,0.68+mid*0.16+fine*0.10,0.86+fine*0.128-fissure*0.55)
+        1 => {
+            let line=(1.0-u.min(1.0-u).min(vv.min(1.0-vv))*67.0).max(0.0)
+            v(mid*0.034+fine*0.056-fissure*0.45-line*0.68,0.48+mid*0.22+line*0.11,0.931+fine*0.057-line*0.48-fissure*0.21)
+        }
+        2 => {
+            let brush=conduit(vv+0.006*broad,82.0)*0.022+conduit(vv,23.0)*0.012
+            let scrape=(mid-0.69).max(0.0)
+            v(brush+scrape*0.42+fine*0.033,0.21+fine*0.13+scrape*1.2,0.981-scrape*0.47)
+        }
+        3 => v(0.23*broad+mid*0.03,0.065+mid*0.14,0.998)
+        4 => v(0.23*weave+0.17*mid,0.76+0.096*weave,0.92+0.07*weave)
+        5 => {
+            let waves=conduit(u+0.14*broad,3.0)+conduit(u+vv+0.042*mid,6.0)
+            v(waves*0.54+broad*2.07+mid*0.79,0.065+0.105*mid,0.986)
+        }
+        6 => v(0.105*fine+0.06*mid,0.48+0.164*mid,0.97+0.026*fine)
+        _ => v(broad*0.23+mid*0.12+weave*0.025,0.36+0.33*broad,0.833+0.156*mid)
+    }
+    material
+}
+priv fn byte_fraction(value:f32)->u8 { (value.clamp(0.0,1.0)*255.0).round().to_u8() }
+
+@export("ac_finish")
+pub fn finish(kind:u32,edge:u32,mut out:[u8])->u32 {
+    if edge<4 || edge>512 || kind>7 { return 0 }
+    let n=edge.to_u64()
+    if out.len()<4*n*n { return 0 }
+    let heights:Vec<f32>=[]
+    for j in 0..n {
+        for i in 0..n {
+            let a=coating((i.to_f32()+0.5)/edge.to_f32(),(j.to_f32()+0.5)/edge.to_f32(),kind)
+            heights.push(a.x)
+            let k=(j*n+i)*4
+            out[k+2]=byte_fraction(a.y)
+            out[k+3]=byte_fraction(a.z)
+        }
+    }
+    for j in 0..n {
+        for i in 0..n {
+            let slope_x=heights[j*n+(i+n-1)%n]-heights[j*n+(i+1)%n]
+            let slope_y=heights[((j+n-1)%n)*n+i]-heights[((j+1)%n)*n+i]
+            let normal=v(slope_x,slope_y,0.92).norm()
+            let k=(j*n+i)*4
+            out[k]=byte_fraction(normal.x*0.5+0.5)
+            out[k+1]=byte_fraction(normal.y*0.5+0.5)
+        }
+    }
+    (n*n*4).to_u32()
+}
+
+test "surface noise wraps on both axes and has material-specific roughness" {
+    let left=grain(0.0,0.23,17)
+    assert (left-grain(1.0,0.23,17)).abs()<0.00001
+    assert (grain(0.7,0.0,17)-grain(0.7,1.0,17)).abs()<0.00001
+    assert coating(0.5,0.2,0).y>coating(0.5,0.2,3).y
+    let sample:[u8;64]=[0;64]
+    assert finish(2,4,mut sample)==64
+    assert finish(6,5,mut sample)==0
+}
+
+

@@ -1,3 +1,4 @@
+import {seaLevel} from './effects';
 import {districts} from '../website/lib/catalog';
 import {getDistrict, type District, type Kernel} from './kernel';
 import type {Queue} from './mesh';
@@ -121,6 +122,6 @@ export class City {
  }
  draw(q:Queue,view:Float32Array,limit:number){
   for(const zone of this.zones.values())zone.draw(q,view,limit);
-  q.part(0,0,-5,-288,1800,1,1800,0x139dd8,8);
+  q.part(0,0,seaLevel-.5,-288,1800,1,1800,0x139dd8,8);
  }
 }

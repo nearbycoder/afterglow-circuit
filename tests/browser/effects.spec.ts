@@ -1,0 +1,63 @@
+import {test,expect} from '@playwright/test';
+import {launch} from './helpers';
+import {PNG} from 'pngjs';
+import {effects} from '../../game/effects';
+
+test('lighting controls, waterfront and night ride',async({page},info)=>{
+ const gpu=info.project.name==='vulkan'||info.project.name==='dawn';
+ const errors=await launch(page,gpu?'webgpu':'webgl','breakwater');
+ await expect(page.locator('#district')).toHaveText('Rustwater Docks');
+ await page.keyboard.press('Escape');
+ await page.locator('[data-act=tab-Settings]').click();
+ await expect(page.locator('.head-row p')).toContainText(gpu?'WebGPU':'WebGL 2');
+ await page.locator('[data-select=set-quality]').selectOption('3');
+ await page.getByText('Lighting & materials').click();
+ for(const name of effects)await expect(page.getByRole('checkbox',{name})).toBeChecked();
+ await page.keyboard.press('Escape');
+ await page.keyboard.press('b');
+ await expect(page.locator('#hud')).toBeHidden();
+ const rendered=()=>page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ await rendered();
+ const snap=async (label:string)=>{
+  const raw=await page.screenshot({path:info.outputPath(label+'.png')});
+  const {data,width,height}=PNG.sync.read(raw);
+  let blue=0,total=0,l=0;
+  for(let y=Math.round(height*.47);y<height*.73;y++)for(let x=0;x<width;x++){
+   const ptr=(y*width+x)*4;
+   l+=data[ptr]+data[ptr+1]+data[ptr+2];
+   if(data[ptr+2]>data[ptr]+18&&data[ptr+1]>data[ptr]+8)blue++;
+   total++;
+  }
+  return {water:blue/total,luma:l/total/3};
+ };
+ const noon=await snap('breakwater');
+ console.log('harbor',noon);
+ expect(noon.water).toBeGreaterThan(.15);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-act=tab-Settings]').click();
+ await page.getByText('Lighting & materials').click();
+ await page.getByRole('checkbox',{name:'Planar reflections'}).uncheck();
+ await page.getByRole('checkbox',{name:'Water caustics'}).uncheck();
+ await page.keyboard.press('Escape');
+ await rendered();
+ const flat=await snap('water-disabled');
+ expect(Math.abs(noon.luma-flat.luma)).toBeGreaterThan(.35);
+ await page.keyboard.press('Escape');
+ await page.locator('[data-act=tab-Settings]').click();
+ await page.getByText('Lighting & materials').click();
+ await page.getByRole('checkbox',{name:'Planar reflections'}).check();
+ await page.getByRole('checkbox',{name:'Water caustics'}).check();
+ await page.locator('[data-select=set-weather]').selectOption('2');
+ await page.keyboard.press('Escape');
+ await expect.poll(async()=>{await rendered();return (await snap('blue-hour')).luma},{timeout:18000}).toBeLessThan(noon.luma-20);
+ await page.keyboard.press('b');
+ await page.keyboard.press('Escape');
+ await page.locator('[data-act=tab-Map]').click();
+ await page.locator('[data-act=zone-1]').click();
+ await page.locator('[data-act=warp]').click();
+ await expect(page.locator('#district')).toHaveText('Neon Mile');
+ await page.keyboard.press('b');
+ await rendered();
+ await page.screenshot({path:info.outputPath('neon.png')});
+ expect(errors).toEqual([]);
+});

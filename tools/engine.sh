@@ -10,3 +10,4 @@ mkdir -p website/public/game .tools
 cp .tools/circuit.wasm website/public/game/circuit.wasm
 if [[ -f tools/levels.mjs ]]; then node tools/levels.mjs; fi
 node tools/audit-zones.mjs
+node tools/surfaces.mjs

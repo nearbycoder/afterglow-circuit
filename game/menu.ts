@@ -11,7 +11,7 @@ import {asset} from './kernel';
 import {R} from './schema';
 
 export interface Host {
- go:(zone:number,event?:Activity,ghost?:boolean)=>void;
+ go:(zone:number,event?:Activity,ghost?:boolean,pier?:boolean)=>void;
  set:()=>void;
  print:(d:Design,wall:number)=>void;
  fullscreen:()=>void;
@@ -42,6 +42,12 @@ export class Menu {
   };
   this.box.oninput=e=>{
    const target=e.target as HTMLInputElement;
+   if(target.dataset.fx!==undefined){
+    const bit=1<<Number(target.dataset.fx);
+    const s=this.player.settings;
+    s.effects=target.checked?s.effects|bit:s.effects&~bit;
+    this.host.set();
+   }
    const id=target.dataset.set;
    if(id){
     const value=target.type==='checkbox'?target.checked:+target.value;
@@ -195,6 +201,7 @@ export class Menu {
    case 'next':this.next();break;
    case 'local':this.side=true;this.show('Jobs');break;
    case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,cmd==='ghost');break;
+   case 'pier':this.host.go(2,undefined,false,true);break;
    case 'warp':this.host.go(this.zone);break;
    case 'zone':this.zone=n;this.show('Map',true);break;
    case 'story':case 'side':this.side=cmd==='side';this.show('Jobs');break;

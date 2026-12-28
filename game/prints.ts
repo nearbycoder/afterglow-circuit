@@ -15,7 +15,8 @@ export function blankWall(c:CanvasRenderingContext2D,index:number) {
  c.font='700 21px Barlow';c.fillStyle='#ffffff';c.fillText('WALL  /  '+String(index+1).padStart(2,'0'),128,170);
 }
 export async function prints(){
- const [mark,albums]=await Promise.all([art('ac'),Promise.all(Array.from({length:8},(_,i)=>art('record-'+i))),document.fonts.load('800 italic 64px "Barlow Condensed"'),document.fonts.load('400 70px Anton')]);
+ const stamp=new Image();stamp.src=asset("finish.png");
+ const [mark,albums]=await Promise.all([art('ac'),Promise.all(Array.from({length:8},(_,i)=>art('record-'+i))),document.fonts.load('800 italic 64px "Barlow Condensed"'),document.fonts.load('400 70px Anton'),stamp.decode()]);
  const sheets=Array.from({length:69},(_,i)=>{
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
@@ -48,5 +49,10 @@ export async function prints(){
   }else blankWall(c,i-48);
   return canvas;
  });
+ for(let i=0;i<8;i++){
+  const tile=document.createElement('canvas');tile.width=tile.height=256;
+  tile.getContext('2d')!.drawImage(stamp,0,i*256,256,256,0,0,256,256);
+  sheets.push(tile);
+ }
  return sheets;
 }

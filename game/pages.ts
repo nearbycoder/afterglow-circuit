@@ -26,7 +26,7 @@ export function cityPage(hud:HUD,id:number){
    <div class="map-legend"><span>▲ You</span><span>◆ Remix</span><span>• Vinyl</span><span>● Secret</span></div></div>
   <div><div class="city-layout">${[3,6,-1,4,1,5,2,0,-1].map(i=>i<0?'<div></div>':`<button style="--d:${districts[i].color}" data-act="zone-${i}" aria-pressed="${i===id}">${districts[i].name}</button>`).join('')}</div>
   <p>${zone.bio}</p><p class="map-progress">${p.data.chips.filter(n=>Math.floor(n/18)===id).length}/18 chips   •   ${sideEvents.filter(n=>n.zone===id&&p.data.records[n.id]).length}/15 local events</p>
-  <div class="row">${b('warp',hud.hints.run.event?'Leave job & travel ↗':'Fast travel ↗','main-action')}${b('local','Local events')}</div>
+  <div class="row">${b('warp',hud.hints.run.event?'Leave job & travel ↗':'Fast travel ↗','main-action')}${id===2?b('pier','Breakwater ↗'):''}${b('local','Local events')}</div>
   <h3>Pin a Remix wall</h3><div class="row">${walls[id].map((w,i)=>b('pin-'+i,(lights&(1<<i)?'★ ':'')+['Street','West','East'][i]+(w[1]>(id===6?16:1)?' ↑':''))).join('')}</div>
   <p>Tap the map to place a waypoint. A job’s gates take priority while you ride.</p></div></div>`
 }

@@ -26,6 +26,8 @@ void main(){
     sunClip=lightVP*vec4(P,1.0);
 #ifdef SHADOW
     gl_Position=sunClip;
+#elif defined(REFLECT)
+    gl_Position=VP*vec4(P.x,2.*fx.z-P.y,P.z,1.);
 #else
     gl_Position=VP*vec4(P,1.0);
 #endif

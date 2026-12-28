@@ -8,6 +8,7 @@ import type {Result} from './mission';
 import {icon,portrait} from './hud';
 import type {Radio} from './audio';
 import {asset} from './kernel';
+import {effects} from './effects';
 
 export const siteRoot=()=>new URL('../',import.meta.url).href;
 export const b=(action:string,title:string,style='')=>`<button class="${style}" data-act="${action}">${title}</button>`;
@@ -119,7 +120,11 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  <div class="row" id="reload-hint" hidden><span>Reload to switch renderer.</span>${b('reload','Save & reload')}</div>
  ${choice('Frame limit','cap',['Off','30 FPS','60 FPS','120 FPS'])}
  ${range('Field of view','fov',52,92)}
- ${choice('Sky','weather',['Live','Sun','Night','Rain'])}</div>
+ ${choice('Sky','weather',['Live','Sun','Night','Rain'])}
+ ${range('Exposure','exposure',52,156)}
+ <details class="fx-controls"><summary>Lighting & materials</summary>
+ <p>Each switch is saved. Low detail skips the screen effects and water reflection to save GPU time.</p>
+ ${effects.map((effect,i)=>`<label class="pref">${effect}<input type="checkbox" data-fx="${i}" ${(s.effects&(1<<i))?'checked':''}></label>`).join('')}</details></div>
  <div><h3>Accessibility</h3>
  ${check('Reduce motion','reduced')}
  ${check('High contrast HUD','contrast')}

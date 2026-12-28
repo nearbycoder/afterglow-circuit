@@ -1,8 +1,10 @@
+import { configure } from './effects';
 import { City,inZone } from './space';
 import { MovingCity,Sparks } from './living';
 import { Kernel } from './kernel';
 import { R,R0,C,L } from './schema';
 import { Queue,kit,type Renderer } from './mesh';
+import { webgpu } from './webgpu';
 import { webgl } from './webgl';
 import { prints } from './prints';
 import { Input } from './input';
@@ -28,7 +30,8 @@ export async function start(root:HTMLElement){
  };
  progress(8,'Threading the wheel frames…');
  const player=new Profile(),city=new City(),data=player.data;
- const initial=Number(location.hash.match(/^#zone-([0-6])$/)?.[1]??data.latestZone);
+ const pierStart=location.hash==='#breakwater';
+ const initial=pierStart?2:Number(location.hash.match(/^#zone-([0-6])$/)?.[1]??data.latestZone);
  let pct=12;
  const stage=async<T>(p:Promise<T>,message:string)=>{
   const result=await p;progress(pct+=15,message);return result;
@@ -48,10 +51,14 @@ export async function start(root:HTMLElement){
  for(const [id,d] of Object.entries(data.murals))redraw(+id+48,d);
  if(data.designs.length)redraw(47,data.designs.at(-1)!);
  progress(81,'Preparing lights and outlines…');
- const gfx:Renderer=webgl(canvas,meshes,sheets);
- const gl=canvas.getContext('webgl2')!;
- const ext=gl.getExtension('WEBGL_debug_renderer_info');
- const soft=!!ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+ let driver:Renderer|undefined;
+ if(player.settings.renderer!=='webgl'){
+  try{driver=await webgpu(canvas,meshes,sheets,player.settings.renderer==='webgpu')}
+  catch(e){console.warn('WebGPU setup failed. Retrying with WebGL 2.',e)}
+ }
+ if(!driver&&player.settings.renderer==='webgpu')hud.notice('WebGPU unavailable • using WebGL 2',5);
+ const gfx=driver||webgl(canvas,meshes,sheets);
+ const soft=gfx.software;
  let worldTime=0,here=initial,day=0,rain=0;
  let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0,stopped=false;
  let savedAt=0,bank=0,distance=0,lights=player.lights,lastGood=[...spawn(initial),0],safeAge=0;
@@ -74,22 +81,22 @@ export async function start(root:HTMLElement){
   lastGood=[pos[0],pos[1],pos[2],yaw];
   camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
- const reset=(zone:number,event?:Activity,replay=false,initial=false)=>{
+ const reset=(zone:number,event?:Activity,replay=false,initial=false,pier=false)=>{
   bankChanges();here=zone;hud.onZone(zone,true);
   bank=distance=0;k.rider.set(R0);run.event=undefined;
   if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
-  place(event?.start??spawn(zone),event?.yaw);
+  if(pier)place([-296.5,0,101.8],-2.74);else place(event?.start??spawn(zone),event?.yaw);
   player.apply(k.rider,k.outfit);
   player.visit(zone);radio.follow(zone,!!event);city.key=Infinity;
   safeAge=0;markers.near=-1;
   if(!initial)hud.notice(event?event.title:districts[zone].name,2);
  };
- const go=async(zone:number,event?:Activity,ghost=false)=>{
+ const go=async(zone:number,event?:Activity,ghost=false,pier=false)=>{
   menu.busy=true;input.clear();
   if(!city.zones.has(zone))progress(57,'Catching the tram to '+districts[zone].name+'…');
   try{
    await city.load(zone);if(stopped)return;
-   reset(zone,event,ghost);
+   reset(zone,event,ghost,false,pier);
    menu.busy=false;menu.close();last=performance.now();debt=0;
   }catch{
    menu.busy=false;menu.close();hud.notice('Travel failed. Check your connection and try again.');
@@ -114,7 +121,7 @@ export async function start(root:HTMLElement){
   player.save();
  };
  const menu=new Menu(hud,{go,set,fullscreen,print,renderer:()=>gfx.name});
- reset(initial,undefined,false,true);set();
+ reset(initial,undefined,false,true,pierStart);set();
  if(player.error)hud.notice(player.error,8);
  input.isMenu=()=>menu.open||menu.busy;
  input.command=key=>menu.command(key);
@@ -127,6 +134,9 @@ export async function start(root:HTMLElement){
  const opts={signal:events.signal};
  window.addEventListener('pagehide',()=>player.save(),opts);
  window.addEventListener('resize',()=>menu.canvas(),opts);
+ canvas.addEventListener('graphics-lost',()=>{
+  player.settings.renderer='webgl';player.save();location.reload();
+ },opts);
  canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();pause();progress(80,'Restoring graphics…')},opts);
  canvas.addEventListener('webglcontextrestored',()=>location.reload(),opts);
  document.addEventListener('visibilitychange',()=>{
@@ -203,7 +213,7 @@ export async function start(root:HTMLElement){
    if(p[R.mode]===0&&p[R.y]>=-.4&&inZone(p[R.x],p[R.z])>=0&&safeAge>1.8){
     lastGood=[p[R.x],p[R.y]+.1,p[R.z],p[R.yaw]];safeAge=0
    }
-   if(p[R.y]<-8){
+   if(p[R.y]<-5&&p[R.vy]<0){
     place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
     p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
    }
@@ -216,6 +226,9 @@ export async function start(root:HTMLElement){
    city.draw(q,view,limit);q.add(k.figure());
    markers.sample(q,p,worldTime,dt,here);
    run.draw(q,p,worldTime);
+   if(p[R.y]<-1&&here===2&&p[R.y]>-1.35&&p[R.speed]>4&&!settings.reduced){
+    sparks.burst(p[R.x],-.96,p[R.z],0x97f3ff,3,.56)
+   }
    sparks.update(dt,q,p,k.outfit[L.trail],settings.reduced);
    radio.update(p,dt,run.event?run.state[C.reached]:0,markers.venue);
    hud.draw(p,view,dt,fps,gfx.name,q.groups.reduce((n,b)=>n+b.n,0));
@@ -225,6 +238,7 @@ export async function start(root:HTMLElement){
   }
   view[35]=worldTime;
   view[44]=w;view[45]=h;view[46]=[0,512,1024,2048,3072][quality];view[47]=[0,.78,.94,1,1.25][quality];
+  configure(view,settings,quality,menu.isCrew);
   gfx.draw(view,q);
  };
  const dispose=()=>{

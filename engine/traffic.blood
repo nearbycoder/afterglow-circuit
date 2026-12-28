@@ -103,6 +103,7 @@ priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
         if zone==6 && (pos.abs()>100.0 || (position.abs()>3.8 && (pos.abs()-42.0).abs()<26.0)) { continue }
         if zone==0 && (pos-90.0).abs()<5.0 && position>9.0 { continue }
         if zone==4 && pos>12.0 && pos<117.0 && position.abs()>4.61 { continue }
+        if zone==2 && pos>88.0 { continue }
         if zone==2 && pos>45.0 && pos<79.0 && position.abs()<6.0 { continue }
         let d2=(position-r.x)*(position-r.x)+(pos-r.z)*(pos-r.z)
         if d2>73.0*73.0 { continue }
@@ -172,6 +173,7 @@ pub fn live(p:Rider,id:u32,t:f32,active:u32,mut out:[Stamp],mut shapes:[Shape],m
     r.z-=dist.z
     let scene=Scene {}
     traffic(mut scene,r,id,t)
+    if id==2 && r.z> -49.0 { pier_wheel(mut scene,t) }
     neighbors(mut scene,r,id,t,active)
     light_route(mut scene,id,t,active)
     scene.move_to(dist)

@@ -19,9 +19,9 @@ pub fn Scene.tree(mut s: Scene,p: V,h:f32,leaf:u32) {
     for j in 0..5 {
         let a=j.to_f32()*2.39
         let q=p.plus(v(a.sin()*h*0.21,h*(0.84+a.cos()*0.1),a.cos()*h*0.21))
-        s.part(M_BALL,q,v(h*0.61,h*0.51,h*0.56),if j%3==1 { 0xb9e848 } else { leaf })
+        s.part(M_BALL,q,v(h*0.61,h*0.51,h*0.56),if j%3==1 { 0xb9e848 } else { leaf },14.0)
     }
-    s.part(M_BALL,p.plus(v(0.0,h*1.1,0.0)),v(h*0.68,h*0.55,h*0.64),leaf)
+    s.part(M_BALL,p.plus(v(0.0,h*1.1,0.0)),v(h*0.68,h*0.55,h*0.64),leaf,14.0)
 }
 pub fn Scene.planter(mut s: Scene, p: V, w: f32, d: f32,ink:u32) {
     s.solid(p.plus(v(0.0,0.35,0.0)),v(w,0.70,d),PAPER)

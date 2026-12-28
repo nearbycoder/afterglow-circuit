@@ -1,3 +1,4 @@
+import {on,bloomPass,lightPass,mirrorPass} from './effects';
 import type { Mesh, Queue, Renderer } from './mesh';
 import meshVertex from '../shaders/mesh.vert.glsl';
 import meshFragment from '../shaders/mesh.frag.glsl';
@@ -51,20 +52,55 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
- gl.useProgram(opaque);gl.uniform1i(gl.getUniformLocation(opaque,'atlas'),0);gl.uniform1i(gl.getUniformLocation(opaque,'shadows'),1);
- gl.useProgram(post);gl.uniform1i(gl.getUniformLocation(post,'sceneColor'),2);gl.uniform1i(gl.getUniformLocation(post,'sceneDepth'),3);
- const shadowFbo=gl.createFramebuffer(),fbo=gl.createFramebuffer();
- const map=gl.createTexture(),color=gl.createTexture(),zbuf=gl.createTexture();
- const target=(texture:WebGLTexture|null,w:number,h:number,depth:boolean,shadow:boolean)=>{
-  gl!.bindTexture(gl!.TEXTURE_2D,texture);
-  gl!.texImage2D(gl!.TEXTURE_2D,0,depth?gl!.DEPTH_COMPONENT24:gl!.RGBA8,w,h,0,depth?gl!.DEPTH_COMPONENT:gl!.RGBA,depth?gl!.UNSIGNED_INT:gl!.UNSIGNED_BYTE,null);
-  gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MIN_FILTER,shadow?gl!.LINEAR:gl!.NEAREST);
-  gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_MAG_FILTER,shadow?gl!.LINEAR:gl!.NEAREST);
-  gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_WRAP_S,gl!.CLAMP_TO_EDGE);
-  gl!.texParameteri(gl!.TEXTURE_2D,gl!.TEXTURE_WRAP_T,gl!.CLAMP_TO_EDGE);
-  gl!.framebufferTexture2D(gl!.FRAMEBUFFER,depth?gl!.DEPTH_ATTACHMENT:gl!.COLOR_ATTACHMENT0,gl!.TEXTURE_2D,texture,0);
+ const variant=(src:string,name:string)=>src.replace('#version 300 es','#version 300 es\n#define '+name);
+ const mirror=program(gl,variant(meshVertex,'REFLECT'),variant(meshFragment,'REFLECT'));
+ const lighting=program(gl,postVertex,variant(postFragment,'AIR'));
+ const glow=program(gl,postVertex,variant(postFragment,'GLOW'));
+ const across=program(gl,postVertex,variant(postFragment,'CROSS'));
+ const down=program(gl,postVertex,variant(postFragment,'DOWN'));
+ const samplers=['atlas','shadows','sceneColor','sceneDepth','bay','air','blur','halo'];
+ for(const pass of [opaque,mirror,post,lighting,glow,across,down]){
+  gl.useProgram(pass);
+  samplers.forEach((name,i)=>{const loc=gl.getUniformLocation(pass,name);if(loc!==null)gl.uniform1i(loc,i)});
+ }
+ function createTarget(z:boolean,color:boolean){
+  return {fbo:gl!.createFramebuffer(),width:0,height:0,z:z?gl!.createTexture():null,color:color?gl!.createTexture():null};
+ }
+ type Target=ReturnType<typeof createTarget>;
+ const map=createTarget(true,false),image=createTarget(true,true),bay=createTarget(true,true),
+  air=createTarget(false,true),halo=createTarget(false,true),temp=createTarget(false,true),empty=createTarget(false,true);
+ const surfaces=[map,image,bay,air,halo,temp,empty];
+ const bind=(id:number,tex:WebGLTexture|null)=>{
+  gl.activeTexture(gl.TEXTURE0+id);gl.bindTexture(gl.TEXTURE_2D,tex);
  };
- let width=0,height=0,resolution=0;
+ const resize=(target:Target,w:number,h:number)=>{
+  if(target.width===w&&target.height===h)return;
+  target.width=w;target.height=h;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo);
+  for(const tex of [target.color,target.z]){
+   if(!tex)continue;
+   const z=tex===target.z;
+   bind(9,tex);
+   gl.texImage2D(gl.TEXTURE_2D,0,z?gl.DEPTH_COMPONENT24:gl.RGBA8,w,h,0,z?gl.DEPTH_COMPONENT:gl.RGBA,z?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE,null);
+   const filter=target===map||!z&&target!==image?gl.LINEAR:gl.NEAREST;
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,z?gl.DEPTH_ATTACHMENT:gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  }
+  if(target===map){
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
+   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  }
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('The browser cannot allocate the lighting buffers.');
+  bind(9,null);
+ };
+ resize(empty,1,1);
+ const begin=(a:Target)=>{
+  gl.bindFramebuffer(gl.FRAMEBUFFER,a.fbo);gl.viewport(0,0,a.width,a.height);
+ };
  const drawMeshes=(q:Queue)=>{
   for(let i=0;i<geom.length;i++){
    const count=q.groups[i].n;
@@ -73,25 +109,22 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
    gl.drawElementsInstanced(gl.TRIANGLES,geom[i].size,gl.UNSIGNED_SHORT,0,count);
   }
  };
+ const quad=(a:Target,program:WebGLProgram)=>{
+  begin(a);gl.useProgram(program);gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
  return {
   name:'WebGL 2',
+  software:!!ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),
   update(layer,sheet){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);upload(sheet,layer);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)},
   draw(view,q){
    const w=canvas.width,h=canvas.height,shadow=Math.max(view[46],1);
-   if(w!==width||h!==height){
-    width=w;height=h;
-    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-    gl.activeTexture(gl.TEXTURE2);target(color,w,h,false,false);
-    gl.activeTexture(gl.TEXTURE3);target(zbuf,w,h,true,false);
-   }
-   if(resolution!==shadow){
-    resolution=shadow;
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);target(map,shadow,shadow,true,true);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL);
-    gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
-   }
+   const bright=on(view,bloomPass),volume=on(view,lightPass),reflect=on(view,mirrorPass);
+   const blurScale=view[49]===4?3:4;
+   resize(map,shadow,shadow);resize(image,w,h);
+   if(reflect)resize(bay,Math.ceil(w/2),Math.ceil(h/2));
+   if(volume)resize(air,Math.ceil(w/2),Math.ceil(h/2));
+   if(bright){resize(halo,Math.ceil(w/blurScale),Math.ceil(h/blurScale));resize(temp,halo.width,halo.height)}
    gl.bindBuffer(gl.UNIFORM_BUFFER,matrices);gl.bufferSubData(gl.UNIFORM_BUFFER,0,view);
    for(let i=0;i<geom.length;i++){
     const g=geom[i],group=q.groups[i];
@@ -103,28 +136,38 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
     }
     gl.bufferSubData(gl.ARRAY_BUFFER,0,group.data,0,group.n*20);
    }
-   gl.enable(gl.DEPTH_TEST);
-   gl.depthFunc(gl.LEQUAL);
+   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
    if(shadow>1){
-    gl.bindFramebuffer(gl.FRAMEBUFFER,shadowFbo);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.viewport(0,0,shadow,shadow);gl.useProgram(depth);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2);
-    drawMeshes(q);
-    gl.disable(gl.POLYGON_OFFSET_FILL);
+    begin(map);gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(depth);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2);
+    drawMeshes(q);gl.disable(gl.POLYGON_OFFSET_FILL);
    }
-   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
-   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   bind(1,map.z);bind(4,empty.color);
+   if(reflect){
+    begin(bay);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(mirror);drawMeshes(q);
+    bind(4,bay.color);
+   }
+   begin(image);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(opaque);drawMeshes(q);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
-   gl.disable(gl.DEPTH_TEST);gl.useProgram(post);
+   gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
+   bind(2,image.color);bind(3,image.z);
+   if(volume)quad(air,lighting);
+   if(bright){
+    quad(halo,glow);
+    bind(6,halo.color);quad(temp,across);
+    bind(6,temp.color);quad(halo,down);
+   }
+   bind(5,volume?air.color:empty.color);bind(7,bright?halo.color:empty.color);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(post);
    gl.drawArrays(gl.TRIANGLES,0,3);
   },
   dispose(){
-   for(const p of [opaque,depth,post])gl.deleteProgram(p);
+   for(const p of [opaque,depth,mirror,post,lighting,glow,across,down])gl.deleteProgram(p);
    gl.deleteBuffer(matrices);
    geom.forEach(g=>{gl.deleteBuffer(g.instances);gl.deleteBuffer(g.v);gl.deleteBuffer(g.e);gl.deleteVertexArray(g.vao)});
-   for(const t of [map,color,atlas,zbuf])gl.deleteTexture(t);
-   gl.deleteFramebuffer(fbo);gl.deleteFramebuffer(shadowFbo);
+   gl.deleteTexture(atlas);
+   for(const out of surfaces){gl.deleteTexture(out.color);gl.deleteTexture(out.z);gl.deleteFramebuffer(out.fbo)}
   }
  };
 }
+

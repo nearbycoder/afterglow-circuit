@@ -34,12 +34,12 @@ priv fn crane(mut s:Scene,p:V,swivel:f32) {
 }
 
 pub fn docks(mut s:Scene) {
-    s.solid(v(0.0,-1.0,0.0),v(288.0,2.0,288.0),0xab9d9a,2.0)
+    breakwater(mut s)
     let inks:[u32;6]=[TANG,MINT,0xcc3147,0x166db3,GOLD,0x3dbdb4]
     for side in [-1.0f32,1.0f32] {
         let x=24.0*side
         for i in 0..6 {
-            let z=i.to_f32()*42.0-111.0
+            let z=i.to_f32()*40.0-111.0
             let tint=inks[(i*5+2)%6]
             let height=1+i%3
             for j in 0..height {

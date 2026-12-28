@@ -1,0 +1,75 @@
+/// The tidal basin cuts through the south quay. An ankle-deep maintenance shelf
+/// under the water catches missed transfers and feeds two ramps back onto the pier.
+namespace circuit
+
+pub fn breakwater(mut s:Scene) {
+    let deck=0xab9d9au32
+    s.solid(v(0.0,-2.21,0.0),v(288.0,2.0,288.0),0x25578a,2.0)
+    s.solid(v(0.0,-0.8,-20.0),v(288.0,1.6,248.0),deck,2.0)
+    s.solid(v(0.0,-0.8,139.5),v(288.0,1.6,9.0),deck,2.0)
+    for sign in [-1.0f32,1.0f32] {
+        s.solid(v(sign*100.0,-0.81,119.5),v(88.0,1.62,31.0),deck,2.0)
+        s.kicker(v(sign*41.1,-0.60,109.0),9.0,1.22,10.0,0.0,MINT,false)
+        s.kicker(v(sign*41.1,-0.60,130.0),9.0,1.22,10.0,2.0,TANG,false)
+        s.rail(v(sign*32.0,0.84,103.05),v(sign*26.0,1.42,120.0),MINT,false)
+        s.rail(v(sign*26.0,1.42,120.0),v(sign*20.0,0.91,136.2),PINK,false)
+        s.rail(v(sign*4.65,0.91,103.0),v(sign*15.2,0.94,136.05),GOLD,false)
+        s.rail(v(sign*10.0,0.94,102.9),v(sign*28.0,0.94,102.9),GOLD)
+        s.palm(v(sign*50.5,0.0,99.8),7.1,sign*2.1)
+    }
+    s.bridge(v(-1.5,0.08,119.5),31.1,4.6,TANG,false)
+    s.launchpad(v(-32.0,-1.21,122.0),0.0)
+    s.launchpad(v(32.0,-1.21,122.0),0.0)
+    for j in 0..8 {
+        let x= -49.0+j.to_f32()*14.0
+        s.part(M_PIPE,v(x,-0.37,135.11),v(0.91,2.53,0.91),INK)
+        s.part(M_PIPE,v(x,0.66,135.11),v(0.992,0.24,0.992),TANG,5.0)
+        if j%2==0 { s.palm(v(x,0.0,138.8),8.34,x) }
+        if j>0 { s.bunting(x-7.0,6.13,138.5,14.0,PINK) }
+        s.part(M_PIPE,v(x,3.0,138.5),v(0.16,6.3,0.16),INK)
+    }
+    // Wheel foundations stand on the promenade. Bright boxes are the old ticket booths.
+    let hub=v(-26.0,14.11,140.54)
+    for sign in [-1.0f32,1.0f32] {
+        s.beam(hub,v(-26.0+sign*6.04,0.0,139.5),0.72,BLUE)
+        s.beam(hub,v(-26.0+sign*6.04,0.0,142.1),0.72,TANG)
+    }
+    for j in 0..4 {
+        let x=14.7+j.to_f32()*8.3
+        let tint=if j%2==0 { PINK } else { BLUE }
+        s.solid(v(x,2.6,141.0),v(7.62,5.2,3.34),tint,6.0)
+        s.block(v(x,4.2,139.1),v(7.83,0.36,1.33),GOLD,5.0)
+        s.sign(v(x,4.87,139.2),7.07,1.36,std.f32.PI,7.0+j.to_f32())
+    }
+    // Lighthouse across the inlet.
+    s.part(M_PIPE,v(49.1,0.4,165.0),v(15.21,5.5,15.21),STEEL,4.0)
+    for j in 0..5 {
+        let size=7.68-j.to_f32()*0.48
+        s.part(M_TRUNK,v(49.1,5.1+j.to_f32()*4.97,165.0),v(size,5.1,size),if j%2==0 { TANG } else { PAPER })
+    }
+    s.part(M_PIPE,v(49.1,27.61,165.0),v(8.23,1.12,8.23),INK)
+    s.part(M_PIPE,v(49.1,29.56,165.0),v(5.31,3.2,5.31),GOLD,5.0)
+    s.part(M_POINT,v(49.1,32.28,165.0),v(8.8,3.27,8.8),TANG)
+}
+
+pub fn pier_wheel(mut s:Scene,t:f32) {
+    let hub=v(-26.0,14.11,140.54)
+    let angle=t*0.19
+    let frame=Frame {p:hub}.roll(angle)
+    for sign in [-1.0f32,1.0f32] {
+        s.draw(M_LOOP,frame.shift(0.0,0.0,sign*0.62).pitch(std.f32.HALF_PI),v(25.7,5.1,25.7),TANG)
+    }
+    s.draw(M_LOOP,frame.pitch(std.f32.HALF_PI),v(19.55,2.4,19.55),GOLD,5.0)
+    s.draw(M_STARS,frame.shift(0.0,0.0,-0.85),v(5.3,5.3,0.51),GOLD,5.0)
+    for i in 0..14 {
+        let a=frame.roll(i.to_f32()*std.f32.TAU/14.0)
+        let p=a.apply(v(0.0,11.31,0.0))
+        let tint=match i%4 { 0=>BLUE,1=>GOLD,2=>PINK,_=>MINT }
+        s.beam(hub,p,0.17,PAPER)
+        s.part(M_SOFT,p.minus(v(0.0,1.47,0.0)),v(2.32,0.89,2.33),tint)
+        s.part(M_SOFT,p.minus(v(0.0,0.74,0.0)),v(2.01,1.29,2.21),INK,6.0)
+        s.part(M_BOX,p.minus(v(0.0,0.13,0.0)),v(2.53,0.29,2.54),tint,5.0)
+        s.part(M_BALL,a.apply(v(0.0,8.61,-0.42)),v(0.45,0.45,0.45),tint,12.0)
+    }
+}
+

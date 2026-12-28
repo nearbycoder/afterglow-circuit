@@ -1,4 +1,4 @@
-import nodes from './landmarks.json';
+import nodes from './landmarks.json' with {type:'json'};
 import { districts } from '../website/lib/catalog';
 import { chapters,closing,extras } from './story';
 
