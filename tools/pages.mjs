@@ -68,7 +68,7 @@ for(const path of ['','play/']){
  const desc='A free open-world inline skating adventure. Chain tricks, paint murals and throw a festival across Prism Bay. Play in your browser.';
  const html=`<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0e"><title>${title}</title>
+<meta name="afterglow-offline" content="1"><meta name="theme-color" content="#0a0a0e"><title>${title}</title>
 <meta name="description" content="${desc}">
 <meta property="og:type" content="website"><meta property="og:title" content="${title}">
 <meta property="og:description" content="${desc}"><meta property="og:image" content="${url}og.png">
@@ -83,13 +83,15 @@ for(const path of ['','play/']){
  console.log(origin+path,client.contents.length,'bytes of client code');
 }
 write('404.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Off the map</title><link rel="stylesheet" href="${origin}${cssFile}"></head><body><main><section class="encore"><img alt="" src="${origin}stills/ride-7.webp"><div class="spread"><h2>Off the <em>map</em></h2><a class="slab go" href="${origin}"><span>Back to Prism Bay</span></a></div></section></main></body></html>`);
-const icon=readFileSync(join(site,'public/icon.png')).readUInt32BE(16);
-write('manifest.webmanifest',JSON.stringify({name:'Afterglow Circuit',short_name:'Afterglow',start_url:origin+'play/',scope:origin,display:'standalone',background_color:'#104ee7',theme_color:'#0a0a0e',icons:[{src:origin+'icon.png',sizes:icon+'x'+icon,type:'image/png'}]}));
+const icons=[192,512].map(n=>({src:origin+'icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}));
+write('manifest.webmanifest',JSON.stringify({name:'Afterglow Circuit',short_name:'Afterglow',start_url:origin+'play/',scope:origin,display:'standalone',background_color:'#104ee7',theme_color:'#0a0a0e',icons}));
 write('.nojekyll','');
 const files=readdirSync(release,{recursive:true,withFileTypes:true}).filter(e=>e.isFile())
  .map(e=>relative(release,join(e.parentPath,e.name))).sort();
 const listing=Object.fromEntries(files.map(file=>[file,digest(readFileSync(join(release,file)))]));
-const revision=digest(JSON.stringify(listing));
+const sw=readFileSync('tools/cache.js','utf8');
+const revision=digest(JSON.stringify(listing)+sw);
+const pack=Object.fromEntries(Object.entries(listing).filter(([name])=>shells.includes(name)||/^(?:(?:art|radio|game|fonts)\/|manifest\.webmanifest|icon-\d+\.png)/.test(name)));
 write('release.json',JSON.stringify({revision,files:listing},null,2));
-write('sw.js',readFileSync('tools/cache.js','utf8').replace('__VERSION__',revision).replace('__SHELLS__',JSON.stringify(shells)));
+write('sw.js',sw.replaceAll('__VERSION__',revision).replace('__SHELLS__',JSON.stringify(shells)).replace('__PACK__',JSON.stringify(pack)));
 console.log('Built',files.length,'files in',relative(process.cwd(),release),revision);

@@ -1,3 +1,4 @@
+import {attachPack} from './offline';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
@@ -127,6 +128,7 @@ export class Menu {
   q('.menu-body').scrollTop=y;
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   if(tab==='Map')this.map();
+  if(tab==='Settings')attachPack(this.box);
   if(tab==='Crew'){
    const pad=q('#model');
    let drag:number|undefined,lastX=0,lastY=0;

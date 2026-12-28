@@ -1,3 +1,4 @@
+import {offlinePanel} from './offline';
 import {bindings,Button,glyph,type Binding} from './bindings';
 import {padDiagram} from './controller';
 import {crew,districts,tracks} from '../website/lib/catalog';
@@ -155,6 +156,6 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  <p>Back up progress, artwork, routes, records and controls. Ghost recordings stay on this device.</p>
  <div id="save-check" hidden><h3>Replace this save?</h3><p id="save-info"></p>
  <div class="row">${b('restoreCancel','Keep current save')}${b('restoreApply','Replace & reload')}</div></div>
- <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p></div>
+ <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p>${offlinePanel()}</div>
  </div>`;
 }

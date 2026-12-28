@@ -35,7 +35,7 @@ build('Prism kit',[...blood,'bloodshot/prismkit/*.blood','tools/kit.sh','tools/m
 build('Simulation and city',[...blood,'engine/*.blood','tools/drafts.ts','worlds/additions.json','assets/generated/meshes.json','tools/engine.sh','tools/levels.mjs','tools/audit-zones.mjs','tools/surfaces.mjs'],[
  'game/schema.ts','worlds/landmarks.json','website/public/game/circuit.wasm','website/public/game/finish.png',
  ...Array.from({length:7},(_,i)=>'website/public/game/city/'+i+'.bin')],['bash','tools/engine.sh']);
-build('Printed art',['assets/source/art/*.png','tools/images.sh'],['website/public/icon.png','website/public/art/*.webp'],['bash','tools/images.sh']);
+build('Printed art',['assets/source/art/*.png','tools/images.sh'],['website/public/icon*.png','website/public/art/*.webp'],['bash','tools/images.sh']);
 if(!process.argv.includes('--skip-stills')){
  build('Parts contact sheet',[...kit,'tools/catalog.mjs','bloodshot/prismkit/main.blood'],['assets/generated/parts.webp'],
  ['bash','-c','source tools/env.sh && node tools/catalog.mjs'+(force?' --force':'')]);
