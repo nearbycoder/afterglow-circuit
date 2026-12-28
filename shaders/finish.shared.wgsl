@@ -41,7 +41,7 @@ fn surfaceIndex(m:i32,model:i32)->i32 {
     if (m==2||m==3){return 1;}
     if (m==4||m==5||m==9||model==4||model==5||model==23||model==24){return 2;}
     if (m==6||m==7||m==12){return 3;}
-    if ((model>=12&&model<=15)||model==31){return 4;}
+    if ((model>=12&&model<=15)||model==31||(model>=32&&model<=36)){return 4;}
     if (m==8){return 5;}
     if (m==13||model==3){return 6;}
     if (m==14||model==20||model==30){return 7;}
@@ -176,6 +176,23 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
     }else if (m==11){
         color=mix(color,vec3f(.09,.11,.28),.30*step(.34,fract((planar.x+planar.y)*1.6)));
     }else if (m==12){lightInk=1.;emission=.81+.19*beat;}
+    else if (m==15||m==16||m==17){
+        var uv:vec2f=st;
+        if (m==16) {uv.x+=t*.12;}
+        let art:vec4f=atlasAt(uv,i32(params.z));
+        if (art.a<.43){discard;}
+        color=art.rgb;
+        if (m==16) {
+            let band:f32=.86+.14*step(.38,fract(uv.y*54.));
+            color*=band;
+            lightInk=.84+.14*beat;
+            emission=.23+.79*night;
+        } else if (m==17){
+            let wear:f32=hash2(floor(planar*32.0));
+            if (wear>.955){discard;}
+            color*=.81+.19*wear;rough=.87;
+        } else {lightInk=.22+.31*night;}
+    }
     let ndl:f32=dot(n,sun);
     let ndv:f32=safeRange(abs(dot(n,toEye)));
     let shadow:f32=penumbra(sunClip,max(ndl,0.));

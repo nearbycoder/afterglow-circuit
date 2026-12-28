@@ -1,24 +1,24 @@
 import type {Kernel} from './kernel';
 import {R} from './schema';
 import type {Queue} from './mesh';
-import type {City} from './space';
+import {Zone,type City} from './space';
 import {districts} from '../website/lib/catalog';
 
 export class MovingCity {
  pieces:number; bodies:number; info:number;
- backdrop:Float32Array;
+ backdrop:Zone;
  constructor(private k:Kernel){
   this.pieces=k.reserve(2048*80);
   this.bodies=k.reserve(120*32);
   this.info=k.reserve(8);
   const n=k.e.ac_harbor(this.pieces,2048);
-  this.backdrop=new Float32Array(k.e.memory.buffer,this.pieces,n*20).slice();
+  if(!n)throw Error('Harbor mesh capacity exceeded.');
+  this.backdrop=new Zone({index:-1,pieces:new Float32Array(k.e.memory.buffer,this.pieces,n*20).slice(),shapes:new Float32Array(0)});
  }
  sample(city:City,q:Queue,time:number,art:readonly number[],limit:number){
   const k=this.k;
   const p=k.rider;
   city.collisions(k,p[R.x],p[R.z]);
-  q.add(this.backdrop);
   for(const zone of city.zones.values()){
    const id=zone.data.index,d=districts[id];
    if(Math.abs(d.x-p[R.x])>144+limit*.7||Math.abs(d.z-p[R.z])>144+limit*.7)continue;

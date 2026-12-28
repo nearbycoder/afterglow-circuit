@@ -1,3 +1,4 @@
+import {posters} from "./posters";
 import {asset} from './kernel';
 const palette=['#ffe515','#ff4e29','#5141f7','#05dab2','#ff3972','#056dd6','#ecff55','#7246ed'];
 const words=['AFTER HOURS','YUZU TEA','RADIO • 88.5','GOODSOLE','TACO TAXI','SWELL','SIDE B','ZIP TAPE','BAY BUNS','99 RECORDS','LOOP LAUNDRY','REWIND','SHOAL','SUNSHOP','MINT VHS','ALL CITY'];
@@ -54,5 +55,6 @@ export async function prints(){
   tile.getContext('2d')!.drawImage(stamp,0,i*256,256,256,0,0,256,256);
   sheets.push(tile);
  }
+ sheets.push(...posters());
  return sheets;
 }

@@ -189,7 +189,7 @@ export async function start(root:HTMLElement){
    living.sample(city,q,worldTime,lights,limit);
    if(photo.subject)q.add(k.figure());
    view=photo.view(k,w/h,day,rain);
-   city.draw(q,view,limit);
+   living.backdrop.draw(q,view,550);city.draw(q,view,limit);
    if(photo.subject)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
   }else if(menu.isCrew){
    const hold=p.slice();
@@ -236,7 +236,7 @@ export async function start(root:HTMLElement){
    view=camera.update(k,input,dt,w/h);
    view[40]=day;view[41]=rain;view[42]=settings.reduced?0:p[R.boosted]+Math.max(0,p[R.speed]-18)*.036;
    view[43]=settings.reduced?0:radio.peak;
-   city.draw(q,view,limit);q.add(k.figure());
+   living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure());
    if(!p.length){p=k.rider;view=k.camera}
    markers.sample(q,p,worldTime,dt,here);
    run.draw(q,p,worldTime);

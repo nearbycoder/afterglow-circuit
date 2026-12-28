@@ -68,7 +68,7 @@ export async function setup(width:number,height:number,gpu=true){
    q.part(0,0,4,-4.5,36,14,.1,0x1146bf,12);
    q.part(0,0,4,4.5,36,14,.1,0x1146bf,12);
   }else{
-   if(shot.live!==false)live.sample(city,q,time,lights,320);else q.add(live.backdrop);
+   if(shot.live!==false)live.sample(city,q,time,lights,320);
   }
   if(shot.model!==false)q.add(k.figure());
   const p=k.rider;
@@ -84,7 +84,7 @@ export async function setup(width:number,height:number,gpu=true){
   view[43]=0;view[44]=width;view[45]=height;view[46]=[0,512,1024,2048,3072][quality];view[47]=1;
   const settings=profile.settings;settings.exposure=shot.exposure??100;settings.effects=shot.effects??4095;
   configure(view,settings,quality,shot.portrait);
-  if(!shot.portrait)city.draw(q,view,320);
+  if(!shot.portrait){live.backdrop.draw(q,view,550);city.draw(q,view,320)}
   gfx.draw(view,q);
   return [p[R.x]-area.x,p[R.y],p[R.z]-area.z,p[R.speed],p[R.mode],p[R.trick],p[R.rail_count]].map(x=>+x.toFixed(2));
  }

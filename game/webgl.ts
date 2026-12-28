@@ -51,6 +51,8 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  sheets.forEach(upload);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
  const variant=(src:string,name:string)=>src.replace('#version 300 es','#version 300 es\n#define '+name);
  const mirror=program(gl,variant(meshVertex,'REFLECT'),variant(meshFragment,'REFLECT'));

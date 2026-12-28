@@ -166,6 +166,7 @@ priv fn boardwalk(mut s: Scene) {
 
 priv fn quarter(mut s: Scene) {
     old_avenue(mut s)
+    quarter_detail(mut s)
     boardwalk(mut s)
     s.bunting(0.0,8.85,75.0,26.0,TANG)
     s.bunting(0.0,10.38,69.0,26.0,BLUE)

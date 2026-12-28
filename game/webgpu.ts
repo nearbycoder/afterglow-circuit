@@ -79,7 +79,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
  const textureUse=GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT;
  const prints=gpu.createTexture({label:'Paper',size:[256,256,sheets.length],mipLevelCount:9,format:'rgba8unorm',usage:textureUse|GPUTextureUsage.COPY_DST|GPUTextureUsage.STORAGE_BINDING});
  const texture=prints.createView({dimension:'2d-array',usage:GPUTextureUsage.TEXTURE_BINDING});
- const smooth=gpu.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',addressModeU:'repeat',addressModeV:'repeat'});
+ const smooth=gpu.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:8,addressModeU:'repeat',addressModeV:'repeat'});
  const shadowSampler=gpu.createSampler({compare:'less-equal',magFilter:'linear',minFilter:'linear'});
  const upload=(i:number,sheet:HTMLCanvasElement)=>{
   const pixels=sheet.getContext('2d')!.getImageData(0,0,256,256).data;

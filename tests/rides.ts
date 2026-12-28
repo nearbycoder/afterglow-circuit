@@ -12,12 +12,12 @@ const rails:Stop[][]=[
 ];
 const chips:Stop[][]=[
  [[0,44],[-36,45],[-36,2],[-36,80]],
- [[0,46],[0,40],[-36,40],[-36,-10],[-36,80]],
+ [[0,46],[0,40],[-37.52,40],[-36.36,26],[-36.55,-10],[-36.55,80]],
  [[0,43],[0,17],[-36,17],[-36,75],[-36,-10]],
  [[0,44],[0,28],[-36,28],[-36,-8],[-36,77]],
  [[0,30],[0,6],[-36,6],[-36,75],[-36,-13]],
  [[-36,71],[-36,-6],[-36,-41],[36,-41],[36,-111]],
- [[0,62],[0,85],[86.86,84],[86.86,-15],[-87,0],[-87,-99]]
+ [[0,62],[0,85],[86.86,84],[86.86,-11],[84,0],[-87,0],[-87,-99]]
 ];
 export function course(job:Activity,wall:number):Stop[]{
  if(process.env.PATHS)return JSON.parse(process.env.PATHS)[wall]||[];
@@ -25,6 +25,7 @@ export function course(job:Activity,wall:number):Stop[]{
  if(a)return a.via;
  if(job.goal===11)return chips[job.zone];
  if(job.goal===2||job.goal===14)return rails[job.zone];
+ if(job.goal===5&&job.zone===2)return [[6,79],[36,79],[36,-131],[36,86]];
  if([5,3].includes(job.goal))return [[0,-116],[6,116],[6,-113]];
  return [];
 }
