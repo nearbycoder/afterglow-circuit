@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {cpSync,mkdirSync,readFileSync,writeFileSync,readdirSync,rmSync} from 'node:fs';
 const origin=process.env.AC_BASE||'/';
 if(!/^\/(?:[a-zA-Z0-9_.-]+\/)*$/.test(origin)||origin.split('/').some(s=>s==='.'||s==='..'))throw Error('Set AC_BASE to / or /project-name/');
-const site=resolve('website'),out=resolve('dist'),release=join(out,origin.slice(1));
+const site=resolve('website'),out=resolve(process.env.AC_TARGET==='desktop'?'target/linux/data':'dist'),release=join(out,origin.slice(1));
 const require=createRequire(join(site,'package.json'));
 const postcss=require('postcss'),tailwind=require('@tailwindcss/postcss');
 const url=(process.env.AC_ORIGIN||'https://nearbycoder.github.io').replace(/\/$/,'')+origin;

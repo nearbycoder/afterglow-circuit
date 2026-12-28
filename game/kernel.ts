@@ -1,7 +1,8 @@
+import {nativeKernel} from './native';
 import { R0,L0,R } from './schema';
 
 export interface Exports {
-  memory: WebAssembly.Memory
+  memory: Pick<WebAssembly.Memory,'buffer'|'grow'>
   __wasm_call_ctors: () => void
   blood_alloc: (length: number, align: number) => number
   ac_view: (...args:number[])=>void
@@ -60,6 +61,10 @@ export class Kernel {
  get camera(){return new Float32Array(this.e.memory.buffer,this.view,52)}
  get world(){return new Float32Array(this.e.memory.buffer,this.shapes,12000*8)}
  static async load(){
+  if(location.protocol==='prism:'){
+   if(!window.afterglowBlood)throw Error('Missing native Blood extension. Rebuild the desktop package.');
+   return new Kernel(nativeKernel(window.afterglowBlood));
+  }
   const {instance}=await WebAssembly.instantiate(await binary('circuit.wasm'));
   return new Kernel(instance.exports as unknown as Exports);
  }
