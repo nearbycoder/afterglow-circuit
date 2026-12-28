@@ -178,11 +178,11 @@ export async function start(root:HTMLElement){
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   q.clear();
   let view:Float32Array;
-  const p=k.rider;
+  let p=k.rider;
   if(menu.isCrew){
    const hold=p.slice();
    p.set(R0);p[R.yaw]=menu.angle;p[R.age]=settings.reduced?0:now*.001;
-   q.add(k.figure());p.set(hold);
+   q.add(k.figure());k.rider.set(hold);
    q.part(0,0,-.13,0,8,.25,8,0xfbde00);
    q.part(0,0,2,-2.9,12,7,.1,0x0f53e5,12);
    q.part(7,0,.006,0,2.04,.4,2.04,0x201933);
@@ -199,6 +199,7 @@ export async function start(root:HTMLElement){
    }
    const limit=[0,141,192,247,315][quality];
    living.sample(city,q,worldTime,lights,limit);
+   if(!p.length)p=k.rider;
    const go=input.gas>0||input.pressed!==0||input.held!==0;
    while(debt>=fixedStep){
     const next=inZone(p[R.x],p[R.z]);
@@ -224,6 +225,7 @@ export async function start(root:HTMLElement){
    view[40]=day;view[41]=rain;view[42]=settings.reduced?0:p[R.boosted]+Math.max(0,p[R.speed]-18)*.036;
    view[43]=settings.reduced?0:radio.peak;
    city.draw(q,view,limit);q.add(k.figure());
+   if(!p.length){p=k.rider;view=k.camera}
    markers.sample(q,p,worldTime,dt,here);
    run.draw(q,p,worldTime);
    if(p[R.y]<-1&&here===2&&p[R.y]>-1.35&&p[R.speed]>4&&!settings.reduced){

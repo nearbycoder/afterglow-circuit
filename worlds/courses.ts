@@ -42,7 +42,7 @@ function inDistrict(zone:number,x:number,z:number,r=6.9,y=-1):Gate{
  return [d.x+x,y,d.z+z,r,0];
 }
 const highlines=[
- [[-5,81],[0,64],[1,42],[8,35],[35,35],[36,5],[36,-35],[35,-85],[0,-85],[0,-117]],
+ [[-5,81],[0,64],[1,42],[8,35],[35,35],[36,5],[36,-35],[35,-71],[18,-72],[0,-73],[0,-117]],
  [[3,85],[0,55],[-6,28],[-10,13],[-8,-4],[-5,-28],[-3,-65],[5,-89],[0,-120]],
  [[0,72],[0,49],[4,15],[34,15],[38,-2],[31,-46],[0,-52],[0,-80],[0,-112]],
  [[0,77],[6,52],[3,25],[0,0],[-4,-23],[0,-37],[0,-69],[0,-98]],
@@ -89,7 +89,7 @@ export const campaign=chapters.flatMap(([,zone,calls],chapter)=>calls.map(([spea
 }));
 const relay:Gate[][]=[
  [inDistrict(6,0,64),inDistrict(6,0,106),inDistrict(1,0,-117),inDistrict(1,-4,-78),inDistrict(1,-4,-31),inDistrict(1,2,-8),inDistrict(1,3,37),inDistrict(1,0,77)],
- [inDistrict(1,0,79),inDistrict(1,-4,42),inDistrict(1,1,12),inDistrict(1,0,-46),inDistrict(1,0,-95),inDistrict(1,0,-122),inDistrict(1,-8,-97),inDistrict(1,-5,-30),inDistrict(1,1,35),inDistrict(1,0,94),inDistrict(1,0,130),inDistrict(0,0,-100),inDistrict(0,0,-55),inDistrict(0,0,0),inDistrict(0,0,77)],
+ [inDistrict(1,0,79),inDistrict(1,-4,42),inDistrict(1,1,12),inDistrict(1,0,-46),inDistrict(1,0,-95),inDistrict(1,0,-122),inDistrict(1,-8,-97),inDistrict(1,-8,-30),inDistrict(1,-8,15),inDistrict(1,1,35),inDistrict(1,0,94),inDistrict(1,0,130),inDistrict(0,0,-100),inDistrict(0,0,-55),inDistrict(0,0,0),inDistrict(0,0,77)],
  [0,1,6].flatMap((d,i)=>[98,66,31,0,-43,-85,-119].slice(i===0?1:0).map(z=>inDistrict(d,0,z,10))),
 ];
 for(let i=0;i<3;i++){

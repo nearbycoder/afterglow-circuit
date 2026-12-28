@@ -37,8 +37,9 @@ export class Kernel {
   this.view=this.reserve(256);
   this.pose=this.reserve(384*80);
   this.shapes=this.reserve(32*12000);
-  // Keep all cached windows below a page reserved for the frame allocation peak.
-  this.reserve(1024*1024);
+  // Leave room for the live scene's temporary vectors. Subsequent growth
+  // detaches typed arrays, so callers also refresh views after allocation.
+  this.e.memory.grow(12);
   this.rider.set(R0);
   this.outfit.set(L0);
  }
@@ -74,7 +75,9 @@ export interface District {
  shapes:Float32Array
 }
 export async function getDistrict(index:number):Promise<District>{
- const b=await binary('city/'+index+'.bin');
+ return parseDistrict(index,await binary('city/'+index+'.bin'));
+}
+export function parseDistrict(index:number,b:ArrayBuffer):District{
  const [tag,ver,n,k]=new Uint32Array(b,0,4);
  if(tag!==0x54434741||ver!==1||16+n*80+k*32!==b.byteLength)throw Error('Incompatible city file');
  return {index,pieces:new Float32Array(b,16,n*20),shapes:new Float32Array(b,16+n*80,k*8)};

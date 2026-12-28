@@ -1,5 +1,6 @@
 import {crew,districts,tracks} from '../website/lib/catalog';
 import {campaign,sideEvents,modes,advice,objective,type Activity} from '../worlds/courses';
+import {suggestion} from '../worlds/approach';
 import {chapters} from '../worlds/story';
 import {tricks,number} from './tricks';
 import {type Profile,countOptions,closet,options,requirement,type Settings} from './save';
@@ -22,7 +23,7 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
  const data=player.data,character=crew[a.speaker];
  const old=data.records[a.id],finish=!!result,win=result?.win,free=a.index<0,fest=a.index===51&&win;
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
- const tip=advice[a.kind];
+ const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
  const labelText=finish?win?(fest?'Festival live!':result.personal?'Personal best':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
   <div class="caller"><img src="${portrait(a.speaker)}" alt=""><b>${character.name}</b></div>

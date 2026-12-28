@@ -72,6 +72,16 @@ export class Atlas{
   if(track){
    const i=this.run.state[C.reached];
    c.beginPath();c.moveTo(p[R.x],p[R.z]);
+   const guide=this.run.guide;
+   if(guide){
+    for(let j=this.run.approachStep;j<guide.via.length;j++){
+     const [a,,b]=this.run.approach(j)!;
+     c.lineTo(a,b);
+    }
+    c.strokeStyle='#57ffe5';c.lineWidth=unit*1.6;c.setLineDash([unit*3,unit*2]);c.stroke();c.setLineDash([]);
+    const end=this.run.approach(guide.via.length-1);
+    c.beginPath();c.moveTo(end&&this.run.approach()?end[0]:p[R.x],end&&this.run.approach()?end[2]:p[R.z]);
+   }
    for(let j=i;j<track.gates.length;j++)c.lineTo(track.gates[j][0],track.gates[j][2]);
    c.strokeStyle='#ffef54';c.lineWidth=unit*1.45;c.setLineDash([unit*3,unit*2]);c.stroke();c.setLineDash([]);
    for(let j=i;j<track.gates.length;j++){

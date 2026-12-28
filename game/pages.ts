@@ -15,7 +15,7 @@ export function ride(hud:HUD,here:number){
   <div class="call"><span class="eyebrow">${job?'In progress':next?'Next story call   /   '+label(stage+1):'Afterparty  /  Local event'}</span>
   <h2>${esc(caller.title)}</h2><p>${districts[caller.zone].name}   •   ${objective(caller)}</p>
   <div class="row">${b('resume','Resume ↗','main-action')}${job?b('restart','Retry')+b('quit','Leave event'):b(next?'next':'local','View call')}</div>
-  <h3>Locals say</h3><p>${d.guide}</p>
+  <h3>${run.guide?'Suggested approach':'Locals say'}</h3><p>${run.guide?.note??d.guide}</p>
   <div class="row">${b('help','Controls')}${b('reset','Respawn')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
   </div></div>`;
 }

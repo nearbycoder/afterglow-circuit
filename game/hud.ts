@@ -102,6 +102,7 @@ export class HUD{
   if(!run.player.settings.hints||this.touch)return '';
   if(p[R.mode]===6)return gp?'A   Pull up':'<kbd>Space</kbd> Pull up';
   if(run.pending)return gp?'Left stick up starts the clock':'<kbd>W</kbd> Push off to start the clock';
+  if(run.guide&&run.approach()&&(p[R.speed]<2||run.state[C.elapsed]-run.state[C.last_touch]<6))return run.guide.note;
   if(a?.kind===8)return gp?'Jump on the pulse with A':'<kbd>Space</kbd> Jump on the pulse';
   if(a?.goal===3)return gp?'Left trigger   Manual':'Hold <kbd>F</kbd> to manual  •  <kbd>A</kbd> <kbd>D</kbd> Balance';
   if(a?.goal===7)return gp?'Right trigger   Boost':'Build Flow, then hold <kbd>Shift</kbd> to boost';
@@ -165,7 +166,9 @@ export class HUD{
    f.pulse.querySelector('span')!.style.transform='scale('+(2.1-phase*1.1)+')';
    f.pulse.classList.toggle('lit',phase>.78||phase<.22);
   }
-  const goal=n.target;
+  const via=run.approach();
+  const goal=via||n.target;
+  f.arrow.classList.toggle('via',!!via);
   f.arrow.hidden=!goal;
   if(goal){
    const [x,y,z]=goal;
@@ -177,7 +180,7 @@ export class HUD{
    f.arrow.style.left=(on?loc.x:clamp(.5+delta*.31,.12,.88))*100+'%';
    f.arrow.style.top=(on?Math.max(.13,loc.y-.045):.29)*100+'%';
    f.arrow.querySelector('b')!.style.transform='rotate('+(on?Math.PI:delta)+'rad)';
-   set(f.arrow.querySelector('span')!,Math.round(distance)+' m'+(y>=0&&y>p[R.y]+3?' ↑':''));
+   set(f.arrow.querySelector('span')!, (via?'Via  ':'')+Math.round(distance)+' m'+(y>=0&&y>p[R.y]+3?' ↑':''));
   }
   const hint=this.guide(p);
   if(hint!==this.state){f.hint.innerHTML=hint;this.state=hint}

@@ -3,7 +3,8 @@ import { type Activity,goals } from '../worlds/courses';
 import type {Profile} from './save';
 import type {Kernel} from './kernel';
 import type {Queue} from './mesh';
-import {tracks} from '../website/lib/catalog';
+import {suggestion} from '../worlds/approach';
+import {districts,tracks} from '../website/lib/catalog';
 
 export type Result={event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
 export const outcomes=['Over time','The package broke','Drone caught up','Chain dropped','Run ended'];
@@ -17,6 +18,17 @@ export class Run {
  samples=0;
  newChips=new Set<number>();
  replay=false;
+ approachStep=0;
+ get guide(){
+  const a=this.event;
+  if(!a||!this.player.settings.hints||!this.gate)return;
+  return suggestion(a.zone,this.gate[4]);
+ }
+ approach(i=this.approachStep){
+  const a=this.event,point=this.guide?.via[i];if(!a||!point)return;
+  const d=districts[a.zone];
+  return [d.x+point[0],point[2]??0,d.z+point[1],5,0] as [number,number,number,number,number];
+ }
  constructor(readonly k:Kernel,readonly player:Profile){
   this.address=k.reserve(512);
   this.course=k.reserve(2000);
@@ -26,7 +38,7 @@ export class Run {
  get gate(){return this.event?.gates[this.state[C.reached]]}
  get key(){return 'afterglow:ghost:'+(this.event?.id||'')}
  start(event:Activity,replay=false){
-  this.event=event;this.trail=[];this.ghost=[];this.samples=0;this.newChips.clear();this.replay=replay;
+  this.approachStep=0;this.event=event;this.trail=[];this.ghost=[];this.samples=0;this.newChips.clear();this.replay=replay;
   const c=this.state;c.set(C0);
   c[C.kind]=event.kind;c[C.goal]=event.goal;c[C.target]=event.target;
   c[C.limit]=event.seconds*([1.55,1,.8][this.player.settings.difficulty]||1);
@@ -54,6 +66,7 @@ export class Run {
   if(!state[C.launch])return;
   const before=state[C.reached];
   this.k.e.ac_contract(this.address,this.k.p,this.course,this.count,mask);
+  if(state[C.reached]>before)this.approachStep=0;
   if(state[C.reached]>before&&state[C.reached]%3===0)this.k.e.ac_reward(this.k.p,56,86);
   if(this.samples++%12===0 && this.trail.length<89000){
    const p=this.k.rider;
@@ -84,7 +97,7 @@ export class Run {
  }
  describe(){
   const a=this.event,c=this.state;if(!a)return '';
-  let line=a.gates.length?'Gate '+Math.min(a.gates.length,c[C.reached]+1)+' / '+a.gates.length:'';
+  let line=a.gates.length?((a.kind===3||a.kind===4)?'Wall ':'Gate ')+Math.min(a.gates.length,c[C.reached]+1)+' / '+a.gates.length:'';
   if(a.goal)line+=(line?'   •   ':'')+goals[a.goal]+' '+Math.floor(c[C.value])+' / '+a.target;
   if(a.kind===2)line+='   •   Parcel '+(3-c[C.damage])+'/3';
   if(a.kind===7)line+='   •   Scan '+Math.round(c[C.alert]*100)+'%';
@@ -93,6 +106,27 @@ export class Run {
  draw(q:Queue,p:Float32Array,t:number){
   if(!this.event)return;
   const c=this.state,a=this.event;
+  // Optional directions. Skip any earlier stops the moment a player
+  // takes a shortcut and never require them to complete the installation.
+  const route=this.guide;
+  if(route&&this.gate){
+   const wall=this.gate;
+   if(Math.hypot(wall[0]-p[R.x],wall[2]-p[R.z])<12&&Math.abs(wall[1]-p[R.y])<3.5)this.approachStep=route.via.length;
+   for(let j=this.approachStep;j<route.via.length;j++){
+    const [x,y,z]=this.approach(j)!;
+    if(Math.hypot(x-p[R.x],z-p[R.z])<6.4&&Math.abs(p[R.y]-y)<6)this.approachStep=j+1;
+   }
+   const spot=this.approach();
+   if(spot){
+    const [x,y,z]=spot,next=this.approach(this.approachStep+1)??wall;
+    const angle=Math.atan2(x-next[0],z-next[2]);
+    for(const side of [-1,1]){
+     const offset=side*.43;
+     q.part(0,x+Math.cos(angle)*offset,y+.53+.13*Math.sin(t*3),z-Math.sin(angle)*offset,1.36,.23,.36,0x3affeb,12,angle-side*.79);
+    }
+    q.part(7,x,y+.095,z,3,.46,3,0x3affeb,12);
+   }
+  }
   for(let i=c[C.reached];i<Math.min(a.gates.length,c[C.reached]+3);i++){
    const [x,y,z]=a.gates[i];
    const near=i===c[C.reached];

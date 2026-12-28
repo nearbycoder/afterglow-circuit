@@ -104,7 +104,11 @@ priv fn side_contact(mut p: Rider, nx: f32,nz: f32,top: f32) -> bool {
         credit(mut p,36,178.0)
         return true
     }
-    if into>0.98 {
+    // Near a standstill, a tangent correction can fight the stick every
+    // frame. Leave the heading alone until the rider can push away.
+    if p.speed<1.7 {
+        p.speed=0.0
+    } else if into>0.98 {
         p.speed*=0.39
     } else {
         p.speed*=1.0-0.24*into
@@ -132,13 +136,17 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
     let wall_found=false
     let cushion=false
     let floor_push=0.0f32
-    let hit_rail: u64=shapes.len()
+    let first_rail: u64=shapes.len()
+    let last_rail: u64=0
     let ground_dist=if was_ground { 0.38 } else { 0.055 }
     for i in 0..shapes.len() {
         let q=shapes[i]
         if q.kind==3.0 {
             if (p.x-q.x.min(q.w))> -1.86 && (p.x-q.x.max(q.w))<1.86 &&
-                (p.z-q.z.min(q.d))> -1.86 && (p.z-q.z.max(q.d))<1.86 { hit_rail=i }
+                (p.z-q.z.min(q.d))> -1.86 && (p.z-q.z.max(q.d))<1.86 {
+                if i<first_rail { first_rail=i }
+                last_rail=i
+            }
             continue
         }
         if q.kind<1.0 || q.kind>=10.0 { continue }
@@ -191,7 +199,28 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
     }
     p.ground=floor
     if p.mode==HANG { return }
-    if hit_rail<shapes.len() && snap(mut p,shapes[hit_rail],held) { return }
+    // At a crossing, a distant rail at the end of the list must not
+    // hide a rideable one. Evaluate each candidate against the same pose.
+    if first_rail<shapes.len() {
+        if first_rail==last_rail {
+            if snap(mut p,shapes[first_rail],held) { return }
+        } else {
+            let best=100.0f32
+            let winner=p
+            for i in first_rail..last_rail+1 {
+                if shapes[i].kind!=3.0 { continue }
+                let candidate=p
+                if snap(mut candidate,shapes[i],held) {
+                    let dx=p.x-candidate.x
+                    let dz=p.z-candidate.z
+                    let dy=p.y-candidate.y
+                    let err=dx*dx+dz*dz+dy*dy*0.22+angle(candidate.travel-p.travel).abs()*0.6
+                    if err<best { best=err; winner=candidate }
+                }
+            }
+            if best<100.0 { p=winner; return }
+        }
+    }
     if p.mode==WALL && !wall_found {
         p.mode=AIR
         p.detach=0.19
@@ -212,4 +241,25 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
         p.coyote=0.11*p.tolerance
         if takeoff>0.0 { credit(mut p,53,135.0) }
     }
+}
+
+test "a crossing or overhead rail cannot mask the current line" {
+    let p=Rider { x:0.15, speed:12.0 }
+    let r=Shape { kind:3.0, z:9.0, d: -9.0, y:0.91, h:0.91 }
+    let elevated=r
+    elevated.y=5.0
+    elevated.h=5.0
+    let transverse=Shape { kind:3.0, x: -6.0, w:6.0, y:0.91, h:0.91 }
+    let tracks=[r,elevated,transverse]
+    resolve(mut p,tracks,0.0,0)
+    assert p.mode==RAIL && p.rail_count==1.0
+    assert p.rail_tz< -0.99 && p.y<1.0
+}
+
+test "steering out of a corner at low speed" {
+    let p=Rider { z:0.29 }
+    let wall=[Shape { kind:1.0, w:50.0, y:4.0, h:8.0, z: -1.0, d:2.0 },Shape { kind:1.0, w:50.0, y: -1.0, h:2.0, d:50.0 }]
+    for _ in 0..120 { step(mut p,wall,1.0,1.0,0,0,0.0) }
+    assert p.z>0.48
+    assert p.speed>4.0
 }
