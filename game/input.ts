@@ -1,127 +1,224 @@
-export const enum Action { Jump=1,Boost=2,Slide=4,Manual=8,Grind=16,Grab=32,Spin=64,Flip=128,Special=256 }
-export const controls:Record<string,number>={
- Space:1,ShiftLeft:2,ShiftRight:2,KeyQ:4,KeyF:8,KeyG:16,KeyZ:32,KeyX:64,KeyC:128,KeyV:256,
- KeyJ:32,KeyK:64,KeyL:128,KeyI:256,Digit1:32,Digit2:64,Digit3:128,Digit4:256,
-};
-export const pad=[1,64,32,128,4,256,8,2,0,0,0,0,0,0,0,0,0];
-export const axis=(v:number,d=.15)=>Math.abs(v)>d?(v-Math.sign(v)*d)/(1-d):0;
+import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
+const clip=(n:number)=>Math.max(-1,Math.min(1,n));
+const activeFields='input,select,textarea,[contenteditable=true]';
+const pointerMode=(e:PointerEvent)=>e.pointerType==='touch'||e.pointerType==='pen'?'touch':'keyboard';
+const tiltLimit=(v:number)=>Math.min(.64,Math.max(-.42,v));
+const steerKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
+function controllers(){
+ try{return navigator.getGamepads?.()??[]}
+ catch{return []} // Embeds can explicitly disable Gamepad via Permissions Policy.
+}
 export class Input {
  keys=new Set<string>();
  touch=new Map<number,string>();
- held=0;
- pressed=0;
- gas=0;
- turn=0;
- look=0;
- orbit=0;
- tilt=0;
- joyX=0;
- joyY=0;
- gamepad=false;
- previousPad=0;
- pointer=0;
+ buttons=new Map<number,HTMLElement>();
+ reader=new PadReader();
+ device:Device=matchMedia('(pointer:coarse)').matches?'touch':'keyboard';
+ held=0;pressed=0;gas=0;turn=0;look=0;
+ orbit=0;tilt=0;orbitTime=0;
+ zoom=0;
+ joyX=0;joyY=0;
+ pointer=-1;stickId=-1;
  invert=false;
- sensitivity=1;
- touchBrake=false;
+ sensitivity=1;turnRate=1;
+ vibration=true;autoPush=false;cruising=false;
  isMenu=()=>false;
+ tracing=()=>false;
  command:(code:string)=>void=()=>{};
+ navigate:(s:PadState)=>void=()=>{};
+ deviceChange:(next:Device)=>void=()=>{};
+ disconnected=()=>{};
  unlock:()=>void=()=>{};
- constructor(public canvas:HTMLCanvasElement, signal:AbortSignal){
+ private priorPad=0;
+ private padSuppress=0;
+ private queued:number[]=[];
+ private middle=false;
+ private actuator?:GamepadHapticActuator;
+ private resetStick:()=>void=()=>{};
+ get gamepad(){return this.device==='xbox'}
+ get orbiting(){return this.pointer>=0||this.orbitTime>0}
+ private using(next:Device){
+  if(this.device===next)return;
+  if(next!=='touch')this.cruising=false;
+  this.device=next;
+  this.deviceChange(next);
+ }
+ private push(mask:number){
+  if(!mask)return;
+  // Keep distinct taps that landed inside the same animation frame. A jump
+  // and a trick pressed together still reach the same fixed simulation step.
+  if(this.pressed&mask||(this.pressed&480&&mask&480)){
+   if(this.queued.length<5)this.queued.push(mask);
+  }else this.pressed|=mask;
+ }
+ consume(){
+  this.pressed=this.queued.shift()??0;
+ }
+ constructor(public canvas:HTMLCanvasElement,signal:AbortSignal){
   const opts={signal};
   window.addEventListener('keydown',e=>{
    if(e.metaKey||e.ctrlKey||e.altKey)return;
+   this.using('keyboard');
+   const menu=this.isMenu();
    if(e.code==='F11'||e.code==='F3')e.preventDefault();
-   if(e.code==='Enter'&&this.isMenu()&&e.target instanceof HTMLButtonElement)return;
-   if(e.code.startsWith('Arrow')&&this.isMenu()&&e.target instanceof HTMLButtonElement)e.preventDefault();
-   if(e.target instanceof HTMLElement && e.target.matches('input,select,textarea,[contenteditable=true]')&&e.code!=='Escape')return;
-   if(!this.isMenu()&&(e.code.startsWith('Arrow')||controls[e.code]||e.code==='Tab'))e.preventDefault();
-   if(!e.repeat) {
-    const inMenu=this.isMenu();
+   if(menu&&e.target instanceof HTMLElement){
+    if(e.target.matches(activeFields)&&e.code!=='Escape')return;
+    if((e.code==='Enter'||e.code==='Space')&&e.target.matches('button,a,summary'))return;
+    if(e.code.startsWith('Arrow'))e.preventDefault();
+   }
+   if(!menu&&(steerKeys.has(e.code)||controls[e.code]||e.code==='Tab'||e.code==='Enter'))e.preventDefault();
+   if(!e.repeat||(menu&&e.code.startsWith('Arrow'))){
     this.unlock();this.command(e.code);
-    if(inMenu)return;
-    if(!this.isMenu()){this.keys.add(e.code);this.pressed|=controls[e.code]||0;}
+    if(!menu&&!this.isMenu()){
+     if(!this.keys.has(e.code))this.push(controls[e.code]);
+     this.keys.add(e.code);
+    }
    }
   },opts);
   window.addEventListener('keyup',e=>this.keys.delete(e.code),opts);
   window.addEventListener('blur',()=>this.clear(),opts);
+  window.addEventListener('pointerdown',e=>{this.using(pointerMode(e));this.unlock()},{...opts,capture:true});
+  let lastX=0,lastY=0;
   canvas.addEventListener('pointerdown',e=>{
-   this.unlock();
-   if(this.isMenu())return;
+   if(this.isMenu()||this.pointer!==-1)return;
+   canvas.focus({preventScroll:true});
    canvas.setPointerCapture(e.pointerId);
    this.pointer=e.pointerId;
+   lastX=e.clientX;lastY=e.clientY;
+   if(e.button===1){e.preventDefault();this.middle=true;this.push(Action.Jump)}
   },opts);
   canvas.addEventListener('contextmenu',e=>e.preventDefault(),opts);
   canvas.addEventListener('pointermove',e=>{
    if(this.isMenu()||e.pointerId!==this.pointer)return;
-   const delta=e.movementX*.0046*this.sensitivity;
-   if(e.buttons&2)this.orbit+=delta;
-   else this.look+=delta;
-   this.tilt=Math.min(.64,Math.max(-.42,this.tilt+(this.invert?-1:1)*e.movementY*.0033));
+   this.using(pointerMode(e));
+   const x=e.clientX-lastX,y=e.clientY-lastY;
+   lastX=e.clientX;lastY=e.clientY;
+   const touch=e.pointerType!=='mouse';
+   if(touch||e.buttons&2){
+    this.orbit+=x*(touch?4.7/Math.max(320,canvas.clientWidth):.0053)*this.sensitivity;
+    this.orbitTime=.42;
+   }else this.look+=x*.0049*this.sensitivity;
+   this.tilt=tiltLimit(this.tilt+(this.invert?-1:1)*y*(touch?1.12/Math.max(240,canvas.clientHeight):.0033));
   },opts);
-  canvas.addEventListener('pointerup',()=>{this.pointer=0},opts);
-  window.addEventListener('pointerdown',()=>this.unlock(),{...opts,once:true});
+  const release=(e:PointerEvent)=>{
+   if(e.pointerId===this.pointer){this.pointer=-1;this.middle=false}
+  };
+  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(event,release,opts);
+  canvas.addEventListener('wheel',e=>{
+   if(this.isMenu()||e.ctrlKey)return;
+   this.using('keyboard');e.preventDefault();
+   this.zoom=Math.min(2,Math.max(-1.5,this.zoom+Math.sign(e.deltaY)*.3));
+  },{...opts,passive:false});
  }
  touchButton(el:HTMLElement,code:string){
+  const hold=(id:number,target:HTMLElement,next:string)=>{
+   const old=this.buttons.get(id);
+   if(old===target)return;
+   this.touch.set(id,next);this.buttons.set(id,target);
+   if(old&&![...this.buttons.values()].includes(old))old.classList.remove('held');
+   this.push(controls[next]);target.classList.add('held');
+  };
   el.addEventListener('pointerdown',e=>{
+   if(this.isMenu())return;
    e.preventDefault();el.setPointerCapture(e.pointerId);
-   this.touch.set(e.pointerId,code);this.command(code);this.pressed|=controls[code]||0;
-   el.classList.add('held');
+   hold(e.pointerId,el,code);
   });
-  el.addEventListener('lostpointercapture',e=>{this.touch.delete(e.pointerId);el.classList.remove('held')});
+  // Slide from jump to a trick with one thumb. A second thumb on a different
+  // button keeps its own capture even when the two pointers cross.
+  el.addEventListener('pointermove',e=>{
+   if(!this.touch.has(e.pointerId))return;
+   const next=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>('[data-touch]');
+   if(next?.dataset.touch)hold(e.pointerId,next,next.dataset.touch);
+  });
+  const release=(e:PointerEvent)=>{
+   if(!this.touch.has(e.pointerId))return;
+   const target=this.buttons.get(e.pointerId);
+   this.touch.delete(e.pointerId);this.buttons.delete(e.pointerId);
+   if(target&&![...this.buttons.values()].includes(target))target.classList.remove('held');
+  };
+  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)el.addEventListener(event,release);
  }
  joystick(el:HTMLElement){
-  const stick=el.firstElementChild as HTMLElement;
+  const thumb=el.firstElementChild as HTMLElement;
   const move=(e:PointerEvent)=>{
    const r=el.getBoundingClientRect();
-   const x=(e.clientX-r.x-r.width*.5)/(r.width*.37),y=(e.clientY-r.y-r.height*.5)/(r.height*.37);
-   this.joyX=axis(Math.max(-1,Math.min(1,x)));this.joyY=axis(Math.max(-1,Math.min(1,-y)));
-   const l=Math.max(1,Math.hypot(x,y));stick.style.transform='translate('+(x/l*r.width*.3)+'px,'+(y/l*r.height*.3)+'px)';
+   const x=(e.clientX-r.x-r.width*.5)/(r.width*.36),y=(e.clientY-r.y-r.height*.5)/(r.height*.36);
+   const p=stick(x,-y,.088,1.08);
+   this.joyX=p.x;this.joyY=p.y;
+   if(this.autoPush){
+    if(p.y>.26)this.cruising=true;
+    if(p.y<-.16)this.cruising=false;
+   }
+   const l=Math.max(1,Math.hypot(x,y));
+   thumb.style.transform='translate('+(x/l*r.width*.296)+'px,'+(y/l*r.height*.296)+'px)';
   };
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);move(e)};
-  el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))move(e)};
-  el.onlostpointercapture=()=>{this.joyX=0;this.joyY=0;stick.style.transform=''};
+  el.onpointerdown=e=>{
+   if(this.stickId!==-1||this.isMenu())return;
+   e.preventDefault();this.stickId=e.pointerId;el.setPointerCapture(e.pointerId);move(e);
+   el.classList.add('engaged');
+  };
+  el.onpointermove=e=>{if(e.pointerId===this.stickId)move(e)};
+  this.resetStick=()=>{this.stickId=-1;this.joyX=this.joyY=0;thumb.style.transform='';el.classList.remove('engaged')};
+  const end=(e:PointerEvent)=>{if(e.pointerId===this.stickId)this.resetStick()};
+  el.onpointerup=el.onpointercancel=el.onlostpointercapture=end;
  }
  poll(dt:number){
-  const p=navigator.getGamepads?.()?.find(x=>x?.connected);
-  let buttons=0,padBits=0;
-  this.gamepad=!!p;
-  if(p){
-   p.buttons.forEach((b,i)=>{if(b.pressed){buttons|=pad[i]||0;padBits|=1<<i;}});
-   const edge=padBits&~this.previousPad;
-   const menu=this.isMenu();
-   if(!menu)for(const [b,code] of [[9,'Escape'],[8,'KeyM'],[10,'KeyR'],[11,'KeyE'],[12,'KeyE'],[13,'KeyH'],[14,'BracketLeft'],[15,'BracketRight']] as const){
-    if(edge&(1<<b))this.command(code);
-   }
-   if(menu){
-    if(edge&1)this.command('Enter');
-    if(edge&(2|512))this.command('Escape');
-    if(edge&(1<<14))this.command('ArrowLeft');
-    if(edge&(1<<15))this.command('ArrowRight');
-    if(edge&(1<<12))this.command('ArrowUp');
-    if(edge&(1<<13))this.command('ArrowDown');
-   } else {
-    this.look+=axis(p.axes[2]||0)*dt*2.63*this.sensitivity;
-    this.tilt=Math.max(-.42,Math.min(.64,this.tilt+axis(p.axes[3]||0)*dt*(this.invert?-1:1)));
-    if(edge)this.unlock();
-   }
-   this.previousPad=padBits;
-  }else this.previousPad=0;
-  if(this.isMenu())return;
-  for(const code of this.keys)buttons|=controls[code]||0;
-  for(const code of this.touch.values())buttons|=controls[code]||0;
-  this.pressed|=buttons&~this.held;
-  this.held=buttons;
-  const down=(a:string,b:string)=>+(this.keys.has(a)||this.keys.has(b));
-  this.turn=Math.min(1,Math.max(-1,down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+axis(p?.axes[0]||0)+this.joyX));
-  this.gas=Math.min(1,Math.max(-1,down('KeyW','ArrowUp')-down('KeyS','ArrowDown')-axis(p?.axes[1]||0)+this.joyY));
-  if(!this.pointer){
-   this.orbit*=Math.exp(-dt*7);
-   this.tilt*=Math.exp(-dt*2.2)
+  if(document.hidden)return;
+  const pad=this.reader.poll(controllers(),dt),frame=this.reader.value;
+  this.actuator=pad?.vibrationActuator;
+  if(this.reader.unplugged&&this.gamepad){
+   this.clear();this.using(matchMedia('(pointer:coarse)').matches?'touch':'keyboard');this.disconnected();return;
   }
+  if(this.reader.moved){this.using('xbox');this.unlock()}
+  this.padSuppress&=frame.bits;
+  const physical=frame.bits&~this.padSuppress;
+  const mode=this.isMenu();
+  if(mode){
+   this.priorPad=0;
+   if(pad&&this.gamepad)this.navigate(frame);
+   return;
+  }
+  let held=0,buttons=0;
+  if(pad&&this.gamepad){
+   for(let i=0;i<16;i++){
+    if(button(physical,i))buttons|=padBits[i];
+    if(!padCommand[i]||!button(frame.edge&physical,i))continue;
+    this.command(i===Button.Down&&this.tracing()?'KeyP':padCommand[i]);
+    if(this.isMenu())return;
+   }
+   if(frame.rx||frame.ry){
+    this.orbit+=frame.rx*dt*3.44*this.sensitivity;
+    this.tilt=tiltLimit(this.tilt+frame.ry*dt*1.28*this.sensitivity*(this.invert?-1:1));
+    this.orbitTime=.41;
+   }
+   this.push(buttons&~this.priorPad);
+  }
+  this.priorPad=buttons;
+  for(const code of this.keys)held|=controls[code]||0;
+  for(const code of this.touch.values())held|=controls[code]||0;
+  this.held=held|buttons|(this.middle?Action.Jump:0);
+  const down=(a:string,b:string)=>+(this.keys.has(a)||this.keys.has(b));
+  const analogX=this.gamepad?frame.x:0,analogY=this.gamepad?-frame.y:0;
+  this.turn=clip((down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+analogX+this.joyX)*this.turnRate);
+  const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
+  this.gas=clip(down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+analogY+push);
+  this.orbitTime=Math.max(0,this.orbitTime-dt);
+  if(!this.orbiting){
+   // Return along the short arc, even if the player swung all the way around.
+   this.orbit=Math.atan2(Math.sin(this.orbit),Math.cos(this.orbit))*Math.exp(-dt*5.2);
+   this.tilt*=Math.exp(-dt*4.7);
+  }
+ }
+ rumble(strength:number,duration:number){
+  if(!this.gamepad||!this.vibration||!this.actuator?.playEffect)return;
+  try{this.actuator.playEffect('dual-rumble',{duration,startDelay:0,strongMagnitude:strength*.7,weakMagnitude:strength})?.catch(()=>{})}catch{}
  }
  clear(){
   this.keys.clear();this.touch.clear();
-  this.held=this.pressed=this.gas=this.look=this.turn=this.joyX=this.joyY=this.pointer=0;
+  for(const el of this.buttons.values())el.classList.remove('held');
+  this.buttons.clear();this.resetStick();
+  this.held=this.pressed=this.gas=this.look=this.turn=this.priorPad=this.orbitTime=0;
+  this.pointer=-1;this.queued.length=0;this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
 }

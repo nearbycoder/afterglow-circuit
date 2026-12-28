@@ -8,6 +8,7 @@ import { Queue,kit,type Renderer } from './mesh';
 import { webgpu } from './webgpu';
 import { webgl } from './webgl';
 import { prints } from './prints';
+import {Playback,FrameGate} from './playback';
 import { Input } from './input';
 import { Chase,clamp } from './camera';
 import { Profile } from './save';
@@ -45,6 +46,7 @@ export async function start(root:HTMLElement){
  const living=new MovingCity(k),sparks=new Sparks(),run=new Run(k,player),radio=new Radio(player,initial);
  const atlas=new Atlas(city,run),markers=new Markers(city,run,sparks);
  const q=new Queue(),camera=new Chase(),events=new AbortController();
+ const playback=new Playback(),gate=new FrameGate(),wardrobe=new FrameGate();
  const input=new Input(canvas,events.signal),hud=new HUD(ui,input,radio,markers,atlas);
  const redraw=(sheet:number,d:Design)=>{
   sheets[sheet].getContext('2d')!.resetTransform();
@@ -76,6 +78,8 @@ export async function start(root:HTMLElement){
   player.apply(k.rider,k.outfit);
   prepFace(k.outfit);
   input.invert=s.invert;input.sensitivity=s.sensitivity;
+  input.reader.dead=clamp(s.deadzone*.01,.04,.38);input.turnRate=clamp(s.steering,.4,1.6);
+  input.vibration=s.vibration&&!s.reduced;input.autoPush=s.autoPush;
   camera.fov=s.fov;camera.reduced=s.reduced;
   hud.settings();radio.settings();player.save();
  };
@@ -83,7 +87,7 @@ export async function start(root:HTMLElement){
   const p=k.rider;
   p[R.x]=pos[0];p[R.y]=pos[1];p[R.z]=pos[2];p[R.yaw]=p[R.travel]=yaw;
   lastGood=[pos[0],pos[1],pos[2],yaw];
-  camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
+  playback.ready=false;camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
  const reset=(zone:number,event?:Activity,replay=false,initial=false,pier=false)=>{
   bankChanges();here=zone;hud.onZone(zone,true);
@@ -131,7 +135,14 @@ export async function start(root:HTMLElement){
  if(player.error)hud.notice(player.error,8);
  input.isMenu=()=>menu.open||menu.busy||photo.active;
  input.command=key=>photo.active?photo.key(key):menu.command(key);
+ input.tracing=()=>markers.tracing;
  input.unlock=()=>radio.unlock();
+ input.disconnected=()=>{
+  if(!menu.open&&!photo.active)menu.show('Ride');
+  hud.notice('Controller disconnected. Reconnect or use another input.');
+ };
+ input.deviceChange=mode=>{hud.settings();menu.mode(mode);photo.controls()};
+ input.navigate=s=>photo.active?photo.navigate(s):menu.navigate(s);
  city.fault=message=>hud.notice(message);
  const pause=()=>{
   if(!photo.active&&!menu.open&&!menu.busy&&k.rider[R.distance]>1)menu.show('Ride');
@@ -150,25 +161,27 @@ export async function start(root:HTMLElement){
   else{radio.ctx?.resume().catch(()=>{});last=performance.now()}
  },opts);
  let rollingQuality=soft?1:3,slow=0,fast=0;
- let lastCrew=0;
+ let lastInput=last,sincePaint=0;
  const tick=(now:number)=>{
   if(stopped)return;
   handle=requestAnimationFrame(tick);
   const settings=player.settings;
+  input.poll(clamp((now-lastInput)/1000,0,.096));lastInput=now;
   const cap=[0,30,60,120][settings.cap];
-  if(cap&&now-last+.6<1000/cap&&now>last)return;
+  let show=true;
   const dt=Math.max(0,Math.min(.125,(now-last)/1000));
-  input.poll(dt);
   if(photo.active){
-   debt=0;last=now;
+   debt=0;last=now;sincePaint=0;gate.reset();
    if(!photo.dirty||document.hidden)return;
   }else if(menu.open||menu.busy||document.hidden){
-   debt=0;last=now;
+   debt=0;last=now;sincePaint=0;gate.reset();
    if(!menu.isCrew||document.hidden)return;
-   if(now-lastCrew<33)return;
-   lastCrew=now;menu.canvas();
+   if(!wardrobe.due(now,cap===30?30:60))return;
+   menu.canvas();
   }else{
-   elapsed+=now-last;frames++;last=now;
+   // Poll and tick the skater at the display cadence, even with a low graphics cap.
+   show=gate.due(now,cap);
+   sincePaint+=dt;elapsed+=Math.max(0,now-last);if(show)frames++;last=now;
    if(elapsed>950){
     fps=Math.round(frames*1000/elapsed);frames=elapsed=0;
     if(!settings.quality){
@@ -224,13 +237,18 @@ export async function start(root:HTMLElement){
    living.sample(city,q,worldTime,lights,limit);
    if(!p.length)p=k.rider;
    const go=input.gas>0||input.pressed!==0||input.held!==0;
+   const ticks=Math.floor(debt/fixedStep);
+   const steer=ticks?input.look/ticks:0;
+   if(ticks)input.look=0;
+   const land=p[R.land_count],trick=p[R.serial],fail=p[R.fail_count],rail=p[R.rail_count];
    while(debt>=fixedStep){
     const next=inZone(p[R.x],p[R.z]);
     if(next>=0&&!city.zones.has(next)){debt=0;break}
     p[R.grip]=1-rain*.15;
-    k.step(input.gas,input.turn,input.held,input.pressed,input.look);
+    playback.capture(p);
+    k.step(input.gas,input.turn,input.held,input.pressed,steer);
     if(run.event)run.tick(lights[run.event.zone],go);
-    input.pressed=input.look=0;debt-=fixedStep;
+    input.consume();debt-=fixedStep;
     if(run.event&&run.state[C.outcome])break;
    }
    safeAge+=dt;
@@ -239,28 +257,35 @@ export async function start(root:HTMLElement){
    }
    if(p[R.y]<-5&&p[R.vy]<0){
     place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
+    p[R.blend]=p[R.recoil_x]=p[R.recoil_y]=p[R.recoil_z]=p[R.chain_wait]=p[R.buffer]=0;
     p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
    }
    const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);
    const wet=settings.weather?+(settings.weather===3):clamp((Math.sin(worldTime*.033-1)-.69)*3.42,0,1);
    day+=(night-day)*Math.min(1,dt*1.45);rain+=(wet-rain)*Math.min(1,dt*.85);
-   view=camera.update(k,input,dt,w/h);
-   view[40]=day;view[41]=rain;view[42]=settings.reduced?0:p[R.boosted]+Math.max(0,p[R.speed]-18)*.036;
+   if(p[R.fail_count]!==fail)input.rumble(.61,149);
+   else if(p[R.rail_count]!==rail)input.rumble(.47,72);
+   else if(p[R.land_count]!==land)input.rumble(.34,54);
+   else if(p[R.serial]!==trick)input.rumble(.21,42);
+   const smooth=playback.present(p,debt/fixedStep);
+   view=camera.update(k,input,dt,w/h,smooth);
+   view[40]=day;view[41]=rain;view[42]=settings.reduced?0:smooth[R.thrust]+Math.max(0,p[R.speed]-18)*.036;
    view[43]=settings.reduced?0:radio.peak;
-   living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure());
+   if(show){living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure(smooth))}
    if(!p.length){p=k.rider;view=k.camera}
    markers.sample(q,p,worldTime,dt,here);
    run.draw(q,p,worldTime);
    if(p[R.y]<-1&&here===2&&p[R.y]>-1.35&&p[R.speed]>4&&!settings.reduced){
     sparks.burst(p[R.x],-.96,p[R.z],0x97f3ff,3,.56)
    }
-   sparks.update(dt,q,p,k.outfit[L.trail],settings.reduced);
+   if(show)sparks.update(sincePaint,q,smooth,k.outfit[L.trail],settings.reduced);
    radio.update(p,dt,run.event?run.state[C.reached]:0,markers.venue);
-   hud.draw(p,view,dt,fps,gfx.name,q.groups.reduce((n,b)=>n+b.n,0));
+   if(show){hud.draw(p,view,sincePaint,fps,gfx.name,q.groups.reduce((n,b)=>n+b.n,0));sincePaint=0}
    const result=run.finish();bankChanges();
    if(result){radio.follow(here,false);menu.call(result.event,result)}
    if(worldTime-savedAt>11){player.save();savedAt=worldTime}
   }
+  if(!show)return;
   view[35]=worldTime;
   view[44]=w;view[45]=h;view[46]=[0,512,1024,2048,3072][quality];view[47]=[0,.78,.94,1,1.25][quality];
   configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.isCrew);

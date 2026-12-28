@@ -1,0 +1,81 @@
+/* Leave the middle of the screen open for the skater and for a camera swipe.
+   The jump button is the centre of a four-way trick gesture. */
+#hud.touch {--u:clamp(46px,min(14.1vw,13.4dvh),74px);--face:clamp(13px,min(3.9vw,3.55dvh),21px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--foot:max(var(--bottom),env(safe-area-inset-bottom));--safe:max(var(--top),env(safe-area-inset-top))}
+#pad {position:absolute;inset:0;font-size:var(--face)}
+#pad button,#stick {pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stick {position:absolute;left:calc(var(--left) + var(--u)*.16);bottom:calc(var(--foot) + var(--u)*.47);width:calc(var(--u)*2.28);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(closest-side,#1316314d 66%,#0c0a22a6 68% 97%,transparent 98%);border:2px solid #fffffff2;border-radius:50%;box-shadow:0 0 0 3px #070c21aa}
+#stick b {position:relative;width:46%;height:46%;background:linear-gradient(125deg,#fffdf4f5,#fffdf4ba);box-shadow:0 3px #0a0928,0 0 0 2px #100d21;z-index:1;border-radius:50%;pointer-events:none}
+#stick b:after {content:"";position:absolute;inset:11%;border-radius:50%;border:2px solid #0c0b262e}
+#stick:before,#stick:after {content:"";position:absolute;top:2.8%;height:94%;width:9%;pointer-events:none;background:#f6f8fd;clip-path:polygon(50% 0,100% 6%,0% 6%,50% 0,50% 100%,100% 94%,0% 94%,50% 100%)}
+#stick:after {transform:rotate(90deg)}
+#stick.engaged {border-color:var(--ac)}
+#stick.engaged b {background:var(--ac)}
+#stick i {display:none}
+#stick.cruising i {position:absolute;bottom:-1.85em;display:block;background:var(--ac);color:#0d0a15;padding:.25em .66em;transform:skewX(-7deg);font-size:.84em}
+.touch-actions {position:absolute;right:var(--right);bottom:var(--foot);display:grid;place-items:center;gap:calc(var(--u)*.06);grid-template-columns:var(--u) calc(var(--u)*1.22) var(--u);grid-template-rows:var(--u) calc(var(--u)*1.22) var(--u);grid-template-areas:"manual spin special" "grab jump flip" "grind slide boost";isolation:isolate}
+#pad button {display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;aspect-ratio:1;gap:.05em;background:linear-gradient(35deg,#151738e0,#101026ab);color:#fffff5;font:var(--display);font-size:1em;text-shadow:1px 2px #060722;border:2px solid #fffefff0;box-shadow:0 .18em #100c20db,0 0 0 .13em #100c20b8;border-radius:50%}
+#pad button>* {pointer-events:none}
+#pad [data-move=jump] {grid-area:jump;font-size:1.21em;gap:.11em;background:var(--ac);color:var(--base);border-color:var(--base);text-shadow:none;box-shadow:0 .17em #080719,0 0 0 .11em #fffdf4}
+#pad [data-move=jump] svg {width:1.55em;height:1.05em}
+#pad [data-move=boost] {grid-area:boost;color:var(--ac);border-color:var(--ac);transform:translate(-5%,-5%)}
+#pad [data-move=boost] svg {width:1.25em;height:1.25em;fill:currentColor;stroke-width:1}
+#pad [data-move=manual] {grid-area:manual;font-size:.88em;transform:translate(5%,5%)}
+#pad [data-move=slide] {grid-area:slide;width:88%}
+#pad [data-move=grind] {grid-area:grind;transform:translate(5%,-5%)}
+#pad [data-move=special] {grid-area:special;transform:translate(-5%,5%);color:var(--sea);border-color:var(--sea)}
+#pad [data-move=spin] {grid-area:spin;width:88%}
+#pad [data-move=grab] {grid-area:grab}
+#pad [data-move=flip] {grid-area:flip}
+#pad button.held,#pad button:active {scale:.92;background:var(--sea);border-color:#17102b;color:#0c0b16;text-shadow:none;box-shadow:0 0 0 .18em white}
+#pad #touch-reset {position:absolute;bottom:calc(var(--foot) + var(--u)*2.93);left:calc(var(--left) + var(--u)*.82);font-size:1.86em;width:clamp(40px,var(--u)*.83,62px);font-family:var(--body);font-style:normal;padding-bottom:.06em}
+#pad #touch-e,#pad #touch-p {position:absolute;bottom:calc(var(--foot) + var(--u)*3.63);right:var(--right);width:max-content;min-height:44px;aspect-ratio:auto;padding:.52em .85em;background:var(--ac);color:var(--base);text-shadow:none;border-radius:3px;border-color:var(--base);transform:skew(-6deg);font-size:1.18em}
+#pad #touch-p {right:calc(var(--right) + 5em)}
+#pad #touch-e[hidden]+#touch-p {right:var(--right)}
+.touch .vitals {top:var(--safe);left:var(--left)}
+.touch .hud-tools {right:var(--right);top:var(--safe);gap:5px}
+.touch .hud-tools button {min-width:39px;min-height:40px}
+.touch .hud-tools svg {width:20px;height:20px}
+.touch #job {top:calc(var(--safe) + max(49px,3.4em));right:var(--right)}
+.touch .local {left:var(--left);width:calc(var(--u)*1.66);height:calc(var(--u)*1.66);bottom:calc(var(--foot) + var(--u)*4.23);font-size:calc(var(--u)*.174)}
+.touch .tach {bottom:calc(var(--foot) + var(--u)*4.71);right:var(--right);font-size:calc(var(--u)*.182)}
+.touch #hint {bottom:calc(var(--foot) + var(--u)*3.75);padding:.26em .6em;font-size:clamp(12px,1.68vw,18px);max-width:min(50vw,520px);line-height:1.2;width:max-content;white-space:normal}
+.touch #combo {top:35%}
+.touch #balance {bottom:calc(var(--foot) + var(--u)*3.65)}
+.touch #pulse {bottom:38%}
+.touch #compass {margin-top:0}
+@media(max-width:540px){
+ .touch .pinhead {width:4.55em;height:4.68em}
+ .touch .vitals {grid-template-columns:4em clamp(78px,24vw,12em)}
+ .touch .tach {font-size:calc(var(--u)*.173)}
+ .touch .hud-tools button {min-width:clamp(32px,9.75vw,42px);min-height:clamp(36px,10vw,42px)}
+ .touch #notice {top:21%}
+ .touch .local {width:calc(var(--u)*1.5);height:calc(var(--u)*1.5);left:calc(var(--left) + var(--u)*.14);font-size:calc(var(--u)*.16)}
+ .touch .chain {top:calc(var(--safe) + 4.7em)}
+}
+@media(max-height:600px) and (orientation:landscape) {
+ #hud.touch {--safe:max(env(safe-area-inset-top),11px);--foot:max(env(safe-area-inset-bottom),13px)}
+ #stick {bottom:calc(var(--foot) + var(--u)*.18)}
+ #pad #touch-reset {left:calc(var(--left) + var(--u)*2.77);bottom:calc(var(--foot) + var(--u)*.2)}
+ .touch .local {bottom:calc(var(--foot) + var(--u)*2.95);width:calc(var(--u)*1.43);height:calc(var(--u)*1.43);font-size:calc(var(--u)*.154)}
+ .touch .tach {display:flex;align-items:baseline;gap:.9em;bottom:var(--foot);right:calc(var(--right) + var(--u)*3.85);font-size:8px}
+ .touch .km strong {font-size:3.2em}
+ .touch #style {font-size:1.32em}
+ .touch .chain {top:calc(var(--safe) + 5.27em);font-size:.9em}
+ .touch #hint {bottom:calc(var(--foot) + 38px);max-width:32vw}
+ .touch #balance,.touch #pulse {bottom:25%}
+ .touch #notice {top:var(--safe);max-width:36vw}
+ .touch .hud-tools button {min-width:36px;min-height:35px}
+ .touch #job {top:calc(var(--safe) + 44px)}
+ .touch #job>strong {font-size:1.34em}
+}
+@media(max-height:379px) {
+ .touch .local {left:calc(var(--left) + var(--u)*2.77);bottom:calc(var(--foot) + var(--u)*1.55)}
+ .touch .tach {display:none}
+ #pad #touch-e,#pad #touch-p {right:calc(var(--right) + var(--u)*3.53);bottom:calc(var(--foot) + var(--u)*1.49)}
+ #pad #touch-p {bottom:calc(var(--foot) + var(--u)*.27)}
+ .touch #hint {bottom:var(--foot)}
+}
+@media(max-height:650px) and (max-width:560px) {
+ .touch .tach,.touch #hint {display:none}
+ .touch #notice {top:25%;max-width:66vw}
+}

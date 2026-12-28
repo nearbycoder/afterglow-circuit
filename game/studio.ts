@@ -1,3 +1,5 @@
+import {Button,button,type PadState} from './bindings';
+import {pointCursor} from './navigation';
 import {decodeCode, encodeCode, escapeHtml as esc} from './share';
 import {colors,hex,swatches} from './save';
 
@@ -98,7 +100,7 @@ export function studio(box:HTMLElement,source:Design,library:Design[],wall:numbe
  const undo:Design[]=[],redo:Design[]=[];
  const remember=()=>{undo.push(structuredClone(d));if(undo.length>36)undo.shift();redo.length=0};
  box.innerHTML=`<div class="workshop">
-  <div class="paper"><canvas width="512" height="512" aria-label="Draw here. Drag to size a shape or angle a caption."></canvas>
+  <div class="paper"><div class="ink-board"><canvas width="512" height="512" aria-label="Draw here. Drag to size a shape or angle a caption."></canvas></div>
   <div class="row"><button data-ink="undo">↶ Undo</button><button data-ink="redo">↷ Redo</button><button data-ink="clear">Clear layer</button></div></div>
   <div class="toolbox"><div class="row"><input aria-label="Print name" maxlength="28" value="${esc(d.name)}"><select aria-label="Style">${opt(media,d.media)}</select></div>
   <div class="ink-tools">${tools.map((s,i)=>`<button data-tool="${i}">${s}</button>`).join('')}</div>
@@ -108,7 +110,7 @@ export function studio(box:HTMLElement,source:Design,library:Design[],wall:numbe
   <div class="row"><select aria-label="Active layer" class="layers"></select><button data-ink="visible"></button><button data-ink="add">+</button><button data-ink="up">↑</button><button data-ink="down">↓</button><button data-ink="delete">−</button></div>
   <div class="row"><select aria-label="Open print" class="library"></select><button data-ink="open">Open</button><button data-ink="code">Share</button></div>
   <div class="exchange" hidden><textarea aria-label="Art code" placeholder="Paste an AC1-art code" maxlength="100000"></textarea><div class="row"><button data-ink="copy">Copy code</button><button data-ink="paste">Load code</button></div></div>
-  <output aria-live="polite">Draw with a finger or mouse. Shapes stretch as you drag.</output>
+  <output data-pen-help aria-live="polite">Draw with a finger or mouse. Shapes stretch as you drag.</output>
   <button class="main-action" data-ink="save">${wall<0?'Save to sketchbook':'Light up wall '+(wall+1)} ↗</button>
   </div></div>`;
  const get=<T extends HTMLElement=HTMLElement>(s:string)=>box.querySelector<T>(s)!;
@@ -139,26 +141,34 @@ export function studio(box:HTMLElement,source:Design,library:Design[],wall:numbe
   const r=canvas.getBoundingClientRect();
   return [Math.max(-48,Math.min(304,Math.round(256*(e.clientX-r.left)/r.width))),Math.max(-48,Math.min(304,Math.round(256*(e.clientY-r.top)/r.height)))];
  };
- canvas.onpointerdown=e=>{
-  e.preventDefault();if(stroke)return;
+ const cursor=pointCursor(canvas);
+ let artist=-1;
+ const press=(p:number[])=>{
+  if(stroke)return;
   const l=d.layers[active];
   if(!l.visible){status.textContent='Show this layer to draw on it.';return}
   if(l.marks.length>=200||d.layers.flatMap(l=>l.marks).reduce((a,m)=>a+m.coords.length,0)>6300){status.textContent='This sheet is full. Try undoing a stroke.';return}
-  canvas.setPointerCapture(e.pointerId);remember();
-  const p=xy(e);stroke={tool,ink:selected,size:width,coords:[...p,...p]};
+  remember();
+  stroke={tool,ink:selected,size:width,coords:[...p,...p]};
   if(tool===6){stroke.text=word;stroke.font=font}
   l.marks.push(stroke);paint(canvas,d);
  };
- canvas.onpointermove=e=>{
-  if(!stroke||!canvas.hasPointerCapture(e.pointerId))return;
-  const [x,y]=xy(e),a=stroke.coords;
+ const trace=([x,y]:number[])=>{
+  if(!stroke)return;
+  const a=stroke.coords;
   if(stroke.tool===0||stroke.tool===7){
    if(a.length>=840||Math.hypot(x-a[a.length-2],y-a[a.length-1])<1.3)return;
    a.push(x,y);
   }else{a[2]=x;a[3]=y}
   paint(canvas,d);
  };
- canvas.onlostpointercapture=()=>{stroke=undefined;refresh()};
+ const release=()=>{artist=-1;stroke=undefined;refresh()};
+ canvas.onpointerdown=e=>{
+  e.preventDefault();if(stroke)return;
+  canvas.setPointerCapture(e.pointerId);artist=e.pointerId;press(xy(e));
+ };
+ canvas.onpointermove=e=>{if(artist===e.pointerId)trace(xy(e))};
+ canvas.onlostpointercapture=e=>{if(artist===e.pointerId)release()};
  box.querySelector<HTMLElement>('.workshop')!.onclick=async e=>{
   const b=(e.target as Element).closest('button');
   if(!b||stroke)return;
@@ -197,4 +207,15 @@ export function studio(box:HTMLElement,source:Design,library:Design[],wall:numbe
   refresh();
  };
  refresh();
+ return (s:PadState)=>{
+  const point=cursor.move(s.rx,s.ry,s.dt*(s.lt>.2?.24:1)).map(v=>Math.round(v*256));
+  if(artist!==-1)return;
+  if(button(s.edge,Button.RT))press(point);
+  if(stroke){
+   if(button(s.bits,Button.RT))trace(point);
+   else release();
+  }
+  if(button(s.edge,Button.X))get('[data-ink=undo]').click();
+  if(button(s.edge,Button.Y))get('[data-ink=save]').click();
+ };
 }

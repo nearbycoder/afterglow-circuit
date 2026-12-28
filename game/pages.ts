@@ -1,3 +1,4 @@
+import {promptFor} from './bindings';
 import {crew,districts} from '../website/lib/catalog';
 import {campaign,sideEvents,customEvent,modes,walls,objective} from '../worlds/courses';
 import {chapters} from '../worlds/story';
@@ -71,7 +72,7 @@ export function lines(hud:HUD){
  const creating=m.tracing&&m.draft.length;
  return heads('Route book','Record up to 41 gates and share your own challenge.')+
  `<div class="columns routes"><div><h3>${creating?'Editing line   /   '+Math.max(0,m.draft.length-1)+' gates':'Make a new line'}</h3>
- <p>Start where you’re standing. Skate to the next spot and hit P to drop a checkpoint. Use U to come back and set the rules.</p>
+ <p>Start where you’re standing. Skate to the next spot and use ${promptFor('gate',hud.input.device)} to drop a checkpoint. Return to Routes to set the rules.</p>
  <div class="row">${creating?b('resume','Keep marking ↗','main-action')+b('remove','Undo gate')+b('cancel','Discard'):b('record',m.run.event?'Leave job & start marking':'Start marking ↗','main-action')}</div>
  ${creating?`<div class="print-rules"><label class="pref">Name<input id="route-name" maxlength="36" value="Line ${p.data.courses.length+1}"></label>
  ${select('Mode',['Circuit','Freestyle','Courier','Ghost race'],0,'kind')}

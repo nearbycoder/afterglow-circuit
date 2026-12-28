@@ -27,6 +27,7 @@ export class Kernel {
  readonly look:number;
  readonly view:number;
  readonly pose:number;
+ readonly display:number;
  readonly shapes:number;
  count=0;
  constructor(exports:Exports) {
@@ -36,6 +37,7 @@ export class Kernel {
   this.look=this.reserve(256);
   this.view=this.reserve(256);
   this.pose=this.reserve(384*80);
+  this.display=this.reserve(2048);
   this.shapes=this.reserve(32*12000);
   // Leave room for the live scene's temporary vectors. Subsequent growth
   // detaches typed arrays, so callers also refresh views after allocation.
@@ -60,8 +62,9 @@ export class Kernel {
   this.e.ac_view(this.view,52,x,y,z,yaw,pitch,aspect,fov,span);
   return this.camera;
  }
- figure(){
-  const n=this.e.ac_pose(this.p,this.look,this.pose,384,1);
+ figure(p?:Float32Array){
+  if(p)new Float32Array(this.e.memory.buffer,this.display,R0.length).set(p);
+  const n=this.e.ac_pose(p?this.display:this.p,this.look,this.pose,384,1);
   return new Float32Array(this.e.memory.buffer,this.pose,n*20);
  }
  step(gas:number,turn:number,held=0,pressed=0,look=0){

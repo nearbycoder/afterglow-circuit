@@ -59,7 +59,7 @@ priv fn stance(p:Rider,c:Look) -> Pose {
     let axis=if air { amount*tilt[slot.to_u64()] } else { 0.0 }
     let compress=0.47*p.squash+0.52*p.bail
     let tuck=if air { 0.39+0.38*amount } else if rail { 0.66+0.25*amount } else if slide { 0.98 }
-        else if wall { 0.29 } else if manual { 0.37 } else { 0.12+0.23*run+0.17*p.boosted+compress }
+        else if wall { 0.29 } else if manual { 0.37 } else { 0.12+0.23*run+0.17*p.thrust+compress }
     let spin=if rail { 1.21-0.51*amount } else if slide { -1.04 } else { p.spin }
     let offset=if manual { 0.04 } else if rail { -0.09 } else { 0.0 }
     let height=1.041+tall-0.246*tuck-0.052*pump.abs()+0.012*(4.0*t).sin()+offset
@@ -73,7 +73,7 @@ priv fn stance(p:Rider,c:Look) -> Pose {
     let pivot=if wall { floor.shift(0.0,0.463,0.0).roll(roll).shift(0.0,0.523,0.0) }
               else { floor.shift(shift,height,0.0).yaw(spin+0.209*rest*sway).roll(roll).pitch(p.flip) }
     let lean=if wall { -0.208 } else if manual { -0.039 } else if rail { -0.477-0.15*amount }
-        else if slide { -0.493 } else { -0.114-0.374*run-0.253*tuck-0.131*p.boosted+0.11*rest }
+        else if slide { -0.493 } else { -0.114-0.374*run-0.253*tuck-0.131*p.thrust+0.11*rest }
     let twist=if rail { -0.81+0.27*amount } else if slide { 0.73 }
         else { 0.36*pump+0.146*rest*sway+0.47*axis-0.148*p.lean }
     let chest=pivot.pitch(lean).yaw(twist).roll(0.092*rest*sway+0.086*pump)
@@ -157,21 +157,21 @@ priv fn planted_boot(a:Pose,p:Rider,side:f32) -> Frame {
 priv fn wrist(a:Pose,p:Rider,side:f32,shoe:Frame,person:u32) -> V {
     let phase=a.pump*side
     let scuff=if side==a.sign { 1.0f32 } else { 0.0f32 }
-    let lift=0.066*(p.age*2.4).sin()*a.rest
+    let lift=0.017*(p.age*2.4).sin()*a.rest
     let hand_x=side*(0.38+0.14*a.run+0.098*phase.abs())
     let hand_y= -0.143+0.261*phase.abs()+0.139*a.run
     let hand_z= -0.15-0.536*phase-0.163*a.run
     let pose=(a.rest*scuff).clamp(0.0,1.0)
-    let idle_x:f32=if person%3==1 { 0.035 } else { 0.293 }
+    let idle_x:f32=if person%3==1 { 0.234 } else { 0.224 }
     hand_x+=(side*idle_x-hand_x)*pose
-    hand_y+=(0.055+lift-hand_y)*pose
-    hand_z+=(-0.167-hand_z)*pose
+    hand_y+=(0.066+lift-hand_y)*pose
+    hand_z+=(-0.043-hand_z)*pose
     if a.rest>0.0 {
-        let up=if person%4==1 || person==9 { 0.29f32 } else { 0.0f32 }
+        let up=if person%4==1 { (1.0-scuff)*0.311 } else { 0.0 }
         let wave=if person%4==3 { (p.age*0.79).cos()*0.5+0.5 } else { 0.0 }
         hand_y+=a.rest*(up+scuff*wave*0.381)
-        hand_z-=a.rest*(up+scuff*wave*0.13)
-        hand_x+=a.rest*(scuff*side*wave*0.19-up*side*0.58)
+        hand_z-=a.rest*(up*0.64+scuff*wave*0.13)
+        hand_x+=a.rest*(scuff*side*wave*0.21-up*side*0.53)
     }
     if a.rail||a.slide||a.manual {
         hand_x=side*(0.774+0.087*p.balance)

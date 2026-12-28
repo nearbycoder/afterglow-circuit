@@ -109,6 +109,31 @@ pub struct Rider {
     pub gravity: f32 = 1.0
     pub grip: f32 = 1.0
     pub effort: f32 = 0.0
+    // Latch one follow-up, including its direction at the instant of the tap.
+    pub chain_wait: f32 = 0.0
+    pub chain_action: f32 = 0.0
+    pub chain_gas: f32 = 0.0
+    pub chain_turn: f32 = 0.0
+    // Takeoff and contact poses are evaluated at draw time. The simulation
+    // owns their timing so a replay samples the same arc on every display.
+    pub blend: f32 = 0.0
+    pub blend_rate: f32 = 0.0
+    pub from_mode: f32 = 0.0
+    pub from_yaw: f32 = 0.0
+    pub from_turn: f32 = 0.0
+    pub from_flip: f32 = 0.0
+    pub from_vy: f32 = 0.0
+    pub from_squash: f32 = 0.0
+    pub from_trick: f32 = 0.0
+    pub from_left: f32 = 0.0
+    pub from_duration: f32 = 0.0
+    pub from_nx: f32 = 0.0
+    pub from_nz: f32 = 0.0
+    pub from_stride: f32 = 0.0
+    pub recoil_x: f32 = 0.0
+    pub recoil_y: f32 = 0.0
+    pub recoil_z: f32 = 0.0
+    pub thrust: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -125,6 +150,8 @@ priv fn advance(mut p: Rider) {
     p.squash=decay(p.squash*0.94)
     p.style_cd=decay(p.style_cd)
     p.trick_cd=decay(p.trick_cd)
+    p.chain_wait=decay(p.chain_wait)
+    p.blend=(p.blend-DT*p.blend_rate).max(0.0)
     p.risk_cd=decay(p.risk_cd)
     p.trick_left=decay(p.trick_left)
     p.high_flow=decay(p.high_flow)
@@ -135,6 +162,13 @@ priv fn advance(mut p: Rider) {
     p.stride=(p.stride+(0.35+(p.speed*0.46).min(9.5))*DT).rem_euclid(std.f32.TAU)
     if p.trick_left>0.0 {
         let progress=1.0-p.trick_left/p.pose_time.max(0.001)
+        // Pull a nearly complete rotation through before the wheels meet the ground.
+        // The scoring window continues to use the unmodified time remaining.
+        if p.mode==AIR && p.vy< -2.0 && p.trick_left<0.29*p.tolerance {
+            let rest=((p.y-p.ground)/(-p.vy*0.195)).clamp(0.0,1.0)
+            let settle=(1.0-rest*rest*(3.0-2.0*rest))*((0.29*p.tolerance-p.trick_left)/0.105).clamp(0.0,1.0)
+            progress+=(1.0-progress)*settle
+        }
         let u=progress*progress*(3.0-2.0*progress)
         p.spin=u*p.spin_total
         p.flip=u*p.flip_total
@@ -190,6 +224,7 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
         let loss=if drift { 7.2 } else if grounded { 1.72 } else { 0.23 }
         p.speed=(p.speed-DT*loss/p.glide).max(0.0)
     }
+    p.thrust=ease(p.thrust,p.boosted,17.0)
     let handling=(3.14-0.062*p.speed.min(22.0))*p.steer
     let rate=if drift { 4.34 } else if grounded { handling } else if hot { 2.51 } else { 1.78 }
     p.lean=ease(p.lean,turn,8.2)
@@ -247,6 +282,40 @@ priv fn pop(mut p: Rider) {
 /// One fixed step. The host latches edge-triggered actions until at least one tick consumes them.
 @export("ac_step")
 pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, pressed: u32, look: f32) {
+    let prior=p
+    integrate(mut p,shapes,gas,steering,held,pressed,look)
+    if p.mode!=prior.mode {
+        p.blend=1.0
+        p.blend_rate=if p.mode==RAIL || p.mode==HANG || p.mode==WALL { 8.8 }
+            else if ground_mode(p.mode) && prior.mode==AIR { 10.4 } else { 7.65 }
+        p.from_mode=prior.mode
+        p.from_yaw=angle(prior.yaw-p.yaw)
+        p.from_turn=prior.spin
+        p.from_flip=prior.flip
+        p.from_vy=prior.vy
+        p.from_squash=prior.squash
+        p.from_trick=prior.trick
+        p.from_left=prior.trick_left
+        p.from_duration=prior.pose_time
+        p.from_nx=prior.nx
+        p.from_nz=prior.nz
+        p.from_stride=prior.stride
+    }
+    // Ease the visible contact correction over a few ticks. The actual
+    // collider is on the rail before the next input, even for a wide catch.
+    p.recoil_x=prior.recoil_x*0.79
+    p.recoil_y=prior.recoil_y*0.79
+    p.recoil_z=prior.recoil_z*0.79
+    if (p.mode==RAIL || p.mode==HANG || prior.mode==HANG || p.mode==WALL) && prior.mode!=p.mode {
+        p.recoil_x=(p.recoil_x+prior.x+p.travel.sin()*p.speed*DT-p.x).clamp(-1.6,1.6)
+        p.recoil_z=(p.recoil_z+prior.z-p.travel.cos()*p.speed*DT-p.z).clamp(-1.6,1.6)
+    }
+    if (p.y-prior.y).abs()>0.16 && (p.mode!=AIR || prior.mode!=AIR) {
+        p.recoil_y=(p.recoil_y+prior.y-p.y).clamp(-1.5,1.5)
+    }
+}
+
+priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, pressed: u32, look: f32) {
     let turn=steering.clamp(-1.0,1.0)
     advance(mut p)
     if pressed&JUMP!=0 { p.buffer=0.163*p.tolerance }
@@ -272,8 +341,16 @@ pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, p
     roll(mut p,gas.clamp(-1.0,1.0),turn,held,look)
     pop(mut p)
     if p.mode==WHEELIE || p.mode==RAIL { steady(mut p,turn) }
-    if pressed&TRICKS!=0 && p.trick_cd<=0.0 && p.bail<=0.0 {
-        freestyle(mut p,gas,turn,pressed)
+    let window=0.147*p.tolerance
+    if pressed&TRICKS!=0 && p.trick_cd<window && p.bail<=0.0 && p.mode!=HANG {
+        p.chain_wait=window
+        p.chain_gas=gas
+        p.chain_turn=turn
+        p.chain_action=(pressed&TRICKS).to_f32()
+    }
+    if p.chain_wait>0.0 && p.trick_cd<=0.0 && p.bail<=0.0 && p.mode!=HANG {
+        p.chain_wait=0.0
+        freestyle(mut p,p.chain_gas,p.chain_turn,p.chain_action.to_u32())
     }
     if p.mode==RAIL {
         ride(mut p)

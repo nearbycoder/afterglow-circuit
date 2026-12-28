@@ -24,7 +24,7 @@ export class Markers{
   const last=this.draft[this.draft.length-1];
   if(last&&Math.hypot(last[0]-p[R.x],last[2]-p[R.z])<3){this.notify('Move three metres between gates');return}
   this.draft.push([p[R.x],p[R.y],p[R.z]].map(n=>Math.round(n*100)/100) as Point);
-  this.notify(this.draft.length===1?'Start marked  /  P drops a gate':'Gate '+(this.draft.length-1)+' down  /  P for another');
+  this.notify(this.draft.length===1?'Start marked  /  Skate three metres to place a gate':'Gate '+(this.draft.length-1)+' down');
  }
  collect(o:Spot,id:number,p:Float32Array){
   const run=this.run,player=run.player,newChip=!this.collected.has(id);
@@ -47,7 +47,7 @@ export class Markers{
   if(this.pin&&!run.event){
    const [a,b,c,r,w]=this.pin;
    if(Math.hypot(x-a,z-c)<=r&&(b===-1||Math.abs(y-b)<3.5)){
-    this.notify(w?'Remix wall  /  Press E to paint':'Waypoint reached');
+    this.notify(w?'Remix wall  /  Ready to paint':'Waypoint reached');
     this.pin=undefined;
    }else{
     const h=b===-1?0:b;

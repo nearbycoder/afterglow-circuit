@@ -42,6 +42,8 @@ pub fn bank(mut p: Rider) { finish_combo(mut p) }
 
 pub fn stumble(mut p: Rider) {
     p.bail=0.37
+    p.chain_wait=0.0
+    p.buffer=0.0
     p.fail_count+=1.0
     p.flow*=0.56
     p.balance=0.0
@@ -88,7 +90,7 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         p.trick=id.to_f32()
         p.pose_time=0.355+key.to_f32()*0.049
         p.trick_left=p.pose_time
-        p.trick_cd=p.pose_time*0.79
+        p.trick_cd=p.pose_time*0.955
         credit(mut p,id,123.0+key.to_f32()*48.0+d.to_f32()*12.0)
     } else if p.mode==RAIL {
         p.trick_cd=0.43
@@ -120,6 +122,8 @@ pub fn touch_down(mut p: Rider, grace: bool) {
             credit(mut p,39,56.0+p.airtime*32.0)
         }
     }
+    p.chain_wait=0.0
+    p.trick_cd=0.0
     p.trick=0.0
     p.trick_left=0.0
     p.spin=0.0

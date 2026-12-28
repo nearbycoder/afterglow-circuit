@@ -1,3 +1,6 @@
+import {feedback} from './controller';
+import {button,Button,promptRow,type PadState,type Device} from './bindings';
+import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
 import {campaign,activities,customEvent,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
 import {districts} from '../website/lib/catalog';
 import {type Profile,closet,defaults,requirement} from './save';
@@ -28,6 +31,9 @@ export class Menu {
  zone=0;chapter=0;side=false;slot=0;
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
+ private board=new PadKeyboard();
+ private mapPin?:ReturnType<typeof pointCursor>;
+ private painting?:ReturnType<typeof studio>;
  event?:Activity;result?:Result;
  confirmation='';
  constructor(readonly hud:HUD,readonly host:Host){
@@ -64,6 +70,7 @@ export class Menu {
  get isCrew(){return this.open&&this.tab==='Crew'}
  close(){
   if(this.busy)return;
+  this.board.close();this.mapPin=this.painting=undefined;
   this.box.hidden=true;this.box.replaceChildren();this.open=false;
   this.hud.el.hidden=this.hud.hide;this.hud.radio.pause(false);this.hud.input.clear();
   this.canvas();
@@ -91,7 +98,9 @@ export class Menu {
    this.player.save();
   }
   if(!keep)this.confirmation='';
-  this.tab=tab;
+  const prev=this.box.querySelector('.menu-body');
+  const focus=prev&&keep?Array.from(prev.querySelectorAll('button,input,select,textarea')).indexOf(document.activeElement as Element):-1;
+  this.tab=tab;this.mapPin=this.painting=undefined;
   const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
   const p=this.player;
   let body='';
@@ -111,7 +120,7 @@ export class Menu {
    <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
    <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</nav>
    <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
-  </div><div class="menu-body" data-page="${tab}">${body}</div></div>`;
+  </div><div class="menu-body" data-page="${tab}">${body}</div><footer class="pad-guide"></footer></div>`;
   const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
   q('.menu-body').scrollTop=y;
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
@@ -143,16 +152,73 @@ export class Menu {
   if(tab==='Studio'){
    const index=this.markers.near;
    const d=p.data.murals[index]||p.data.designs.at(-1)||fresh(this.playerZone);
-   studio(q('#ink-panel'),d,p.data.designs,index,(design:Design)=>{
+   this.painting=studio(q('#ink-panel'),d,p.data.designs,index,(design:Design)=>{
     this.host.print(design,index);this.close()
    });
   }
-  this.canvas();
+  this.mode(this.hud.input.device);this.canvas();
   const primary=this.box.querySelector<HTMLElement>('.main-action')||q<HTMLElement>('button[aria-pressed=true]');
-  if(!keep)primary?.focus({preventScroll:true});
+  if(keep&&focus>=0&&(this.hud.input.gamepad||this.hud.input.device==='keyboard')){
+   const next=q('.menu-body').querySelectorAll<HTMLElement>('button,input,select,textarea')[focus];
+   if(next&&!next.matches(':disabled'))next.focus({preventScroll:true});
+  }else if(this.hud.input.gamepad)focusFirst(q('.menu-body'));
+  else if(!keep)primary?.focus({preventScroll:true});
+ }
+ mode(device:Device){
+  this.box.dataset.device=device;
+  if(!this.open)return;
+  const help=this.box.querySelector<HTMLElement>('[data-pen-help]');
+  if(help)help.textContent=device==='xbox'?'RT draws. Steer with the right stick. Hold LT to aim slowly.':'Draw with a finger or mouse. Shapes stretch as you drag.';
+  const bar=this.box.querySelector('.pad-guide');
+  const body=this.box.querySelector<HTMLElement>('.menu-body');
+  if(device==='xbox'&&bar&&body){
+   const extras=this.tab==='Studio'?promptRow(Button.RS,'Aim')+promptRow(Button.RT,'Draw')+promptRow(Button.X,'Undo')+promptRow(Button.Y,'Save'):
+    this.tab==='Crew'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Zoom'):
+    this.tab==='Map'?promptRow(Button.RS,'Aim')+promptRow(Button.X,'Pin'):promptRow(Button.RS,'Scroll');
+   bar.innerHTML=promptRow(Button.LB,'')+promptRow(Button.RB,'Tabs')+extras+promptRow(Button.A,'Select')+promptRow(Button.B,'Back');
+   if(!body.contains(document.activeElement))focusFirst(body);
+  }
+ }
+ navigate(s:PadState){
+  if(this.busy||!this.open||this.board.navigate(s))return;
+  if(button(s.edge,Button.Menu)||button(s.edge,Button.B)){
+   if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
+   else this.close();
+   return;
+  }
+  if(button(s.edge,Button.View)){this.tab==='Map'?this.close():this.show('Map');return}
+  if(button(s.edge,Button.LB)||button(s.edge,Button.RB)){
+   const step=button(s.edge,Button.LB)?-1:1;
+   const page=this.tab==='Call'?'Jobs':this.tab;
+   this.show(tabs[(tabs.indexOf(page)+tabs.length+step)%tabs.length]);
+   return;
+  }
+  const panel=this.box.querySelector<HTMLElement>('.menu-body')!;
+  if(this.tab==='Help')feedback(panel,s);
+  if(this.isCrew){
+   this.angle-=s.rx*s.dt*3.78;
+   this.elevation=Math.min(.53,Math.max(-.24,this.elevation+s.ry*s.dt*1.52));
+   if(button(s.edge,Button.Y))this.act('focus-'+((this.zoom+1)%4));
+  }else if(this.painting){
+   this.painting(s);
+   if(!this.open)return;
+  }else if(this.mapPin){
+   const [x,y]=this.mapPin.move(s.rx,s.ry,s.dt);
+   if(button(s.edge,Button.X)){
+    const d=districts[this.zone];
+    this.markers.setPin(d.x+(x-.5)*288,-1,d.z+(y-.5)*288);
+    this.close();this.hud.notice('Waypoint set');return;
+   }
+  }else scroll(panel,s.ry,s.dt);
+  const field=document.activeElement;
+  if(button(s.edge,Button.A)&&(field instanceof HTMLTextAreaElement||field instanceof HTMLInputElement&&field.type==='text')){
+   this.board.open(this.box,field);return;
+  }
+  nav(panel,s);
  }
  map(){
   const c=this.box.querySelector('canvas')!,d=districts[this.zone],id=this.zone,atlas=this.hud.atlas;
+  this.mapPin=pointCursor(c);
   c.onclick=e=>{
    const r=c.getBoundingClientRect();
    this.markers.setPin(d.x+((e.clientX-r.x)/r.width-.5)*288,-1,d.z+((e.clientY-r.y)/r.height-.5)*288);
@@ -285,14 +351,10 @@ export class Menu {
   if(key==='F11'){this.host.fullscreen();return}
   if(key==='F3'){h.profile=!h.profile;return}
   if(this.open){
-   if(key==='Escape'){this.close();return}
-   if(key==='Enter'&&h.input.gamepad){(document.activeElement as HTMLElement)?.click();return}
+   if(key==='Escape'){if(this.board.target)this.board.close(true);else this.close();return}
+
    if(key.startsWith('Arrow')){
-    const available=Array.from(this.box.querySelectorAll<HTMLElement>('button:not(:disabled),select,input,a')).filter(x=>x.offsetWidth);
-    const dir=['ArrowLeft','ArrowUp'].includes(key)?-1:1;
-    const i=available.indexOf(document.activeElement as HTMLElement);
-    const focused=available[(i+dir+available.length)%available.length];
-    focused?.focus({preventScroll:true});focused?.scrollIntoView({block:'nearest',inline:'nearest'});return;
+    moveFocus(this.board.target?this.board.root:this.box,+(key==='ArrowRight')-+(key==='ArrowLeft'),+(key==='ArrowDown')-+(key==='ArrowUp'));return;
    }
    if(key==='KeyM')this.tab==='Map'?this.close():this.show('Map');
    if(key==='KeyH')this.tab==='Help'?this.close():this.show('Help');

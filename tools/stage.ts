@@ -77,13 +77,13 @@ export async function setup(width:number,height:number,gpu=true){
   const p=k.rider;
   if(shot.model!==false)sparks.update(0,q,p,k.outfit[L.trail],false);
   const [dx,dy,dz]=shot.track??[0,1,0];
-  const [ax,ay,az]=shot.at??[p[R.x]-area.x+dx,p[R.y]+dy,p[R.z]-area.z+dz];
+  const [ax,ay,az]=shot.at??[p[R.x]+p[R.recoil_x]-area.x+dx,p[R.y]+p[R.recoil_y]+dy,p[R.z]+p[R.recoil_z]-area.z+dz];
   const [theta,phi,r]=shot.orbit??[0,.1,5];
   const [x,y,z]=shot.from??[ax-Math.sin(theta)*Math.cos(phi)*r,ay+Math.sin(phi)*r,az+Math.cos(theta)*Math.cos(phi)*r];
   const yaw=Math.atan2(ax-x,z-az),pitch=Math.atan2(y-ay,Math.hypot(ax-x,z-az));
   const span=shot.portrait?5:Math.max(30,Math.hypot(ax-x,ay-y,az-z)*1.58);
   const view=k.frame(area.x+x,y,area.z+z,yaw,pitch,width/height,(shot.fov??54)*Math.PI/180,span);
-  view[35]=time;view[40]=shot.light??0;view[41]=shot.rain??0;view[42]=p[R.boosted]+Math.max(0,p[R.speed]-18)*.036;
+  view[35]=time;view[40]=shot.light??0;view[41]=shot.rain??0;view[42]=p[R.thrust]+Math.max(0,p[R.speed]-18)*.036;
   view[43]=0;view[44]=width;view[45]=height;view[46]=[0,512,1024,2048,3072][quality];view[47]=1;
   const settings=profile.settings;settings.exposure=shot.exposure??100;settings.effects=shot.effects??4095;
   configure(view,settings,quality,shot.portrait);

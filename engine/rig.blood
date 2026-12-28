@@ -56,21 +56,35 @@ priv fn skate(mut s: Scene, f: Frame, c: Look, detail: bool) {
     }
 }
 
-pub fn Scene.rider(mut s:Scene,p:Rider,c:Look,detail:bool) {
-    let pose=stance(p,c)
-    let hip=pose.hip
+priv fn skull(p:Rider,c:Look,pose:Pose) -> Frame {
     let chest=pose.chest
     let look=if pose.rail { -0.35 } else if pose.slide { 0.31 } else { -0.302*pose.pump-0.328*p.lean }
     let idle_glance=pose.rest*((p.age*1.42+c.person.to_f32()).sin()*0.142-0.215*pose.sign)
-    let neck=chest.shift(0.0,0.754,-0.051).pitch(0.09+pose.run*0.42-0.075*pose.rest)
+    chest.shift(0.0,0.754,-0.051).pitch(0.09+pose.run*0.42-0.075*pose.rest)
                  .yaw(look+idle_glance).roll(-pose.rest*0.076*pose.sign+0.14*p.balance)
+}
+pub fn Scene.rider(mut s:Scene,state:Rider,c:Look,detail:bool) {
+    let p=state
+    p.x+=p.recoil_x
+    p.y+=p.recoil_y
+    p.z+=p.recoil_z
+    let pose=stance(p,c)
+    let last=preceding(p)
+    let prior=if p.blend>0.0 { stance(last,c) } else { pose }
+    let w=p.blend*p.blend*(3.0-2.0*p.blend)
+    let hip=blend_frame(pose.hip,prior.hip,w)
+    let chest=blend_frame(pose.chest,prior.chest,w)
+    let neck=if w>0.0 { blend_frame(skull(p,c,pose),skull(last,c,prior),w) } else { skull(p,c,pose) }
     suit(mut s,chest,c,detail)
     if detail { new_face(mut s,neck,c,p.age,pose.run) }
     else { face(mut s,neck,c,p.age,pose.run,false) }
     if detail { hip_wrap(mut s,hip,c) }
     else { s.draw(M_BALL,hip,v(0.437,0.249,0.334),c.pants) }
     for side in [-1.0f32,1.0f32] {
-        let boot=if pose.air { air_boot(pose,p,side) } else { planted_boot(pose,p,side) }
+        let dest=if pose.air { air_boot(pose,p,side) } else { planted_boot(pose,p,side) }
+        let start=if w<=0.0 { dest } else if prior.air { air_boot(prior,last,side) } else { planted_boot(prior,last,side) }
+        let landing=ground_mode(p.mode) && last.mode==AIR
+        let boot=blend_frame(dest,start,if landing { w*w*w } else { w })
         let mid=hip.shift(side*0.116,0.0,0.0)
         let spread=if pose.slide { 0.94 } else if pose.rail { 0.303 } else { 0.42 }
         let pole=hip.x.mul(side*spread).minus(hip.z)
@@ -87,7 +101,8 @@ pub fn Scene.rider(mut s:Scene,p:Rider,c:Look,detail:bool) {
             skate(mut s,boot,c,false)
         }
         let shoulder=chest.apply(v(side*(0.212+0.012*c.build.to_f32()),0.448,0.0))
-        let target=wrist(pose,p,side,boot,c.person)
+        let target=wrist(pose,p,side,dest,c.person)
+        if w>0.0 { target=between(target,wrist(prior,last,side,start,c.person),w) }
         let bias=chest.z.mul(0.79).plus(chest.x.mul(side*0.86)).minus(chest.y.mul(0.19))
         let arm=solve(shoulder,target,bias,0.283,0.362)
         if detail { hands(mut s,c,pose,side,arm.start,arm.end) }

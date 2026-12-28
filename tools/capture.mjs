@@ -4,13 +4,17 @@ import {chromium} from '@playwright/test';
 import {writeFileSync,mkdirSync,readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
-export async function studio(width,height,work){
- const js=await build({entryPoints:['tools/stage.ts'],write:false,bundle:true,format:'esm',target:'es2022',plugins:[shaders]});
+export function graphicsBrowser(){
  const args=['--enable-gpu','--ignore-gpu-blocklist','--enable-unsafe-webgpu','--disable-gpu-compositing'];
  if(process.env.AC_SOFTWARE)args.push('--enable-unsafe-swiftshader','--use-angle=swiftshader');
  else if(process.platform==='linux')args.push('--enable-features=Vulkan','--use-angle=vulkan','--use-vulkan=native','--disable-features=SkiaGraphite');
- const browser=await chromium.launch({channel:'chromium',args,headless:true});
+ return chromium.launch({channel:'chromium',args,headless:true});
+}
+export async function studio(width,height,work){
+ const js=await build({entryPoints:['tools/stage.ts'],write:false,bundle:true,format:'esm',target:'es2022',plugins:[shaders]});
+ const browser=await graphicsBrowser();
  try{
+
   const page=await browser.newPage({viewport:{width,height},serviceWorkers:'block'});
   page.on('console',m=>{if(m.type()==='error')console.warn(m.text().slice(0,1000))});
   page.on('pageerror',e=>console.warn('Studio',e.message));

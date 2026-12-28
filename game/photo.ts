@@ -1,3 +1,5 @@
+import {Button,button,promptRow,type PadState} from './bindings';
+import {nav} from './navigation';
 import { R } from './schema';
 import {clamp,type Chase} from './camera';
 import {effects} from './effects';
@@ -19,6 +21,7 @@ export class Photo {
   const canvas=hud.input.canvas;
   canvas.addEventListener('pointerdown',e=>{
    if(!this.active)return;
+   if(this.panel.hidden&&e.pointerType==='touch'){this.toggle();return}
    this.pointer=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY;
    canvas.setPointerCapture(e.pointerId);canvas.focus();
   },{signal});
@@ -88,7 +91,7 @@ export class Photo {
     </details></div>
    <div class="shutter"><button data-photo="reset">Reset</button><button data-photo="capture">Save PNG ↗</button>
    <span role="status">Drag to orbit  /  Scroll to zoom  /  B hides controls</span></div>`;
-  this.sync();h.input.canvas.focus({preventScroll:true});
+  this.sync();h.input.canvas.focus({preventScroll:true});this.controls();
  }
  sync(){
   this.dirty=true;
@@ -103,6 +106,27 @@ export class Photo {
   this.active=false;this.panel.hidden=true;this.snap=false;this.pointer=-1;
   const h=this.hud;h.el.hidden=h.hide;h.radio.pause(false);h.input.clear();
   h.input.canvas.focus({preventScroll:true});
+ }
+ controls(){
+  const slot=this.panel.querySelector<HTMLElement>('[role=status]');
+  if(!slot||!this.active)return;
+  if(this.hud.input.gamepad)slot.innerHTML=promptRow(Button.RS,'Orbit')+promptRow(Button.LT,'Out')+promptRow(Button.RT,'In')+promptRow(Button.X,'Save')+promptRow(Button.Y,'Hide')+promptRow(Button.B,'Back');
+  else slot.textContent=this.hud.input.device==='touch'?'Swipe to orbit. Tap to restore hidden controls.':'Drag to orbit  /  Scroll to zoom  /  B hides controls';
+ }
+ navigate(s:PadState){
+  if(button(s.edge,Button.B)||button(s.edge,Button.Menu)){this.exit();return}
+  if(button(s.edge,Button.X))this.capture();
+  if(button(s.edge,Button.Y))this.toggle();
+  if(button(s.edge,Button.View))this.open();
+  if(button(s.edge,Button.RB))this.panel.classList.toggle('with-lens');
+  if(button(s.edge,Button.LB))this.panel.classList.toggle('thirds');
+  if(!this.panel.hidden)nav(this.panel,s);
+  if(s.rx||s.ry||s.rt||s.lt){
+   this.yaw-=s.rx*s.dt*2.85;
+   this.pitch=clamp(this.pitch+s.ry*s.dt*1.96,-1.34,1.52);
+   this.range=clamp(this.range*Math.exp((s.lt-s.rt)*s.dt*1.52),.75,45);
+   this.sync();this.dirty=true;
+  }
  }
  toggle(){this.panel.hidden=!this.panel.hidden;this.hud.input.canvas.focus({preventScroll:true})}
  key(key:string){

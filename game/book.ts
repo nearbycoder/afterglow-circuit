@@ -1,3 +1,5 @@
+import {bindings,Button,glyph,type Binding} from './bindings';
+import {padDiagram} from './controller';
 import {crew,districts,tracks} from '../website/lib/catalog';
 import {campaign,sideEvents,modes,advice,objective,type Activity} from '../worlds/courses';
 import {suggestion} from '../worlds/approach';
@@ -43,34 +45,36 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
   </div></article>`;
 }
 
-export const controlsList=[
- ['W / S','Left stick ↑ ↓','Push / brake'],
- ['A / D','Left stick ← →','Carve and balance'],
- ['Drag / right drag','Right stick','Steer / orbit camera'],
- ['Space × 2','A × 2','Jump, then jump again in air'],
- ['Hold Shift','Right trigger','Spend Flow on a boost'],
- ['Hold Q + turn','Left bumper','Slide around a corner'],
- ['Hold F','Left trigger','Manual to hold a combo'],
- ['Land on rail / hold G','Approach a rail','Grind or jump across to transfer'],
- ['Jump at a wall','A near a wall','Ride along it, kick away or pull up'],
- ['J K L I / Z X C V','X B Y RB','Grab, spin, flip or special'],
- ['E','D-pad up','Paint a Remix wall'],
- ['M / Enter','View / Menu','Map / story call'],
- ['R','Left stick click','Respawn or restart the run'],
- ['[ / ] / N','D-pad ← →','Previous, next, toggle sound'],
- ['P / U','Routes menu','Place a checkpoint / edit route'],
- ['H / Esc','D-pad down / Menu','Controls / pause'],
- ['O','Ride menu','Photo mode • drag to orbit, Enter saves'],
- ['B / F3','Settings','Hide HUD / telemetry'],
-];
 export function instructions(){
+ const action=(id:Binding,what?:string,k?:string,t?:string)=>{
+  const b=bindings[id];
+  return [what??b.title,k??b.label,glyph(b.pad),t??b.touch];
+ };
+ const controlsList=[
+  ['Push / brake','W / S',glyph(Button.LS)+' ↑ ↓','Stick ↑ ↓'],
+  ['Carve & balance','A / D',glyph(Button.LS)+' ← →','Stick ← →'],
+  ['Look around','Right drag',glyph(Button.RS),'Swipe'],
+  action('jump','Jump twice / kick off','Space'),
+  action('boost','Boost with Flow'),action('slide','Drift / slide'),action('manual','Manual'),
+  action('grind','Grind assist'),action('grab',undefined,'J / Z'),action('spin',undefined,'K / X'),
+  action('flip',undefined,'L / C'),action('special',undefined,'I / V'),
+  action('reset','Retry / respawn','R','↻'),action('remix','Paint / studio'),
+  action('map'),action('story','Story call'),action('gate','Drop a gate'),
+  ['Change track','[ / ]',glyph(Button.Left)+glyph(Button.Right),'Settings'],
+  action('pause')
+ ];
  const rows=controlsList.map(r=>`<tr>${r.map(c=>'<td>'+c+'</td>').join('')}</tr>`).join('');
  const dirs=['Neutral','←','→','↑','↓','↖','↗','↙ or ↘'];
  return heads('Field guide','Your momentum carries through jumps, transfers and wall kicks.')+`
  <div class="columns manual"><div><h3>Controls</h3>
- <table><thead><tr><th>Keys</th><th>Gamepad</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
- <div><h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
- <table><thead><tr><th>Stick</th><th>J</th><th>K</th><th>L</th><th>I</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
+ <table class="keymap"><thead><tr><th>Action</th><th>Keys</th><th>Xbox</th><th>Touch</th></tr></thead><tbody>${rows}</tbody></table>
+ <h3>Keyboard & mouse</h3>
+ <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
+ <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
+ </div><div><h3>Xbox controls</h3>${padDiagram()}
+ <p>Click the left stick for extra rail assist and the right stick to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
+ <h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
+ <table><thead><tr><th>Stick</th><th>Grab</th><th>Spin</th><th>Flip</th><th>Pro</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
  ${['Rail','Wall'].map((s,i)=>`<tr><td>${s}</td>${[0,1,2,3].map(j=>'<td>'+tricks[43+i*4+j]+'</td>').join('')}</tr>`).join('')}</tbody></table>
  <h3>Keep the chain alive</h3><p>Land cleanly, then link another move before the yellow bar runs out. Keep the balance needle centered. Repeats earn less. Above 80% Flow you get higher jumps, longer wall rides and stronger air control.</p>
  <h3>Read the street</h3><p>Mint diamonds mark Remix walls. Stars power springboards. Tiny white dots are vinyl chips and pink dots are rare pressings. Earn reputation from chips, jobs and art to unlock gear. Touch players can use the on-screen stick and trick buttons together.</p></div></div>`;
@@ -110,11 +114,15 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  return heads('Settings',gpu+'   /   Saved on this device')+`<div class="columns prefs">
  <div><h3>Skating</h3>
  ${choice('Difficulty','difficulty',['Easy','Arcade','Expert'])}
- ${choice('Rail assist','assist',['Off • hold G','Standard','Wide'])}
+ ${choice('Rail assist','assist',['Manual only','Standard','Wide'])}
  ${check('Automatic balance','autoBalance')}
  ${check('Control hints','hints')}
  ${check('Touch controls','touch')}
- ${range('Turn sensitivity','sensitivity',.3,2.5,.1)}
+ ${check('Touch auto-push','autoPush')}
+ ${range('Steering response','steering',.4,1.6,.05)}
+ ${range('Camera sensitivity','sensitivity',.3,2.5,.1)}
+ ${range('Stick dead zone (%)','deadzone',4,38)}
+ ${check('Controller vibration','vibration')}
  ${check('Invert camera tilt','invert')}
  <h3>Display</h3>
  ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}
@@ -140,4 +148,3 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p></div>
  </div>`;
 }
-

@@ -1,3 +1,4 @@
+import {bindings,movement,promptFor,Button,glyph,type Binding} from './bindings';
 import {campaign} from '../worlds/courses';
 import {districts,tracks} from '../website/lib/catalog';
 import {angle,clamp,screen} from './camera';
@@ -23,6 +24,14 @@ export const icon=(name:keyof typeof icons)=>`<svg viewBox="0 0 24 24" width="24
 export const portrait=(i:number)=>asset('../art/skater-'+i+'.webp');
 const bar=(el:HTMLElement,value:number)=>el.style.transform='scaleX('+clamp(value,0,1)+')';
 function set(el:HTMLElement,s:string){if(el.textContent!==s)el.textContent=s}
+const taps=['grab','spin','flip','special','boost','manual','slide','grind','jump'] as const;
+function touchPad(){
+ return taps.map(id=>{
+  const b=bindings[id];
+  const mark=id==='boost'?icon('bolt'):id==='jump'?'<svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><path fill="currentColor" d="M0 12 16 0l16 12-16-5zM0 24l16-13 16 13-16-6z"/></svg>':'';
+  return `<button data-touch="${b.key}" data-move="${id}" aria-label="${b.title}">${mark}<span>${b.touch}</span></button>`;
+ }).join('');
+}
 const actions=[['help','Controls','KeyH'],['sound','Toggle sound','KeyN'],['full','Fullscreen','F11'],['pause','Pause','Escape']] as const;
 export class HUD{
  readonly el:HTMLElement;readonly dialog:HTMLElement;
@@ -38,21 +47,22 @@ export class HUD{
     <div class="score"><span id="score">0</span> PTS</div>
    </div>
    <div class="hud-tools">${actions.map(([symbol,name,key])=>`<button title="${name}" aria-label="${name}" id="btn-${symbol}" data-cmd="${key}">${icon(symbol)}</button>`).join('')}</div>
-   <button id="job" data-cmd="Enter"><span id="task">Night Shift</span><strong id="mission"></strong><b id="job-info"></b></button>
+   <button id="job" data-cmd="Enter"><span id="task">Night Shift</span><strong id="mission"></strong><b id="job-info"></b><i id="job-command" aria-hidden="true">${glyph(Button.Down)}</i></button>
    <div id="pulse" hidden><span></span>★</div>
    <div class="chain" id="chain" hidden><strong><span id="pot"></span> <i id="multi"></i></strong><b id="move"></b><div class="fill"><i id="timer"></i></div></div>
    <div id="combo" hidden></div>
    <div id="balance" hidden><b>Balance</b><div><i></i></div></div>
    <button class="local" data-cmd="KeyM" aria-label="Open map">
     <canvas id="radar" width="298" height="298" aria-label="Local street map"></canvas><span id="compass">N</span>
-    <b id="district"></b>
+    <b id="district"></b><i id="map-command" aria-hidden="true">${glyph(Button.View)}</i>
    </button>
    <div class="tach"><div class="km"><strong id="speed">0</strong><span>KM/H</span></div><div id="style">Skate</div></div>
    <div class="on-air" id="on-air" hidden><img alt=""><span>PRISM FM <strong></strong></span></div>
    <div id="arrow" hidden><b>▲</b><span></span></div>
    <div id="hint" hidden></div><div id="notice" role="status" hidden></div>
-   <div id="pad" hidden><div id="stick"><b></b></div>
-    <div class="touch-actions">${[['KeyQ','Slide'],['KeyF','Manual'],['ShiftLeft','Boost'],['KeyX','Spin'],['KeyC','Flip'],['KeyZ','Grab'],['KeyV','Pro'],['Space','Jump']].map(([code,title])=>`<button data-touch="${code}">${title}</button>`).join('')}</div>
+   <div id="pad" hidden><div id="stick" aria-label="Push up to skate, pull back to brake and move sideways to steer"><b></b><i>Auto</i></div>
+    <div class="touch-actions">${touchPad()}</div>
+    <button id="touch-reset" data-cmd="KeyR" aria-label="Reset">↻</button>
     <button id="touch-e" data-cmd="KeyE">Remix</button><button id="touch-p" data-cmd="KeyP">+ Gate</button>
    </div>
    <output id="stats" hidden></output>
@@ -69,7 +79,11 @@ export class HUD{
  }
  settings(){
   const player=this.hints.run.player,s=player.settings;
-  this.touch=s.touch||matchMedia('(pointer:coarse)').matches;
+  const device=this.input.device;
+  if(this.host.dataset.device!==device)this.hintTime=0;
+  this.host.dataset.device=device;
+  this.touch=device==='touch'||s.touch&&device!=='xbox';
+  this.fields['btn-pause'].innerHTML=device==='xbox'?glyph(Button.Menu):icon('pause');
   this.el.classList.toggle('touch',this.touch);
   this.fields.pad.hidden=!this.touch;
   (this.fields.avatar as HTMLImageElement).src=portrait(player.active);
@@ -96,25 +110,33 @@ export class HUD{
   if(!initial)this.notice('Now skating  /  '+districts[n].name,2.45);
  }
  guide(p:Float32Array){
-  const run=this.hints.run,gp=this.input.gamepad,a=run.event;
-  if(this.hints.near>=0)return gp?'D-pad up   Remix wall':this.touch?'Tap Remix to paint the wall':'<kbd>E</kbd> Remix wall '+label(this.hints.near+1);
-  if(this.hints.tracing)return '<kbd>P</kbd> Drop gate   •   <kbd>U</kbd> Edit route';
-  if(!run.player.settings.hints||this.touch)return '';
-  if(p[R.mode]===6)return gp?'A   Pull up':'<kbd>Space</kbd> Pull up';
-  if(run.pending)return gp?'Left stick up starts the clock':'<kbd>W</kbd> Push off to start the clock';
+  const run=this.hints.run,a=run.event,d=this.touch?'touch':this.input.device;
+  const key=(name:Binding)=>promptFor(name,d);
+  if(this.touch){
+   if(!run.player.settings.hints)return '';
+   if(run.pending)return 'Push the stick up to start';
+   if(p[R.mode]===6)return 'Tap Jump to pull up';
+   if(a&&run.guide&&run.approach()&&p[R.speed]<2)return run.guide.note;
+   if(!a&&!this.hints.tracing&&this.hints.near<0&&this.hintTime<5)return p[R.speed]<.5?'Stick up to skate   •   Swipe to look':'Slide from Jump to a trick';
+   return '';
+  }
+  if(this.hints.near>=0)return key('remix')+' Remix wall '+label(this.hints.near+1);
+  if(this.hints.tracing)return key('gate')+' Drop gate   •   '+(d==='xbox'?key('pause')+' Routes':'<kbd>U</kbd> Edit route');
+  if(!run.player.settings.hints)return '';
+  if(p[R.mode]===6)return key('jump')+' Pull up';
+  if(run.pending)return (d==='xbox'?movement(d)+' ↑':'<kbd>W</kbd>')+' Push off to start the clock';
   if(run.guide&&run.approach()&&(p[R.speed]<2||run.state[C.elapsed]-run.state[C.last_touch]<6))return run.guide.note;
-  if(a?.kind===8)return gp?'Jump on the pulse with A':'<kbd>Space</kbd> Jump on the pulse';
-  if(a?.goal===3)return gp?'Left trigger   Manual':'Hold <kbd>F</kbd> to manual  •  <kbd>A</kbd> <kbd>D</kbd> Balance';
-  if(a?.goal===7)return gp?'Right trigger   Boost':'Build Flow, then hold <kbd>Shift</kbd> to boost';
-  if(a?.goal===2||a?.goal===14)return gp?'Land on a rail to grind':'Land on a rail  •  Hold <kbd>G</kbd> for extra assist';
-  if(a?.goal===5)return '<kbd>Q</kbd> Hold to slide';
-  if((p[R.mode]===2||p[R.mode]===3)&&this.hintTime<75)return gp?'A   Jump away    X   Trick':'<kbd>Space</kbd> Jump off   <kbd>J</kbd> Trick';
-  if(gp)return this.hintTime<17?'Left stick   Skate     A   Jump     X Y B RB   Tricks':'';
+  if(a?.kind===8)return key('jump')+' Jump on the pulse';
+  if(a?.goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?movement(d):'<kbd>A</kbd> <kbd>D</kbd>')+' Balance';
+  if(a?.goal===7)return 'Build Flow, then hold '+key('boost')+' to boost';
+  if(a?.goal===2||a?.goal===14)return 'Land on a rail   •   Hold '+key('grind')+' for assist';
+  if(a?.goal===5)return key('slide')+' Hold to slide';
+  if((p[R.mode]===2||p[R.mode]===3)&&this.hintTime<75)return key('jump')+' Jump off   '+key('grab')+' Trick';
   if(a&&this.hintTime>4)return '';
-  if(p[R.speed]<.5&&this.hintTime<45)return '<kbd>WASD</kbd> Skate   <kbd>Space</kbd> Jump   <kbd>H</kbd> Controls';
-  if(this.hintTime<10)return '<kbd>Space</kbd> Jump twice   <kbd>J</kbd> Grab   <kbd>K</kbd> Spin';
-  if(this.hintTime<18)return '<kbd>L</kbd> Flip   <kbd>I</kbd> Special   <kbd>Shift</kbd> Boost';
-  if(this.hintTime<26)return '<kbd>M</kbd> Map   <kbd>R</kbd> Reset   <kbd>Esc</kbd> Menu';
+  if(this.hintTime<45&&p[R.speed]<.5||this.hintTime<4)return movement(d)+' Skate   '+key('jump')+' Jump   '+(d==='xbox'?key('grab')+' Grab   '+key('spin')+' Spin':'<kbd>H</kbd> Controls');
+  if(this.hintTime<10)return key('jump')+' Jump twice   '+key('grab')+' Grab   '+key('spin')+' Spin';
+  if(this.hintTime<18)return key('flip')+' Flip   '+key('special')+' Special   '+key('boost')+' Boost';
+  if(this.hintTime<26)return key('map')+' Map   '+key('reset')+' Reset   '+key('pause')+' Menu';
   return '';
  }
  draw(p:Float32Array,view:Float32Array,dt:number,fps:number,device:string,count:number){
@@ -125,6 +147,8 @@ export class HUD{
   this.hintTime+=p[R.distance]>.5?dt:0;
   this.timer-=dt;this.mapWait-=dt;this.musicTimer-=dt;this.hitTimer-=dt;
   f['on-air'].hidden=this.musicTimer<=0||this.touch||!!a;
+  f.stick.classList.toggle('cruising',this.input.cruising);
+  f['job-command'].hidden=!!a||n.tracing;
   f['touch-e'].hidden=n.near<0;f['touch-p'].hidden=!n.tracing;
   f.notice.hidden=this.timer<=0;f.combo.hidden=this.hitTimer<=0;
   if(p[R.serial]>this.lastSerial&&p[R.last]!==58&&p[R.last]!==39&&p[R.award]>70)this.pop(tricks[p[R.last]]+'!');
@@ -156,8 +180,8 @@ export class HUD{
    f.job.classList.toggle('urgent',c[C.limit]-c[C.elapsed]<10);
   }else{
    set(f.task,n.tracing?'Recording':next?'Story  '+label(player.stage+1)+' / 52':'Afterparty');
-   set(f.mission,n.tracing?(n.draft.length-1)+' gates':next?.title||'Free roam');
-   set(f['job-info'],n.tracing?'Edit route   ↗':this.touch?'Open   ↗':this.input.gamepad?'Menu   •   Jobs':'Enter   ↗');
+   set(f.mission,n.tracing?(n.draft.length-1)+(n.draft.length===2?' gate':' gates'):next?.title||'Free roam');
+   set(f['job-info'],n.tracing?'Edit route   ↗':this.touch?'Open   ↗':this.input.gamepad?'Open call':'Enter   ↗');
    f.job.classList.remove('urgent');
   }
   f.pulse.hidden=a?.kind!==8;
@@ -189,4 +213,3 @@ export class HUD{
   if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]}`);
  }
 }
-

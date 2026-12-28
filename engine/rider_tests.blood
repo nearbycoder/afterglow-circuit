@@ -60,3 +60,44 @@ test "variety pays and only settled points are banked" {
     stumble(mut b)
     assert b.bank==score && b.combo==0.0
 }
+
+test "a late direction and grab survive the current spin" {
+    let p=Rider {}
+    let g=[street()]
+    step(mut p,g,1.0,0.0,0,64,0.0)
+    assert p.mode==AIR && p.trick==12.0
+    for _ in 0..34 { step(mut p,g,1.0,0.0,0,0,0.0) }
+    step(mut p,g,0.0,-1.0,0,32,0.0)
+    assert p.trick==12.0 && p.chain_wait>0.0
+    for _ in 0..14 { step(mut p,g,0.0,1.0,0,0,0.0) }
+    assert p.trick==2.0 && p.chain_wait==0.0
+    for _ in 0..64 { step(mut p,g,0.0,0.0,0,0,0.0) }
+    assert p.jump_count==1.0 && p.mode==0.0 && p.fail_count==0.0
+}
+
+test "early presses and a wipeout cannot produce stray tricks" {
+    let p=Rider {}
+    let g=[street()]
+    step(mut p,g,0.0,0.0,0,128,0.0)
+    step(mut p,g,0.0,0.0,0,256,0.0)
+    assert p.trick==17.0 && p.chain_wait==0.0
+    for _ in 0..38 { step(mut p,g,0.0,0.0,0,0,0.0) }
+    step(mut p,g,1.0,0.0,0,64,0.0)
+    assert p.chain_wait>0.0
+    stumble(mut p)
+    assert p.chain_wait==0.0
+    for _ in 0..120 { step(mut p,g,1.0,0.0,0,0,0.0) }
+    assert p.jump_count==1.0 && p.fail_count==1.0 && p.mode==0.0
+}
+
+test "rail engagement is immediate while the visible boot approaches the rail" {
+    let p=Rider {x:0.8,speed:11.0}
+    let g=[street(),Shape {kind:3.0,y:1.0,z:5.0,w:0.0,h:1.0,d: -10.0}]
+    step(mut p,g,1.0,0.0,0,0,0.0)
+    assert p.mode==RAIL && p.x.abs()<0.001 && p.recoil_x>0.76
+    assert (p.y+p.recoil_y).abs()<0.02
+    for _ in 0..23 { step(mut p,g,1.0,0.0,0,0,0.0) }
+    assert p.blend==0.0 && p.recoil_x.abs()<0.008 && p.recoil_y.abs()<0.01
+    step(mut p,g,1.0,0.0,0,JUMP,0.0)
+    assert p.mode==AIR && p.vy>9.0 && p.from_mode==RAIL
+}

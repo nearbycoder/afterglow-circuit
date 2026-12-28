@@ -1,0 +1,87 @@
+import assert from 'node:assert/strict';
+import {R,R0} from '../game/schema';
+import {Playback,FrameGate} from '../game/playback';
+import {Action,Button,controls,button,PadReader,bindings,stick,padBits,padCommand} from '../game/bindings';
+import {engine} from './bench';
+const eps=(a:number,b:number,t=.0001)=>assert.ok(Math.abs(a-b)<t,`${a} ≠ ${b}`);
+
+const reader=new PadReader();
+const device=(index:number,axes:number[]=[],pressed:number[]=[],rt=0)=>({
+ axes:[axes[0]||0,axes[1]||0,axes[2]||0,axes[3]||0],index,mapping:'standard',connected:true,
+ buttons:Array.from({length:16},(_,i)=>({pressed:pressed.includes(i),value:pressed.includes(i)?1:i===Button.RT?rt:0}))
+} as unknown as Gamepad);
+for(const val of [-.08,0,.1]){
+ const input=stick(val,.03,.16);
+ assert.deepEqual(input,{x:0,y:0});
+}
+eps(Math.hypot(...Object.values(stick(.98,-.98))),1);
+eps(stick(.91,0).x,stick(0,-.91).y*-1);
+assert.equal(controls.KeyJ,controls.KeyZ);
+assert.equal(controls.KeyV,Action.Special);
+assert.equal(controls.ShiftLeft,padBits[Button.RT]);
+for(const v of Object.values(bindings)){
+ if('bit' in v){assert.equal(controls[v.key],v.bit);assert.equal(padBits[v.pad],v.bit)}
+ else if(v.key!=='KeyP')assert.equal(padCommand[v.pad],v.key);
+}
+const poll=(...pads:(Gamepad|null)[])=>{reader.poll(pads,1/60);return reader.value};
+const idle=device(0);
+poll(null,idle);assert.equal(reader.moved,false);
+const push=device(2,[.72,-.72],[Button.X,Button.A]);
+const s=poll(idle,null,push);
+assert.equal(s.id,2);assert.ok(button(s.edge,Button.X)&&button(s.edge,Button.A));
+eps(s.x,-s.y);
+assert.equal(poll(idle,null,push).edge,0);
+for(let i=0;i<40;i++)poll(idle,null,push);
+assert.equal(reader.moved,false,'a held direction must not steal keyboard focus');
+assert.equal(poll(null,device(2,[],[],.33)).bits,0);
+assert.ok(button(poll(device(2,[],[],.8)).edge,Button.RT));
+assert.ok(button(poll(device(2,[],[],.23)).bits,Button.RT));
+assert.ok(button(poll(device(2,[],[],.17)).released,Button.RT));
+assert.equal(poll(idle).bits,0);assert.ok(reader.unplugged);
+poll(null);assert.equal(reader.active,false);
+const probe=new Playback(),a=Float32Array.from(R0);
+a[R.x]=2;a[R.yaw]=Math.PI-.12;probe.capture(a);
+a[R.x]=3;a[R.yaw]=-Math.PI+.12;
+const half=probe.present(a,.5);
+eps(half[R.x],2.5);eps(Math.abs(half[R.yaw]),Math.PI);
+a[R.x]=220;assert.equal(probe.present(a,0)[R.x],220);
+assert.deepEqual(Array.from(probe.before.slice(0,3)),[2,0,0]);
+
+// Simulate a steady cruise on level concrete. Mileage, orientation and
+// score stay invariant at every refresh rate and every graphics cap.
+const k=await engine(),p=k.rider;
+k.world.set([1,0,-1,0,500,2,500,0]);k.count=1;
+const hz=[30,50,60,75,90,100,120,144,165,240];
+let reference:Float32Array|undefined;
+for(const rate of hz){
+ for(const cap of [0,30,60,120]){
+  const frame=new Playback(),gate=new FrameGate();
+  let steps=0,draws=0,priorT=0,priorZ=0,first=true;
+  p.set(R0);p[R.speed]=17;
+  const duration=6;
+  for(let i=0;i<rate*duration;i++){
+   const seconds=(i+1)/rate;
+   const scaled=seconds*120;
+   while(steps+1<=scaled+1e-8){
+    frame.capture(p);
+    k.step(steps<240?0:1,steps>360&&steps<450?.29:0,steps>=510&&steps<548?Action.Slide:0,
+     steps===260?Action.Jump|Action.Spin:steps===297?Action.Grab:steps===334?Action.Jump:0);
+    steps++;
+   }
+   if(!gate.due(i*1000/rate,cap))continue;
+   draws++;
+   const render=frame.present(p,scaled-steps);
+   assert.ok(render.every(Number.isFinite));
+   if(!first&&steps<220){
+    const speed=(priorZ-render[R.z])/(seconds-priorT);
+    eps(speed,render[R.speed],.049);
+   }
+   priorT=seconds;priorZ=render[R.z];first=steps<1;
+  }
+  assert.equal(draws,duration*Math.min(rate,cap||rate),`${rate} Hz at ${cap} FPS`);
+  assert.equal(steps,720);
+  if(reference)assert.deepEqual(p,reference);
+  else reference=p.slice();
+ }
+}
+console.log('Input edges, hot swap, trigger hysteresis, axis curves and 40 display/cap combinations passed.');
