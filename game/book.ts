@@ -56,6 +56,7 @@ export function instructions(){
   ['Look around','Right drag',glyph(Button.RS),'Swipe'],
   action('jump','Jump twice / kick off','Space'),
   action('boost','Boost with Flow'),action('slide','Drift / slide'),action('manual','Manual'),
+  ['Quick 180','S + Q',glyph(Button.LS)+' ↓ + '+glyph(Button.LB),'Stick ↓ + Slide'],
   action('grind','Grind assist'),action('grab',undefined,'J / Z'),action('spin',undefined,'K / X'),
   action('flip',undefined,'L / C'),action('special',undefined,'I / V'),
   action('reset','Retry / respawn','R','↻'),action('remix','Paint / studio'),
@@ -76,6 +77,7 @@ export function instructions(){
  <h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
  <table><thead><tr><th>Stick</th><th>Grab</th><th>Spin</th><th>Flip</th><th>Pro</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
  ${['Rail','Wall'].map((s,i)=>`<tr><td>${s}</td>${[0,1,2,3].map(j=>'<td>'+tricks[43+i*4+j]+'</td>').join('')}</tr>`).join('')}</tbody></table>
+ <h3>Switchback</h3><p>Pull back and tap Slide to carve a tight 180. Lean left or right to pick a side. Release the brake to carry your speed out of the turn. A jump lets you exit early.</p>
  <h3>Keep the chain alive</h3><p>Land cleanly, then link another move before the yellow bar runs out. Keep the balance needle centered. Repeats earn less. Above 80% Flow you get higher jumps, longer wall rides and stronger air control.</p>
  <h3>Read the street</h3><p>Mint diamonds mark Remix walls. Stars power springboards. Tiny white dots are vinyl chips and pink dots are rare pressings. Earn reputation from chips, jobs and art to unlock gear. Touch players can use the on-screen stick and trick buttons together.</p></div></div>`;
 }

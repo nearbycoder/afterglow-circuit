@@ -120,3 +120,39 @@ test "a crossing cannot make a right angle turn without a player transfer" {
     ride(mut r,rails)
     assert r.mode==AIR && r.vy>0.0 && r.coyote>0.1
 }
+test "switchback carries speed and exits on the requested side" {
+    let ground=[street()]
+    for s in [-1.0f32,1.0f32] {
+        let p=Rider { speed:18.0 }
+        step(mut p,ground,-1.0,s,SLIDE,SLIDE,0.0)
+        assert p.last==60.0 && p.mode==DRIFT
+        for _ in 0..41 {
+            let yaw=p.yaw
+            step(mut p,ground,0.0,0.0,0,0,0.0)
+            let dy=angle(p.yaw-yaw)
+            assert s*dy>= -0.0001 && dy.abs()<0.12
+        }
+        assert p.yaw.abs()>3.139 && p.speed>15.0 && p.x*s>1.5
+        let heading=p.yaw
+        step(mut p,ground,0.0,0.0,0,0,0.0)
+        assert p.mode==0.0 && angle(p.yaw-heading).abs()<0.001
+    }
+}
+test "brake and slide can be staggered, interrupted, or held without repeating" {
+    let ground=[street()]
+    let p=Rider { speed:19.0 }
+    step(mut p,ground,0.0,0.0,SLIDE,SLIDE,0.0)
+    for _ in 0..8 { step(mut p,ground,0.0,0.0,SLIDE,0,0.0) }
+    step(mut p,ground,-1.0,0.0,SLIDE,0,0.0)
+    assert p.pivot>0.0
+    for _ in 0..18 { step(mut p,ground,0.0,0.0,0,0,0.0) }
+    step(mut p,ground,0.0,0.0,JUMP,JUMP,0.0)
+    assert p.mode==AIR
+    let yaw=p.yaw
+    step(mut p,ground,0.0,0.0,0,0,0.0)
+    assert p.pivot==0.0 && p.yaw==yaw
+    let r=Rider {speed:18.0}
+    step(mut r,ground,-1.0,0.0,SLIDE,SLIDE,0.0)
+    for _ in 0..156 {step(mut r,ground,-1.0,0.0,SLIDE,0,0.0)}
+    assert r.pivot==0.0 && r.yaw.abs()>3.139 && r.speed<=0.1
+}

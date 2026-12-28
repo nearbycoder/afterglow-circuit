@@ -140,6 +140,11 @@ pub struct Rider {
     pub prev_grade_z: f32 = 0.0
     pub wheel_angle: f32 = 0.0
     pub wheel_speed: f32 = 0.0
+    pub pivot: f32 = 0.0
+    pub pivot_side: f32 = 0.0
+    pub pivot_yaw: f32 = 0.0
+    pub pivot_wait: f32 = 0.0
+    pub pivot_cd: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -159,6 +164,8 @@ priv fn advance(mut p: Rider) {
     p.chain_wait=decay(p.chain_wait)
     p.blend=(p.blend-DT*p.blend_rate).max(0.0)
     p.risk_cd=decay(p.risk_cd)
+    p.pivot_wait=decay(p.pivot_wait)
+    p.pivot_cd=decay(p.pivot_cd)
     p.trick_left=decay(p.trick_left)
     p.high_flow=decay(p.high_flow)
     p.boosted=0.0
@@ -209,6 +216,26 @@ priv fn advance(mut p: Rider) {
     if p.flow>=80.0 { p.high_flow=2.8 }
 }
 
+/// A brake and a fresh slide make a tight half turn. Use absolute progress
+/// through the arc so a keyboard tap and a thumb flick have the same radius.
+priv const TURN_TIME:f32 = 0.35
+priv fn pivot(mut p:Rider,gas:f32,turn:f32,held:u32,pressed:u32) {
+    if !ground_mode(p.mode) || p.bail>0.0 {
+        p.pivot=0.0
+        p.pivot_wait=0.0
+        return
+    }
+    if pressed&SLIDE!=0 && p.pivot_cd<=0.0 { p.pivot_wait=0.135*p.tolerance }
+    if p.pivot_wait<=0.0 || gas> -0.62 || held&BOOST!=0 { return }
+    p.pivot_wait=0.0
+    p.pivot=TURN_TIME
+    p.pivot_cd=0.77
+    p.pivot_yaw=p.yaw
+    p.pivot_side=if turn< -0.12 || turn.abs()<=0.12 && p.lean< -0.18 { -1.0 } else { 1.0 }
+    if p.speed>4.0 { credit(mut p,60,148.0) }
+    p.style_cd=0.48
+    p.squash=p.squash.max(0.41)
+}
 priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     let hot=p.high_flow>0.0
     let grounded=ground_mode(p.mode)
@@ -216,6 +243,18 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     let skate=grounded || p.mode==AIR
     let assisted=p.mode==WHEELIE || p.mode==RAIL
     let drift=p.mode==DRIFT
+    if p.pivot>0.0 {
+        p.pivot=decay(p.pivot)
+        let f=1.0-p.pivot/TURN_TIME
+        let eased=f*f*(3.0-2.0*f)
+        let arc=(std.f32.PI*f).sin()
+        p.lean=ease(p.lean,p.pivot_side*arc*0.85,20.0)
+        p.yaw=angle(p.pivot_yaw+std.f32.PI*eased*p.pivot_side)
+        p.travel=angle(p.yaw-0.43*arc*p.pivot_side)
+        p.speed=(p.speed*(1.0-0.35*DT)).max(0.0)
+        p.thrust=ease(p.thrust,0.0,17.0)
+        return
+    }
     if p.bail>0.0 { p.speed=ease(p.speed,3.6,8.0) }
     else if held&BOOST!=0 && p.flow>0.28 && p.mode!=HANG {
         p.flow=(p.flow-DT*23.0).max(0.0)
@@ -335,8 +374,9 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
     let turn=steering.clamp(-1.0,1.0)
     advance(mut p)
     if pressed&JUMP!=0 { p.buffer=0.163*p.tolerance }
+    pivot(mut p,gas,turn,held,pressed)
     if ground_mode(p.mode) {
-        if held&SLIDE!=0 && p.speed>3.2 {
+        if p.pivot>0.0 || held&SLIDE!=0 && p.speed>3.2 {
             if p.mode!=DRIFT && p.style_cd<=0.0 {
                 credit(mut p,41,85.0)
                 p.style_cd=0.48

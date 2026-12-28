@@ -260,7 +260,7 @@ export async function start(root:HTMLElement){
    if(p[R.y]<-5&&p[R.vy]<0){
     place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
     p[R.blend]=p[R.recoil_x]=p[R.recoil_y]=p[R.recoil_z]=p[R.chain_wait]=p[R.buffer]=p[R.grade_x]=p[R.grade_z]=0;
-    p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
+    p[R.pivot]=p[R.pivot_wait]=0;p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
    }
    const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);
    const wet=settings.weather?+(settings.weather===3):clamp((Math.sin(worldTime*.033-1)-.69)*3.42,0,1);
