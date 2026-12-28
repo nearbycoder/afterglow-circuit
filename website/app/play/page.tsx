@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef } from 'react';
+import {base} from '@/lib/root';
 import './play.css';
 
 export default function Play(){
@@ -8,7 +9,7 @@ export default function Play(){
   let stopped=false;
   let close:(()=>void)|undefined;
   const mount=host.current!;
-  const url=new URL('/game/start.js',document.baseURI);
+  const url=new URL(base+'game/start.js',document.baseURI);
   import(/* @vite-ignore */ url.href).then(async mod=>{
     if(stopped)return;
     const dispose=await mod.start(mount);
@@ -25,6 +26,6 @@ export default function Play(){
  return <div className="game" ref={host}>
    <canvas id="stage" aria-label="Afterglow Circuit 3D city" tabIndex={0} />
    <div id="ui"></div>
-   <div id="loader"><img src="/art/title.webp" alt="Afterglow Circuit"/><progress max={100} value={5}/><output>Opening Prism Bay…</output><button hidden onClick={()=>location.reload()}>Try again</button><a href="/">Back to home</a></div>
+   <div id="loader"><img src={base+"art/title.webp"} alt="Afterglow Circuit"/><progress max={100} value={5}/><output>Opening Prism Bay…</output><button hidden onClick={()=>location.reload()}>Try again</button><a href={base}>Back to home</a></div>
  </div>
 }

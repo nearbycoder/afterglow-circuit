@@ -21,6 +21,8 @@ import { Markers } from './marks';
 import { HUD } from './hud';
 import { paint,type Design } from './studio';
 import { spawn,type Activity } from '../worlds/courses';
+export {showroom} from './showroom';
+import {wardrobeView} from './showroom';
 import { districts } from '../website/lib/catalog';
 
 const fixedStep=1/120;
@@ -33,6 +35,8 @@ export async function start(root:HTMLElement){
  };
  progress(8,'Threading the wheel frames…');
  const player=new Profile(),city=new City(),data=player.data;
+ const select=location.hash.match(/^#skater-([0-9]|1[01])$/);
+ if(select)data.skater=Number(select[1]);
  const pierStart=location.hash==='#breakwater';
  const initial=pierStart?2:Number(location.hash.match(/^#zone-([0-6])$/)?.[1]??data.latestZone);
  let pct=12;
@@ -223,23 +227,7 @@ export async function start(root:HTMLElement){
    living.backdrop.draw(q,view,550);city.draw(q,view,limit);
    if(photo.subject)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
   }else if(menu.isCrew){
-   const hold=p.slice();
-   p.set(R0);p[R.yaw]=menu.angle;p[R.age]=settings.reduced?0:now*.001;
-   const pose=k.figure();q.add(pose);k.rider.set(hold);
-   q.part(0,0,-.13,0,8,.25,8,0xfbde00);
-   q.part(0,0,2,-2.9,12,7,.1,0x0f53e5,12);
-   q.part(7,0,.006,0,2.04,.4,2.04,0x201933);
-   q.part(21,-.2,1.38,-2.4,3.28,3.28,.07,0xffea1b,12,0,0,.29);
-   const z=menu.zoom,theta=menu.elevation;
-   const range=Math.max([3.42,.984,1.91,1.35][z],[1.72,.99,1.73,1.36][z]*h/w);
-   let cx=0,cy=[1.105,1.834,1.33,.384][z],cz=0;
-   // Use the centre of the animated skull so a close-up follows the idle pose.
-   if(z===1)for(let i=0;i<pose.length;i+=20){
-    if(pose[i+15]!==18)continue;
-    cx=pose[i+3];cy=pose[i+7]+.041;cz=pose[i+11];break;
-   }
-   view=k.frame(cx,cy+Math.sin(theta)*range,cz+Math.cos(theta)*range,0,theta,w/h,.741,4);
-   view[40]=view[41]=view[42]=0;
+   view=wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
   }else{
    worldTime+=dt;data.minutes+=dt/60;debt+=dt;
    const zone=city.stream(p[R.x],p[R.z]);
