@@ -1,5 +1,5 @@
 import {on,bloomPass,lightPass,mirrorPass} from './effects';
-import type { Mesh, Queue, Renderer } from './mesh';
+import { distant, type Mesh, type Queue, type Renderer } from './mesh';
 import meshVertex from '../shaders/mesh.vert.glsl';
 import meshFragment from '../shaders/mesh.frag.glsl';
 import postVertex from '../shaders/post.vert.glsl';
@@ -38,7 +38,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
   for(let i=0;i<5;i++){
    gl.enableVertexAttribArray(3+i);gl.vertexAttribPointer(3+i,4,gl.FLOAT,false,80,i*16);gl.vertexAttribDivisor(i+3,1);
   }
-  return {vao,v,e,instances,size:indices.length,capacity:0};
+  return {vao,v,e,instances,capacity:0,small:false};
  });
  gl.bindVertexArray(null);
  const atlas=gl.createTexture();
@@ -103,12 +103,13 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  const begin=(a:Target)=>{
   gl.bindFramebuffer(gl.FRAMEBUFFER,a.fbo);gl.viewport(0,0,a.width,a.height);
  };
- const drawMeshes=(q:Queue)=>{
+ const drawMeshes=(q:Queue,aux=false)=>{
   for(let i=0;i<geom.length;i++){
    const count=q.groups[i].n;
    if(!count)continue;
    gl.bindVertexArray(geom[i].vao);
-   gl.drawElementsInstanced(gl.TRIANGLES,geom[i].size,gl.UNSIGNED_SHORT,0,count);
+   const mesh=meshes[i],low=mesh.low>0&&(aux||geom[i].small);
+   gl.drawElementsInstanced(gl.TRIANGLES,low?mesh.low:mesh.count,gl.UNSIGNED_SHORT,low?mesh.count*2:0,count);
   }
  };
  const quad=(a:Target,program:WebGLProgram)=>{
@@ -131,6 +132,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
    for(let i=0;i<geom.length;i++){
     const g=geom[i],group=q.groups[i];
     if(!group.n)continue;
+    g.small=distant(meshes[i],group,view);
     gl.bindBuffer(gl.ARRAY_BUFFER,g.instances);
     if(group.data.length>g.capacity){
      g.capacity=group.data.length;
@@ -142,11 +144,11 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
    if(shadow>1){
     begin(map);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(depth);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.1,2);
-    drawMeshes(q);gl.disable(gl.POLYGON_OFFSET_FILL);
+    drawMeshes(q,true);gl.disable(gl.POLYGON_OFFSET_FILL);
    }
    bind(1,map.z);bind(4,empty.color);
    if(reflect){
-    begin(bay);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(mirror);drawMeshes(q);
+    begin(bay);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(mirror);drawMeshes(q,true);
     bind(4,bay.color);
    }
    begin(image);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

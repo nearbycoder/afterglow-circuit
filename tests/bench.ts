@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {Kernel,parseDistrict,type Exports} from '../game/kernel';
 import {Profile} from '../game/save';
@@ -22,7 +23,8 @@ export function storage(){
  } as Storage;
 }
 export function bytes(name:string){
- const b=readFileSync('website/public/game/'+name);
+ const raw=readFileSync('website/public/game/'+name);
+ const b=raw[0]===0x1f?gunzipSync(raw):raw;
  return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength) as ArrayBuffer;
 }
 export async function engine(){

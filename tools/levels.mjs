@@ -1,5 +1,6 @@
 // The exact same generator is callable in the native build. Cache validated zone buffers for streaming.
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
+import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 const dir='website/public/game';
 const {instance:{exports:e}}=await WebAssembly.instantiate(readFileSync(dir+'/circuit.wasm'));
@@ -19,7 +20,7 @@ for(let zone=0;zone<7;zone++){
   assert.ok(collision.every(Number.isFinite));
   const header=new Uint32Array([0x54434741,1,n,bodies]);
   const bytes=Buffer.concat([Buffer.from(header.buffer),Buffer.from(coords.buffer,coords.byteOffset,coords.byteLength),Buffer.from(collision.buffer,collision.byteOffset,collision.byteLength)]);
-  writeFileSync(dir+'/city/'+zone+'.bin',bytes);
+  writeFileSync(dir+'/city/'+zone+'.bin',gzipSync(bytes,{level:9}));
   console.log('Zone',zone,'·',amount,'draws,',bodies,'colliders and markers');
 }
 const sources=readFileSync('engine/contracts.blood','utf8')+'\n'+readFileSync('engine/motion.blood','utf8')+'\n'+readFileSync('engine/rig.blood','utf8');

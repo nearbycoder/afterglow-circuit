@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import {R,R0} from '../game/schema.ts';
 export async function simulator(){
@@ -6,7 +7,7 @@ export async function simulator(){
  const p=e.blood_alloc(2048,16), b=e.blood_alloc(4000*32,16);
  const blocks=[];
  for(let id=0;id<7;id++){
-  const z=readFileSync('website/public/game/city/'+id+'.bin');
+  const z=gunzipSync(readFileSync('website/public/game/city/'+id+'.bin'));
   blocks.push(z.subarray(16+80*z.readUInt32LE(8)));
  }
  const shapes=Buffer.concat(blocks);

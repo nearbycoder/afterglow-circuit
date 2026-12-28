@@ -2,7 +2,7 @@ import {on,bloomPass,lightPass,mirrorPass} from './effects';
 import sceneCode from '../shaders/scene.wgsl';
 import postCode from '../shaders/print.wgsl';
 import mipCode from '../shaders/mip.wgsl';
-import type {Mesh,Queue,Renderer} from './mesh';
+import {distant,type Mesh,type Queue,type Renderer} from './mesh';
 const stride=80;
 export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLCanvasElement[],force=false):Promise<Renderer|undefined>{
  if(!navigator.gpu)return;
@@ -23,7 +23,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
  const geo=meshes.map(mesh=>({
   vertex:buffer(mesh.vertices,GPUBufferUsage.VERTEX),
   indices:buffer(mesh.indices,GPUBufferUsage.INDEX),
-  count:mesh.indices.length,offset:0
+  count:mesh.count,low:mesh.low,offset:0,small:false
  }));
  const attributes:GPUVertexBufferLayout[]=[
   {arrayStride:32,stepMode:'vertex',attributes:[
@@ -138,7 +138,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
   pages=passes(screen,[[1,image.view],[2,image.depth!],[3,air.view],[4,halo.view],[5,linear]]);
  }
 
- function gather(q:Queue){
+ function gather(q:Queue,view:Float32Array){
   let n=0;
   for(let i=0;i<geo.length;i++){geo[i].offset=n*stride;n+=q.groups[i].n}
   if(staging.length<n*20){
@@ -147,6 +147,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
   }
   for(let i=0;i<geo.length;i++){
    const g=q.groups[i];
+   geo[i].small=distant(meshes[i],g,view);
    if(g.n)staging.set(g.data.subarray(0,g.n*20),geo[i].offset/4);
   }
   gpu.queue.writeBuffer(batches,0,staging.buffer as ArrayBuffer,0,n*stride);
@@ -159,7 +160,9 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
    if(n){
     const mesh=geo[i];
     pass.setVertexBuffer(0,mesh.vertex);pass.setVertexBuffer(1,batches,mesh.offset,n*stride);
-    pass.setIndexBuffer(mesh.indices,'uint16');pass.drawIndexed(mesh.count,n);
+    const low=mesh.low>0&&(shader!==ink||mesh.small);
+    pass.setIndexBuffer(mesh.indices,'uint16');
+    pass.drawIndexed(low?mesh.low:mesh.count,n,low?mesh.count:0);
    }
   }
   pass.end();
@@ -172,7 +175,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
   draw(view,q){
    prepare(canvas.width,canvas.height,Math.max(1,view[46]),view[49]===4?3:4);
    gpu.queue.writeBuffer(uniform,0,view.buffer as ArrayBuffer,view.byteOffset,208);
-   gather(q);
+   gather(q,view);
    const encoder=gpu.createCommandEncoder();
    const quad=(view:GPUTextureView,pipeline:GPURenderPipeline,binds:GPUBindGroup)=>{
     const pass=encoder.beginRenderPass({colorAttachments:[imageTarget(view)]});

@@ -18,7 +18,11 @@ export function asset(file: string) { return new URL(file,root).href }
 export async function binary(path:string) {
  const r=await fetch(asset(path));
  if(!r.ok)throw Error('Could not load '+path+' ('+r.status+')');
- return r.arrayBuffer();
+ const raw=await r.arrayBuffer();
+ if(new Uint8Array(raw,0,Math.min(raw.byteLength,1))[0]!==0x1f)return raw;
+ if(typeof DecompressionStream==='undefined')throw Error('This browser cannot unpack city assets. Update your browser and try again.');
+ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'));
+ return new Response(stream).arrayBuffer();
 }
 
 export class Kernel {

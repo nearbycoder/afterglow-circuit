@@ -1,28 +1,67 @@
 import { binary } from './kernel';
-export interface Mesh { vertices:Float32Array, indices:Uint16Array, tris:number }
+export interface Mesh {
+ vertices:Float32Array
+ indices:Uint16Array
+ count:number
+ low:number
+ error:number
+}
 export async function kit():Promise<Mesh[]>{
- const b=await binary('prismkit.glb'), view=new DataView(b);
- if(view.getUint32(0,true)!==0x46546c67 || view.getUint32(4,true)!==2)throw Error('Unsupported glTF version');
- const length=view.getUint32(12,true),offset=28+length;
- const j=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,length)));
- if(j.asset.generator!=='bloodshot')throw Error('Missing Bloodshot mesh bank');
- return j.nodes.map((node:{mesh:number})=>{
-  const p=j.meshes[node.mesh].primitives[0];
-  const items=Object.values<number>([p.attributes.POSITION,p.attributes.NORMAL,p.attributes.TEXCOORD_0,p.indices]).map(index=>{
-   const a=j.accessors[index], bv=j.bufferViews[a.bufferView];
-   return {n:a.count,start:offset+(bv.byteOffset||0)+(a.byteOffset||0),step:bv.byteStride||4};
-  });
-  const [pos,norm,uv,idx]=items;
-  if(pos.n>65535||pos.n!==norm.n||norm.n!==uv.n)throw Error('Kit section requires a split');
-  const vertices=new Float32Array(pos.n*8), indices=new Uint16Array(idx.n);
-  let dest=0;
-  for(let i=0;i<pos.n;i++) for(const a of [pos,norm,uv]){
-   const count=a===uv?2:3;
-   for(let j=0;j<count;j++)vertices[dest++]=view.getFloat32(a.start+i*a.step+4*j,true);
+ return decodeBank(await binary('prismkit.bin'));
+}
+// The source GLB is preserved for editing. The browser bank has no JSON or
+// dynamic shader data. It is range checked before any GPU buffer is allocated.
+export function decodeBank(buffer:ArrayBuffer):Mesh[]{
+ const data=new DataView(buffer),src=new Uint8Array(buffer);
+ const bad=()=>Error('Damaged or incompatible Bloodshot mesh bank');
+ if(src.length<8||data.getUint32(0,true)!==0x324b4341)throw bad();
+ const total=data.getUint32(4,true);
+ if(total===0||total>192)throw bad();
+ const meshes:Mesh[]=[];
+ let at=8;
+ for(let m=0;m<total;m++){
+  if(at+80>src.length)throw bad();
+  const n=data.getUint32(at,true),count=data.getUint32(at+4,true),low=data.getUint32(at+8,true);
+  const error=data.getFloat32(at+12,true),length=count+low;
+  if(n>65535||n===0||!count||count%3||low%3||low>count||!(error>=0&&error<1e4)||at+80+n*16+2*length>src.length)throw bad();
+  const vertices=new Float32Array(n*8),indices=new Uint16Array(length);
+  const scales=at+16;at+=80;
+  for(let j=0;j<8;j++){
+   const min=data.getFloat32(scales+j*8,true),step=data.getFloat32(scales+j*8+4,true);
+   if(!Number.isFinite(min)||!(step>=0&&step<1e4))throw bad();
+   for(let i=0;i<n;i++)vertices[i*8+j]=min+(src[at+i]+256*src[at+i+n])*step;
+   at+=2*n;
   }
-  for(let i=0;i<idx.n;i++)indices[i]=view.getUint32(idx.start+4*i,true);
-  return {vertices,indices,tris:idx.n/3};
- });
+  let value=0;
+  for(let i=0;i<length;i++){
+   value=(value+src[at+i]+256*src[at+i+length])&65535;
+   if(value>=n)throw bad();
+   indices[i]=value;
+  }
+  at+=2*length;
+  meshes.push({vertices,indices,count,low,error});
+ }
+ if(at!==src.length)throw bad();
+ return meshes;
+}
+
+// An instanced group uses the highest detail needed by any one instance.
+// Show the original mesh whenever simplification could displace a silhouette
+// by more than the current screen-space error budget.
+export function distant(mesh:Mesh,g:Batch,view:Float32Array){
+ if(!mesh.low||!g.n)return false;
+ const errorBudget=view[49]===4?.48:view[49]===3?.94:view[49]===2?1.29:1.85;
+ const cutoff=mesh.error*view[45]/(2*view[39]*errorBudget);
+ const d=g.data;
+ for(let i=0;i<g.n*20;i+=20){
+  const dx=d[i+3]-view[32],dy=d[i+7]-view[33],dz=d[i+11]-view[34];
+  const sx=d[i]*d[i]+d[i+1]*d[i+1]+d[i+2]*d[i+2];
+  const sy=d[i+4]*d[i+4]+d[i+5]*d[i+5]+d[i+6]*d[i+6];
+  const sz=d[i+8]*d[i+8]+d[i+9]*d[i+9]+d[i+10]*d[i+10];
+  const distance=dx*dx+dy*dy+dz*dz;
+  if(distance<9||Math.max(sx,sy,sz)*cutoff*cutoff>distance)return false;
+ }
+ return true;
 }
 
 // Geometry is grouped once per mesh for hardware instancing. No allocations in steady state.

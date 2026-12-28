@@ -1,8 +1,9 @@
+import {gunzipSync} from 'node:zlib';
 import {readFileSync,writeFileSync} from 'node:fs';
 const nodes=[],warnings=[];
 let total=0;
 for(let id=0;id<7;id++){
- const raw=readFileSync('website/public/game/city/'+id+'.bin');
+ const raw=gunzipSync(readFileSync('website/public/game/city/'+id+'.bin'));
  const off=16+raw.readUInt32LE(8)*80,n=raw.readUInt32LE(12);
  const shapes=Array.from({length:n},(_,i)=>Array.from({length:8},(_,j)=>raw.readFloatLE(off+i*32+j*4)));
  const [_,cx,,cz]=shapes[0];
