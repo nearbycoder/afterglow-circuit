@@ -4,11 +4,20 @@ namespace bloodshot.prismkit
 pub struct Kit {
     priv ids: Vec<bloodshot.MeshId> = []
     priv names: Vec<str> = []
+    priv centers: Vec<bloodshot.V3> = []
+    priv scales: Vec<f32> = []
 }
 
 priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 priv fn point(r: f32, h: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, h) }
 priv fn part(mut g: bloodshot.Geometry3D, mut k: Kit, name: str, move mesh: bloodshot.Mesh3D) {
+    let (lo,hi)=bloodshot.mesh_bounds(mesh)
+    let d=hi.sub(lo)
+    k.centers.push(hi.add(lo).mul(0.5))
+    // Leave room for the near corners of long parts in the three-quarter view.
+    let width=d.x*0.85+d.z*0.53
+    let height=d.y*0.96+d.x*0.16+d.z*0.26
+    k.scales.push(1.0/width.max(height).max(0.01))
     k.ids.push(g.add(move mesh))
     k.names.push(name.clone())
 }
@@ -150,11 +159,18 @@ impl bloodshot.Painter for Kit {
     fn draw(k: Kit, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
         view.stack("Prism Bay", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
             let t = bloodshot.secs(sample.t_ns)
-            let c = bloodshot.Camera3D.photograph(v(3.0*(t*0.7).sin(), 1.0, 12.1), v(0.0,0.0,0.0), 10.0, 0.024, 0.033, 0.0)
-            stage.scene3d.begin(c, bloodshot.Trace3D { environment: v(0.74,0.87,1.0), spp: 8, bounces: 3 })
+            // The first beat exports all parts at authoring scale. The second
+            // beat frames one normalized asset per tick for the mesh catalog.
+            let solo=sample.frame>=120
+            let rows=(k.ids.len()+13)/14
+            let radius=20.8*(rows.to_f32()/9.0).max(1.0)
+            let eye=if solo { v(1.84,1.11,2.98) } else { v(2.26*(t*0.7).sin(),1.0,radius) }
+            let c = bloodshot.Camera3D.photograph(eye,v(0.0,0.0,0.0),eye.length(),0.024,0.033,0.0)
+            stage.scene3d.begin(c, bloodshot.Trace3D { environment:v(0.68,0.74,0.94), spp:12,bounces:3,denoise_passes:2 })
             for i in 0..k.ids.len() {
-                let x = ((i%8).to_f32()-3.5)*1.63
-                let y = (2.5-(i/8).to_f32())*1.50
+                if solo && sample.frame!=120+i { continue }
+                let x = ((i%14).to_f32()-6.5)*1.65
+                let y = ((rows.to_f32()-1.0)*0.5-(i/14).to_f32())*1.50
                 let tint = match i%5 {
                     0 => v(1.0,0.66,0.003)
                     1 => v(0.002,0.07,0.92)
@@ -162,7 +178,18 @@ impl bloodshot.Painter for Kit {
                     3 => v(0.008,0.81,0.64)
                     _ => v(0.68,0.73,1.0)
                 }
-                stage.scene3d.instance(k.ids[i], bloodshot.Transform3D.at(v(x,y,0.0)).yaw(t*1.8), bloodshot.Material3D { albedo: tint })
+                let pose=bloodshot.Transform3D.at(v(x,y,0.0)).yaw(t*1.8)
+                if solo {
+                    let s=k.scales[i]*1.88
+                    pose=bloodshot.Transform3D.at(k.centers[i].mul(-s)).scaled(s,s,s)
+                    let floor=bloodshot.Transform3D.at(v(0.0,-1.18,0.0)).scaled(11.0,0.08,11.0)
+                    let back=bloodshot.Transform3D.at(v(0.0,0.0,-1.9)).scaled(10.0,12.0,0.1)
+                    stage.scene3d.instance(k.ids[0],floor,bloodshot.Material3D {albedo:v(0.015,0.035,0.127)})
+                    stage.scene3d.instance(k.ids[0],back,bloodshot.Material3D {albedo:v(0.017,0.072,0.246)})
+                    let lamp=bloodshot.Transform3D.at(v(-2.24,2.82,1.6)).scaled(1.9,0.2,2.1)
+                    stage.scene3d.instance(k.ids[0],lamp,bloodshot.Material3D {emission:v(3.2,3.05,2.82)})
+                }
+                stage.scene3d.instance(k.ids[i],pose,bloodshot.Material3D {albedo:tint,roughness:0.36})
             }
         }
     }
@@ -174,8 +201,11 @@ priv fn film() -> bloodshot.Scene<Kit> fails { bloodshot.Error } {
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Roll call")
     seq.seek(bloodshot.ms(2000))
+    let _ = seq.beat("Parts")
+    let end=bloodshot.ms(2000+17*k.ids.len())
+    seq.seek(end)
     bloodshot.Scene<Kit> {
-        title: "Prism Bay • Workshop", duration_ns: bloodshot.ms(2000)
+        title: "Prism Bay • Workshop", duration_ns:end
         rig: move k, geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60()
         tl: seq.compile_timeline()?, audio: []
     }

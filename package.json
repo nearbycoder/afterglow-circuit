@@ -12,9 +12,16 @@
     "engine": "bash tools/engine.sh",
     "bundle": "node tools/bundle.mjs",
     "dev": "npm run bundle && npm --prefix website run dev",
-    "build": "npm run bundle && npm --prefix website run build",
+    "build": "npm run bundle && node tools/pages.mjs",
     "test": "bash tools/test.sh",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p website/tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p website/tsconfig.json --noEmit",
+    "build:worker": "npm run bundle && npm --prefix website run build",
+    "rebuild": "node tools/rebuild.mjs",
+    "preview": "node tools/serve.mjs",
+    "desktop": "bash tools/desktop.sh",
+    "catalog": "bash -c \"source tools/env.sh && node tools/catalog.mjs\"",
+    "test:browser": "playwright test --project=chromium",
+    "test:roster": "STORY=1 LIVE=1 ROSTER=1 node tools/node.mjs tests/lines.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

@@ -7,7 +7,7 @@ for src in high-tide title; do
     magick "assets/source/art/$src.png" -quality 94 "$out/$src.webp"
 done
 magick assets/source/art/ac.png -trim +repage -resize 384 -quality 96 "$out/ac.webp"
-magick "$out/ac.webp" -resize 96 -gravity center -background '#090912' -extent 104x104 website/public/icon.png
+magick "$out/ac.webp" -resize 96 -gravity center -background '#090912' -extent 104x104 -strip -define png:exclude-chunk=time website/public/icon.png
 index=0
 for sheet in crew-a crew-b crew-c radio-1-diagonal radio-2; do
     for t in 0 1 2 3; do

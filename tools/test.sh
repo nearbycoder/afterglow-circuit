@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p .tools
+npm run typecheck
+if [[ ${AC_SKIP_BLOOD:-0} != 1 ]]; then
+ source tools/env.sh
+ if ! command -v blood >/dev/null; then
+   echo 'Run npm run setup -- --engine-only, or AC_SKIP_BLOOD=1 npm test to check the shipped Wasm only.' >&2
+   exit 1
+ fi
+ (cd engine && blood test)
+fi
+for name in assets rig control ghost cables residents; do
+ node tools/node.mjs "tests/$name.ts"
+done
+STORY=1 LIVE=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/lines.ts

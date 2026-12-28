@@ -5,6 +5,8 @@ source tools/env.sh
 root="$PWD"
 dest="$BLOODSHOT_HOME/src/examples/flagship/prismkit"
 mkdir -p "$dest" assets/generated
+# The upstream tree has no prismkit. Drop deleted sources from our staging folder.
+rm -f "$dest"/*.blood
 cp bloodshot/prismkit/*.blood "$dest/"
 (
  cd "$BLOODSHOT_HOME"
