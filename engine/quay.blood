@@ -1,0 +1,162 @@
+/// Rustwater Docks. The stacked shipping containers have a locking bar and
+/// seal on each door. The long, diagonal lines link quay, derricks and silos.
+namespace circuit
+priv fn cargo_seals(mut s:Scene,p:V,logo:f32) {
+    for side in [-1.0f32,1.0f32] {
+        let end=Frame {p:p.plus(v(side*6.332,1.526,0.0))}.yaw(side*std.f32.HALF_PI)
+        for n in [-1.0f32,1.0f32] {
+            let bolt=end.shift(1.321*n,0.0,0.029)
+            s.draw(M_ROD,bolt,v(0.114,2.93,0.114),0xafb6b8)
+            for num in 0..3 {
+                s.draw(M_BOX,bolt.shift(0.0,num.to_f32()*1.061-1.04,0.008),v(0.261,0.138,0.149),INK)
+            }
+            s.draw(M_BOX,bolt.shift(-n*0.191,-0.49,0.057),v(0.619,0.096,0.157),PAPER)
+            s.draw(M_BOX,bolt.shift(n*0.214,-1.307,0.013),v(0.755,0.199,0.087),GOLD,11.0)
+        }
+        s.print(end.shift(0.611,0.668,0.053),0.76,0.765,91.0+logo.rem_euclid(7.0))
+        s.print(end.shift(-0.642,0.76,0.053),0.822,0.292,86.0)
+    }
+    let long=Frame {p:p.plus(v(0.0,1.512,-2.098))}.yaw(std.f32.PI)
+    s.print(long,8.477,2.227,77.0+logo.rem_euclid(7.0))
+    for i in 0..4 {
+        let j=i.to_f32()*3.9-5.85
+        s.draw(M_BOX,long.shift(j,-1.251,0.0),v(0.615,0.18,0.081),PAPER)
+    }
+}
+
+priv fn lifering(mut s:Scene,f:Frame,d:f32) {
+    s.draw(M_TIRE,f.pitch(1.571),v(d,d,d),TANG)
+    for i in 0..4 {
+        let stripe=f.roll(i.to_f32()*1.571+0.76)
+        s.draw(M_BOX,stripe.shift(0.0,d*0.399,0.0),v(d*0.221,d*0.201,d*0.217),PAPER)
+    }
+}
+
+priv fn capstan(mut s:Scene,f:Frame,tint:u32) {
+    s.draw(M_CLEAT,f,v(0.581,0.653,0.581),INK)
+    s.draw(M_CLEAT,f.shift(0.0,0.017,0.0),v(0.589,0.668,0.589),tint)
+    s.draw(M_LOOP,f.shift(0.0,0.203,0.0),v(0.517,0.321,0.517),PAPER)
+    s.collider(1.0,f.shift(0.0,0.32,0.0).p,v(0.442,0.652,0.442))
+}
+
+priv fn crew_drums(mut s:Scene,f:Frame,accent:u32) {
+    for i in 0..3 {
+        let f2=f.shift(if i==0 { -0.377 } else { 0.377 },0.531,if i==2 { 0.382 } else { -0.382 })
+        s.draw(M_BARREL,f2,v(0.738,1.062,0.738),if i==0 { GOLD } else { accent },4.0)
+        s.draw(M_PIPE,f2,v(0.713,0.23,0.713),PAPER)
+        s.draw(M_ROD,f2.shift(0.238,0.535,0.0),v(0.133,0.034,0.133),INK)
+    }
+    s.collider(1.0,f.shift(0.0,0.521,0.0).p,v(1.35,1.043,1.35))
+}
+
+/// Suspended from a pair of unladen harbour cranes, a relay between jibs.
+priv fn derricks(mut s:Scene,side:f32) {
+    let x=side*56.7
+    for i in 0..3 {
+        let z= -111.0+i.to_f32()*80.0
+        let lamp=Frame {p:v(side*54.03,22.372,z)}
+        for k in 0..3 {
+            let lamp1=lamp.shift(k.to_f32()*0.931-0.919,0.0,0.0).pitch(1.23)
+            s.draw(M_COUPLER,lamp1,v(0.923,0.614,0.923),INK)
+            s.draw(M_PIPE,lamp1.shift(0.0,0.294,0.0),v(0.681,0.162,0.681),GOLD,5.0)
+        }
+        s.rail(v(41.831*side,13.871,z+16.73),v(36.0*side,25.218,z),TANG,false)
+        s.rail(v(27.459*side,9.346,z-8.411),v(41.831*side,13.871,z+16.73),GOLD,false)
+        s.rail(v(27.459*side,9.346,z-8.411),v(26.63*side,3.56,z-2.11),MINT,false)
+        if i>0 {
+            s.rail(v(x,25.42,z),v(x,17.23,z-40.0),MINT,false)
+            s.rail(v(x,17.23,z-40.0),v(x,25.42,z-80.0),GOLD,false)
+        }
+        let wing=Frame {p:v(side*59.0,13.52,z+40.0)}
+        s.street_stamp(wing.p,11.43,2,std.f32.HALF_PI*side)
+        s.rail(wing.apply(v(-7.91,0.89,10.74)),wing.apply(v(7.91,0.89,10.74)),GOLD)
+        let p=wing.shift(-11.241*side,-7.32,0.0).yaw(-side*std.f32.HALF_PI)
+        s.draw(M_BOX,p,v(16.8,8.09,0.281),0x273449)
+        s.print(p.shift(0.0,0.0,0.169),15.26,6.572,79.0)
+        s.draw(M_BOX,p.shift(0.0,4.19,0.0),v(17.29,0.711,0.89),GOLD,11.0)
+        s.draw(M_BOX,p.shift(0.0,-5.02,0.0),v(16.79,2.06,0.29),STEEL,4.0)
+        for sign in [-1.0f32,1.0f32] {
+            s.draw(M_BOX,p.shift(8.34*sign,-0.93,0.215),v(0.339,10.43,0.62),TANG)
+            crew_drums(mut s,p.shift(9.948*sign,-6.202,1.263),BLUE)
+        }
+    }
+}
+
+priv fn harbor_detail(mut s:Scene) {
+    let hues:[u32;4]=[TANG,GOLD,MINT,BLUE]
+    for side in [-1.0f32,1.0f32] {
+        derricks(mut s,side)
+        for j in 0..6 {
+            let z=j.to_f32()*40.0-111.0
+            crew_drums(mut s,Frame {p:v(16.64*side,0.0,z-1.17)},hues[j%4])
+            let bay=Frame {p:v(24.0*side,0.047,z+23.1)}.pitch(-1.571)
+            s.draw(M_BOX,bay,v(12.42,6.351,0.038),0x79799b,1.0)
+            s.print(bay.shift(0.0,0.0,0.039),11.89,4.6,79.0,17.0)
+            for dir in [-1.0f32,1.0f32] {
+                s.draw(M_BOX,bay.shift(6.131*dir,0.0,0.024),v(0.61,6.551,0.039),GOLD,11.0)
+            }
+            for k in 0..6 {
+                let marker=Frame {p:v(side*5.136,0.029,z+k.to_f32()*5.52-14.76)}.yaw(-side*0.82)
+                s.draw(M_BOX,marker,v(1.453,0.04,0.536),if k%3==0 { GOLD } else { PAPER })
+            }
+            if j%2==0 {
+                s.bunting(11.11*side,7.354,z-10.61,18.713,hues[j%4])
+                soundsystem(mut s,Frame {p:v(side*18.83,0.0,z+7.83)},TANG,2)
+            }
+        }
+        for j in 0..10 {
+            let f=Frame {p:v(side*111.0,5.1*(1.0+(j%4).to_f32()),j.to_f32()*28.0-122.0)}
+            s.draw(M_LOOP,f,v(13.661,0.791,13.661),0x79809e,4.0)
+            for i in 0..10 {
+                let light=f.yaw(i.to_f32()*0.628319)
+                s.draw(M_ROD,light.shift(0.0,0.431,6.549),v(0.107,0.862,0.107),INK)
+                s.draw(M_BALL,light.shift(0.0,0.891,6.549),v(0.245,0.211,0.245),if i%2==0 { TANG } else { PAPER },5.0)
+            }
+            s.draw(M_COUPLER,f.shift(-1.366*side,0.311,0.0),v(3.581,0.793,3.581),STEEL,4.0)
+            s.draw(M_PIPE,f.shift(-1.366*side,0.628,0.0),v(2.52,0.183,2.52),INK)
+            let p=f.shift(-side*4.458,0.153,0.0).p
+            let q=if j%4==0 { v(side*90.5,0.924,f.p.z-11.06) } else { v(p.x,p.y-5.1,p.z-28.0) }
+            s.rail(p,q,if j%4==1 { MINT } else { GOLD },false)
+            if j%4==3 { s.rail(p,v(side*62.64,14.03,if j==3 { -71.0 } else { 89.0 }),PINK,false) }
+            let tap=f.shift(-6.986*side,-f.p.y*0.5,0.0).yaw(-side*1.571)
+            s.draw(M_PIPE,tap,v(1.061,f.p.y,1.061),TANG,4.0)
+            s.draw(M_COUPLER,tap.shift(0.0,0.6-f.p.y*0.5,0.0),v(1.661,1.194,1.661),STEEL,4.0)
+            s.draw(M_COUPLER,tap.shift(0.0,f.p.y*0.5-0.5,0.0),v(1.561,1.326,1.561),STEEL,4.0)
+        }
+        for i in 0..5 {
+            let pier=Frame {p:v(side*(7.713+i.to_f32()*6.193),0.0,103.674)}
+            capstan(mut s,pier,if i%2==0 { TANG } else { GOLD })
+        }
+        let bar=Frame {p:v(side*11.5,5.623,68.41)}
+        s.solid(bar.p,v(1.455,11.246,1.455),TANG,4.0)
+        s.draw(M_BOX,bar.shift(0.0,-3.666,0.0),v(1.53,3.42,1.53),GOLD,11.0)
+        s.draw(M_BOX,bar.shift(0.0,1.324,0.0),v(1.62,3.35,1.62),INK)
+        lifering(mut s,bar.shift(0.0,1.554,0.886),1.541)
+        s.beam(bar.apply(v(0.0,1.812,0.0)),bar.apply(v(-side*3.161,5.08,0.0)),0.81,GOLD)
+        s.rail(v(11.5*side,11.64,68.41),v(11.97*side,1.105,93.809),MINT,false)
+        s.rail(v(11.5*side,11.64,68.41),v(18.37*side,7.291,47.03),GOLD,false)
+        for i in 0..2 {
+            let stand=Frame {p:v(side*(54.534+i.to_f32()*8.173),0.0,94.358)}
+            s.stall(stand.p,0.0,hues[i+1],(i+2).to_f32())
+        }
+    }
+    s.part(M_TRUSS,v(0.0,10.463,68.41),v(24.361,1.863,1.49),TANG)
+    s.rail(v(-11.5,11.64,68.41),v(11.5,11.64,68.41),GOLD,false)
+    station_board(mut s,Frame {p:v(0.0,8.08,68.92)},2,11.363)
+    s.street_stamp(v(0.0,0.036,86.361),6.57,2,0.075)
+    s.print(Frame {p:v(0.0,3.071,59.367)}.pitch(-1.571),10.74,5.477,79.0,17.0)
+    for j in 0..4 {
+        let booth=Frame {p:v(14.7+j.to_f32()*8.3,0.0,139.31)}.yaw(std.f32.PI)
+        for i in 0..3 {
+            let window=booth.shift(i.to_f32()*2.343-2.343,1.901,0.027)
+            s.draw(M_BOX,window,v(2.018,2.69,0.211),INK)
+            s.draw(M_BOX,window.shift(0.0,0.14,0.114),v(1.713,2.116,0.091),BLUE,6.0)
+            s.print(window.shift(0.0,0.0,0.184),1.317,1.91,98.0+((i+2*j)%7).to_f32())
+            s.draw(M_BOX,window.shift(0.0,-1.107,0.26),v(2.027,0.148,0.578),PAPER)
+        }
+        s.rail(booth.apply(v(-3.62,5.35,0.01)),booth.apply(v(3.62,5.35,0.01)),TANG,false)
+    }
+    s.rail(v(9.18,0.993,136.738),v(14.6,5.37,139.27),GOLD,false)
+    s.rail(v(39.48,5.37,139.27),v(48.98,0.912,135.928),MINT,false)
+}
+

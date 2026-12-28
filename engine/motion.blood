@@ -369,7 +369,7 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
         freestyle(mut p,p.chain_gas,p.chain_turn,p.chain_action.to_u32())
     }
     if p.mode==RAIL {
-        ride(mut p)
+        ride(mut p,shapes)
         return
     }
     if p.mode==HANG {

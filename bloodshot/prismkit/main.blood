@@ -131,6 +131,18 @@ priv fn build(mut g: bloodshot.Geometry3D) -> Kit {
     part(mut g, mut k, "court", court())
     part(mut g, mut k, "crewneck", crew_neck())
     part(mut g, mut k, "muff", muff())
+    part(mut g, mut k, "sides", arcade_side())
+    part(mut g, mut k, "speaker", speaker())
+    part(mut g, mut k, "barrel", steel_drum())
+    part(mut g, mut k, "cleat", mooring())
+    part(mut g, mut k, "coupler", coupling())
+    part(mut g, mut k, "impeller", impeller())
+    part(mut g, mut k, "shadea", sunshade(0))
+    part(mut g, mut k, "shadeb", sunshade(1))
+    part(mut g, mut k, "iris", iris())
+    part(mut g, mut k, "kite", kite_panel())
+    part(mut g, mut k, "sail", sail())
+    part(mut g, mut k, "bankprint", bank_print())
     k
 }
 

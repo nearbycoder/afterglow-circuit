@@ -227,6 +227,12 @@ priv fn quarter(mut s: Scene) {
 pub fn district(id: u32, mut pieces: [Stamp], mut shapes: [Shape], mut meta: [u32]) -> u32 {
     let s = Scene {}
     match id { 0 => quarter(mut s), 1 => neon(mut s), 2 => docks(mut s), 3 => gardens(mut s), 4 => spillway(mut s), 5 => yard(mut s), 6 => cloudline(mut s), _ => return 0 }
+    if id==1 { arcade_detail(mut s) }
+    if id==2 { harbor_detail(mut s) }
+    if id==3 { glass_gardens(mut s) }
+    if id==4 { reservoir(mut s) }
+    if id==5 { terminal(mut s) }
+    if id==6 { updraft(mut s) }
     installations(mut s,id)
     seafront(mut s,id)
     s.move_to(center(id))

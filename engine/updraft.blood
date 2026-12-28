@@ -1,0 +1,148 @@
+/// Cloudline's kite festival. Both curved hangers of each suspension
+/// bridge have a grind lane. Short straight contacts share their endpoints.
+namespace circuit
+
+priv fn hanger(f:Frame,t:f32) -> V {
+    f.apply(v((t-0.5)*49.4,13.063-37.44*t*(1.0-t),0.0))
+}
+priv fn wire_race(mut s:Scene,p:V,along:bool,hue:u32) {
+    let span=Frame {p}.yaw(if along { 0.0 } else { std.f32.HALF_PI })
+    for side in [-1.0f32,1.0f32] {
+        let line=span.shift(0.0,0.0,4.817*side)
+        for i in 0..12 {
+            let a=hanger(line,i.to_f32()/12.0)
+            let b=hanger(line,(i+1).to_f32()/12.0)
+            s.rail(a,b,if i%3==0 { GOLD } else { hue },false)
+            if i==6 { s.part(M_BALL,a,v(0.361,0.382,0.349),GOLD,5.0) }
+        }
+        // Begin directly above the deck edge. The short launch does not
+        // magnetise a rider travelling straight down the middle of the bridge.
+        for end in [-1.0f32,1.0f32] {
+            let landing=line.apply(v(end*36.112,1.062,0.726*side))
+            s.rail(landing,hanger(line,if end<0.0 { 0.0 } else { 1.0 }),hue,false)
+        }
+        let d=span.shift(side*24.533,10.842,0.0)
+        s.draw(M_BOX,d,v(0.511,0.377,9.694),INK)
+        s.draw(M_BOX,d.shift(0.0,0.0,0.0),v(0.571,0.226,9.816),hue,5.0)
+        for j in 0..7 {
+            let marker=span.shift(j.to_f32()*6.79-20.364,0.056,3.161*side)
+            s.draw(M_BOX,marker,v(6.771,0.032,0.43),if j%2==0 { hue } else { PAPER })
+            s.draw(M_BOX,marker.shift(0.0,0.0,-side*0.342),v(6.771,0.034,0.182),INK)
+        }
+        if !along {
+            let b=d.yaw(1.571)
+            station_board(mut s,b.shift(0.0,-2.113,0.211),6,8.225)
+        }
+    }
+    for j in 0..4 {
+        let pad=span.shift(j.to_f32()*11.87-17.805,0.057,0.0)
+        s.print(pad.yaw(1.571).pitch(-1.571),3.435,5.531,97.0,17.0)
+    }
+}
+
+priv fn kite(mut s:Scene,o:V,size:f32,wind:f32,hue:u32) {
+    let bob=wind.sin()
+    let f=Frame {p:o}.shift(0.0,bob*0.92,wind.cos()*1.044).roll(0.238*bob+0.141).yaw(0.38*wind.cos()).pitch(-0.29+0.176*wind.sin())
+    let cloth=v(size*0.875,size,size*0.864)
+    s.draw(M_KITE,f,cloth,hue)
+    s.draw(M_KITE,f.yaw(std.f32.PI).pitch(-0.073),cloth,GOLD)
+    s.draw(M_BOX,f,v(size*0.041,size,0.069),PAPER)
+    s.draw(M_BOX,f.shift(0.0,size*0.184,0.022),v(size*0.897,size*0.031,0.065),INK)
+    s.draw(M_STARS,f.shift(0.0,size*0.136,0.115),v(size*0.243,size*0.243,0.088),PAPER,5.0)
+    let pt=f.apply(v(0.0,-size*0.496,0.0))
+    for i in 0..6 {
+        let w=i.to_f32()*0.924
+        let end=pt.plus(v(0.413*(w+wind).cos(),-size*0.152+0.181*(w+wind).sin(),size*0.107))
+        s.beam(pt,end,size*0.058,if i%2==1 { PAPER } else { hue },M_BOX)
+        pt=end
+    }
+}
+
+priv fn turbine(i:u64,side:f32) -> Frame {
+    let x=if side<0.0 { -115.59 } else { 103.74 }
+    Frame {p:v(x,28.31+9.29*(i%2).to_f32(),-123.0+26.31*i.to_f32())}.yaw(-side*0.928)
+}
+
+priv fn updraft_live(mut s:Scene,r:Rider,t:f32) {
+    let colors:[u32;6]=[0xad52fb,TANG,0xff3b74,0x10efab,BLUE,0x7f36fa]
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..10 {
+            let fan=turbine(i,side)
+            if (fan.p.x-r.x).abs()>152.0 || (fan.p.z-r.z).abs()>134.0 || (side<0.0 && (fan.p.z.abs()-84.0).abs()<10.5) { continue }
+            for blade in 0..3 {
+                let vane=fan.shift(0.0,0.0,2.662).roll(t*0.643*side+2.0944*blade.to_f32()+i.to_f32())
+                s.draw(M_TRUNK,vane.shift(0.0,5.721,0.0).yaw(0.417),v(1.464,11.583,0.294),PAPER)
+                s.draw(M_TRUNK,vane.shift(0.0,11.041,0.0).yaw(0.417),v(0.708,1.008,0.32),PINK)
+            }
+        }
+        for i in 0..9 {
+            let y=28.917+((i*7)%5).to_f32()*3.47
+            let wind=t*0.811+i.to_f32()*2.157+side
+            let pos=v((16.927+((i*83)%59).to_f32())*side,y,113.727-i.to_f32()*27.694)
+            if (pos.x-r.x).abs()<134.61 && (pos.z-r.z).abs()<140.311 {
+                kite(mut s,pos,4.25+(i%3).to_f32()*1.073,wind,colors[(i*5)%6])
+            }
+        }
+    }
+}
+
+priv fn sky_lobby(mut s:Scene,p:V,hue:u32) {
+    let f=Frame {p}
+    s.street_stamp(f.shift(0.0,0.043,1.047).p,6.311,6,-0.29)
+    for side in [-1.0f32,1.0f32] {
+        let seat=f.shift(side*9.184,0.0,-side*8.991).yaw(if side<0.0 { std.f32.PI } else { 0.0 })
+        bench(mut s,seat,hue)
+        let flowers=f.shift(side*9.612,0.788,-side*12.142)
+        flowerbed(mut s,flowers,hue,GOLD)
+        let deck=f.shift(9.994*side,0.045,7.057*side)
+        s.draw(M_BOX,deck,v(8.111,0.069,0.404),GOLD,11.0)
+        for j in 0..4 {
+            s.draw(M_BOX,deck.shift(0.0,0.798,side*(1.213+j.to_f32()*1.283)).pitch(side*0.23),v(7.864,0.09,0.072),PAPER)
+        }
+        let pad=f.shift(side*11.06,0.0,-side*4.771)
+        s.print(pad.shift(0.0,0.042,0.0).yaw(side*1.571).pitch(-1.571),5.143,6.031,83.0,17.0)
+        let tail=f.shift(0.0,-2.189,16.399*side).yaw(if side<0.0 { 3.14159 } else { 0.0 })
+        s.draw(M_BOX,tail,v(27.659,2.37,0.793),INK)
+        s.print(tail.shift(0.0,0.0,0.422),26.878,2.066,111.0,16.0)
+        let low=f.shift(-side*12.974,-16.0,-side*12.974).yaw(if side<0.0 { 3.14159 } else { 0.0 })
+        s.draw(M_PIPE,low.shift(0.0,3.998,0.0),v(3.243,7.942,3.243),hue,11.0)
+        s.draw(M_COUPLER,low.shift(0.0,8.124,0.0),v(4.856,3.441,4.856),STEEL,4.0)
+        s.draw(M_LOOP,low.shift(0.0,2.164,0.0),v(3.664,1.238,3.664),hue,5.0)
+        s.draw(M_LOOP,low.shift(0.0,4.164,0.0),v(3.664,1.238,3.664),hue,5.0)
+        s.draw(M_LOOP,low.shift(0.0,6.152,0.0),v(3.664,1.238,3.664),hue,5.0)
+        let booth=f.shift(side*6.184,-16.0,-side*11.867).yaw(if side<0.0 { 3.14159 } else { 0.0 })
+        s.stall(booth.p,if side<0.0 { 3.14159 } else { 0.0 },hue,7.0)
+        soundsystem(mut s,booth.shift(4.012,0.0,0.671),PINK,3)
+        s.bunting(booth.p.x,5.298,booth.p.z,13.211,hue)
+        let line=p.plus(v(21.831*side,-16.0,0.0))
+        s.kicker(line.plus(v(0.0,1.729,-3.672)),5.141,3.458,12.671,0.0,hue)
+        s.rail(line.plus(v(0.0,3.977,-9.841)),line.plus(v(6.319*side,8.491,-19.77)),GOLD,false)
+        s.rail(line.plus(v(6.319*side,8.491,-19.77)),line.plus(v(-6.184*side,16.601,-15.44)),MINT,false)
+    }
+}
+
+priv fn updraft(mut s:Scene) {
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..10 {
+            let fan=turbine(i,side)
+            if side<0.0 && (fan.p.z.abs()-84.0).abs()<10.5 { continue }
+            let h=fan.p.y
+            s.draw(M_TRUNK,fan.shift(0.0,-h*0.5,0.0),v(1.644,h,1.644),PAPER)
+            s.collider(1.0,v(fan.p.x,h*0.5,fan.p.z),v(1.243,h,1.243))
+            s.draw(M_SOFT,fan,v(2.706,2.311,4.752),PAPER)
+            s.draw(M_PIPE,fan.shift(0.0,0.0,2.393).pitch(1.571),v(1.648,1.491,1.648),PINK)
+            s.draw(M_BALL,fan.shift(0.0,0.0,3.172),v(1.319,1.263,1.463),INK)
+            s.draw(M_BALL,fan.shift(0.0,1.428,0.0),v(0.529,0.437,0.566),PINK,5.0)
+        }
+    }
+    for i in 0..3 {
+        let x=(i.to_f32()-1.0)*84.0
+        for j in 0..3 {
+            let z=(j.to_f32()-1.0)*84.0
+            sky_lobby(mut s,v(x,16.0,z),if i==j { PINK } else { 0x7839ef })
+            if i<2 { wire_race(mut s,v(x+42.0,16.0,z),true,0x5057fa) }
+            if j<2 { wire_race(mut s,v(x,16.0,z+42.0),false,TANG) }
+        }
+    }
+}
+

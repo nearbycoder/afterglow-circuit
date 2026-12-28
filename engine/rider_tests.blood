@@ -101,3 +101,22 @@ test "rail engagement is immediate while the visible boot approaches the rail" {
     step(mut p,g,1.0,0.0,0,JUMP,0.0)
     assert p.mode==AIR && p.vy>9.0 && p.from_mode==RAIL
 }
+
+test "bent rails carry excess distance and balance without a second catch" {
+    let g=[Shape {kind:3.0,y:1.0,z:0.0,h:1.0,w:0.0,d: -3.0},
+           Shape {kind:3.0,y:1.5,z: -7.0,h:1.0,w:0.0,d: -3.0},
+           Shape {kind:3.0,y:1.0,z: -3.0,h:1.0,w:3.0,d: -3.0}]
+    let r=Rider { mode:RAIL,rail_y:1.0,rail_t:2.923,rail_length:3.0,rail_tz: -1.0,
+                  speed:24.0,rail_count:1.0,balance_t:1.4,balance:0.33 }
+    ride(mut r,g)
+    assert r.mode==RAIL && r.rail_count==1.0 && r.balance_t==1.4
+    assert r.rail_t>0.12 && r.rail_t<0.124 && r.speed==24.0 && r.rail_ty>0.12 && r.z< -3.11
+    assert r.rail_tz< -0.99 && r.rail_tx==0.0 && r.combo==0.0
+}
+test "a crossing cannot make a right angle turn without a player transfer" {
+    let rails=[Shape {kind:3.0,y:1.0,z:0.0,h:1.0,w:0.0,d: -3.0},
+               Shape {kind:3.0,y:1.0,z: -3.0,h:1.0,w:3.0,d: -3.0}]
+    let r=Rider { mode:RAIL,rail_y:1.0,rail_t:2.923,rail_length:3.0,rail_tz: -1.0,speed:24.0 }
+    ride(mut r,rails)
+    assert r.mode==AIR && r.vy>0.0 && r.coyote>0.1
+}

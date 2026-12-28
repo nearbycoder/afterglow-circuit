@@ -11,6 +11,7 @@ priv fn cargo_box(mut s:Scene,p:V,tint:u32,logo:f32) {
         s.block(p.plus(v(6.03*sign,1.5,0.0)),v(0.21,2.92,4.3),STEEL)
     }
     s.sign(p.plus(v(0.0,1.58,2.08)),7.67,1.68,0.0,logo)
+    cargo_seals(mut s,p,logo)
 }
 priv fn crane(mut s:Scene,p:V,swivel:f32) {
     let f=Frame {p}.yaw(swivel)

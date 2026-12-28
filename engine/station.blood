@@ -1,0 +1,141 @@
+/// The Switchyard. Perforated canopy roofs make a second path between
+/// platforms and the old catenary frames have a grind line at their crown.
+namespace circuit
+
+priv fn semaphore(mut s:Scene,f:Frame,line:u64) {
+    s.draw(M_PIPE,f.shift(0.0,1.671,0.0),v(0.129,3.337,0.129),INK)
+    s.draw(M_BOX,f.shift(0.0,3.021,0.0),v(0.681,1.543,0.392),INK)
+    for i in 0..3 {
+        let head=f.shift(0.0,2.546+0.481*i.to_f32(),0.259)
+        let hue=match i { 0=>MINT,1=>GOLD,_=>0xfa2841 }
+        s.draw(M_PIPE,head.pitch(1.571),v(0.398,0.119,0.398),if line%3==i { hue } else { 0x2f3452 },if line%3==i { 5.0 } else { 0.0 })
+        s.draw(M_BOX,head.shift(0.0,0.186,0.063),v(0.532,0.069,0.43),STEEL)
+    }
+    s.draw(M_BOX,f.shift(0.0,0.62,0.0),v(0.331,1.027,0.324),GOLD,11.0)
+}
+
+priv fn platform(mut s:Scene,x:f32,z:f32,d:f32,i:u64) {
+    let stand=Frame {p:v(x,1.047,z)}
+    let trim=if d>0.0 { BLUE } else { TANG }
+    // Clear corridor along the inside of the platform.
+    bench(mut s,stand.shift(d*1.304,0.0,0.932).yaw(-d*1.571),trim)
+    let ticket=stand.shift(d*0.941,0.0,-3.223).yaw(-d*1.571)
+    vending(mut s,ticket,trim,5)
+    let time=stand.shift(d*1.548,2.146,0.825).yaw(-d*1.571)
+    s.draw(M_BOX,time,v(3.728,1.67,0.175),INK)
+    s.print(time.shift(0.0,0.0,0.115),3.431,1.45,if i%2==0 { 89.0 } else { 82.0 })
+    s.draw(M_BOX,time.shift(0.0,0.0,-0.136),v(3.43,1.45,0.071),trim)
+    for side in [-1.0f32,1.0f32] {
+        for dir in [-1.0f32,1.0f32] {
+            let panel=stand.shift(side*3.094,3.922,dir*4.52)
+            s.draw(M_BOX,panel,v(0.214,0.213,8.97),PAPER,5.0)
+            s.draw(M_BOX,stand.shift(2.963*side,0.018,dir*5.631),v(0.472,0.039,11.207),GOLD,11.0)
+        }
+        let f=stand.shift(4.36*side,3.527,0.0).yaw(side*1.571)
+        s.draw(M_BOX,f,v(18.372,1.522,0.339),INK)
+        s.draw(M_BOX,f.shift(0.0,0.722,0.02),v(18.63,0.233,0.41),trim)
+        s.print(f.shift(0.0,-0.042,0.185),17.978,0.984,110.0,16.0)
+        s.draw(M_BOX,stand.shift(1.594*d,2.175,side*0.871+0.841),v(0.113,4.087,0.113),STEEL)
+        s.draw(M_BOX,stand.shift(0.0,4.428,side*8.894),v(8.658,0.167,0.392),trim)
+    }
+    let roof=stand.shift(-2.24*d,4.706,0.0)
+    s.rail(roof.apply(v(0.0,0.0,-8.984)),roof.apply(v(0.0,0.0,8.984)),GOLD,false)
+    if i<6 { s.rail(roof.apply(v(0.0,0.0,8.984)),roof.apply(v(0.0,0.0,30.019)),MINT,false) }
+    s.street_stamp(stand.shift(0.964*d,4.435,0.0).p,5.317,5)
+    let f=stand.shift(-d*3.32,0.0,10.76)
+    semaphore(mut s,f,i)
+    s.draw(M_BOX,f.shift(0.0,1.694,0.115),v(0.521,0.334,0.1),PAPER)
+    s.print(f.shift(0.0,1.694,0.174),0.47,0.302,96.0)
+    s.rail(roof.apply(v(0.0,0.0,8.984)),stand.apply(v(0.0,0.242,15.888)),trim,false)
+}
+
+priv fn clock_face(mut s:Scene,f:Frame) {
+    let base=f.pitch(1.571)
+    s.draw(M_PIPE,base,v(2.219,0.297,2.219),INK)
+    s.draw(M_PIPE,base.shift(0.0,0.151,0.0),v(2.009,0.069,2.009),PAPER,5.0)
+    for j in 0..12 {
+        let arm=f.roll(0.523599*j.to_f32())
+        s.draw(M_BOX,arm.shift(0.0,0.836,0.196),v(0.104,0.226,0.048),INK)
+    }
+    s.draw(M_BOX,f.roll(0.824).shift(0.0,0.272,0.24),v(0.139,0.598,0.049),INK)
+    s.draw(M_BOX,f.roll(-1.614).shift(0.0,0.384,0.241),v(0.133,0.817,0.048),INK)
+    s.draw(M_BALL,f.shift(0.0,0.0,0.269),v(0.217,0.217,0.141),TANG)
+}
+
+priv fn terminal(mut s:Scene) {
+    for side in [-1.0f32,1.0f32] {
+        let tint=if side<0.0 { TANG } else { BLUE }
+        for i in 0..7 {
+            let z=i.to_f32()*39.0-120.0
+            platform(mut s,18.74*side,z,side,i)
+            // An overnight train shed and the row of repair chutes.
+            let garage=Frame {p:v(side*97.15,0.0,z)}.yaw(-side*1.571)
+            s.solid(garage.shift(0.0,3.01,-4.631).p,v(9.274,6.02,25.04),0x605870,4.0)
+            s.draw(M_BOX,garage.shift(0.0,5.84,0.0),v(25.28,0.772,2.154),tint)
+            for j in 0..3 {
+                let bay=garage.shift((j.to_f32()-1.0)*7.978,2.544,0.167)
+                s.draw(M_BOX,bay,v(7.345,5.037,0.22),INK)
+                s.draw(M_BOX,bay.shift(0.0,-0.214,0.177),v(6.913,4.341,0.199),0x8c8bad,4.0)
+                s.print(bay.shift(0.0,-0.207,0.285),6.19,3.82,77.0+((i+j)%7).to_f32())
+                s.draw(M_BOX,bay.shift(0.0,2.407,0.217),v(6.91,0.13,0.28),GOLD,5.0)
+            }
+            s.rail(garage.apply(v(-12.41,6.322,0.37)),garage.apply(v(12.41,6.322,0.37)),GOLD,false)
+            s.kicker(v(side*99.644,3.01,z+18.69),4.61,6.02,12.36,0.0,tint,false)
+            s.rail(v(side*94.683,1.049,z+14.087),v(side*96.78,6.322,z+8.82),MINT,false)
+            if i%2==0 { s.bunting(side*83.982,9.172,z,25.8,tint) }
+            semaphore(mut s,Frame {p:v(side*80.18,0.0,z+4.328)},i+1)
+        }
+        for j in 0..4 {
+            let z=j.to_f32()*68.0-112.0
+            let beam=Frame {p:v(side*19.27,10.446,z)}
+            s.draw(M_BOX,beam.shift(0.0,0.0,0.0),v(0.467,0.51,2.122),tint)
+            s.draw(M_BOX,beam.shift(0.0,-2.51,0.0),v(0.539,5.02,0.539),tint)
+            s.rail(v(side*24.24,11.061,z),v(side*3.024,11.061,z),tint,false)
+            s.rail(v(side*24.24,11.061,z),v(side*16.5,5.776,z+13.73),GOLD,false)
+            s.sign(beam.shift(0.0,-2.315,0.337).p,8.1,3.121,0.0,82.0)
+            for n in 0..2 {
+                let wire=beam.shift(if n==0 { side*6.64 } else { -side*7.743 },-0.586,0.563)
+                s.draw(M_ROD,wire.shift(0.0,-0.696,0.0),v(0.107,1.524,0.107),INK)
+                for count in 0..4 {
+                    s.draw(M_PIPE,wire.shift(0.0,-count.to_f32()*0.217,0.0),v(0.414,0.19,0.414),0x298c8e)
+                }
+            }
+            if side>0.0 {
+                s.part(M_TRUSS,v(0.0,10.505,z),v(6.348,0.89,1.014),STEEL)
+                s.rail(v(-3.024,11.061,z),v(3.024,11.061,z),GOLD,false)
+            }
+        }
+        for wire in [11.52f32,25.91f32] {
+            s.beam(v(side*wire,8.423,-141.0),v(side*wire,8.423,141.0),0.087,INK)
+            s.beam(v(side*wire,9.18,-141.0),v(side*wire,9.18,141.0),0.068,INK)
+            for j in 0..26 {
+                let z= -137.2+j.to_f32()*10.941
+                s.block(v(side*wire,8.812,z),v(0.036,0.803,0.036),INK)
+            }
+        }
+        for i in 0..3 {
+            let z=i.to_f32()*68.0-112.0
+            s.rail(v(side*3.037,11.061,z),v(side*3.037,11.061,z+68.0),tint,false)
+        }
+        s.rail(v(side*3.037,11.061,92.0),v(side*5.71,0.927,111.71),GOLD,false)
+        s.rail(v(side*3.037,11.061,-112.0),v(side*5.71,0.927,-133.02),GOLD,false)
+        clock_face(mut s,Frame {p:v(side*7.94,8.627,79.454)})
+        s.print(Frame {p:v(side*5.21,0.057,48.452)}.pitch(-1.571),2.96,16.33,82.0,17.0)
+        for i in 0..31 {
+            let signal=Frame {p:v(side*4.722,0.018,104.0-i.to_f32()*7.143)}
+            s.draw(M_BOX,signal,v(0.181,0.029,6.84),PAPER)
+            s.draw(M_BOX,signal.shift(-0.312*side,0.0,0.0),v(0.217,0.026,6.85),tint)
+        }
+    }
+    s.part(M_TRUSS,v(0.0,10.693,78.989),v(36.582,1.362,1.331),TANG)
+    for side in [-1.0f32,1.0f32] {
+        s.block(v(17.565*side,5.482,78.949),v(0.735,10.869,0.712),STEEL)
+        s.beam(v(17.565*side,5.314,78.949),v(side*12.52,10.423,78.94),0.38,TANG)
+    }
+    station_board(mut s,Frame {p:v(0.0,8.491,79.462)},5,11.638)
+    station_board(mut s,Frame {p:v(0.0,8.583,-44.12)},5,11.237)
+    s.street_stamp(v(0.0,0.047,83.902),5.879,5,0.07)
+    s.draw(M_BOX,Frame {p:v(0.0,4.906,27.901)},v(20.136,1.677,0.342),INK)
+    s.print(Frame {p:v(0.0,4.906,28.093)},19.56,1.392,110.0,16.0)
+}
+

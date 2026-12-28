@@ -1,12 +1,64 @@
 /// Continuous vertical contact and planar circle-vs-box resolution at 120 Hz.
 namespace circuit
 
-pub fn ride(mut p: Rider) {
+/// Search only at the end of a segment. Continuing along a bent rail is
+/// one grind, so carry the overshoot, balance timer, combo and speed.
+/// The projection onto the street plane keeps steep crests connected.
+priv fn follow_rail(mut p:Rider,shapes:[Shape]) -> bool {
+    let forward=v(p.rail_tx,p.rail_ty,p.rail_tz)
+    let edge=v(p.rail_x,p.rail_y,p.rail_z).plus(forward.mul(p.rail_length))
+    let origin=edge
+    let best=0.0f32
+    let travel=forward
+    let length=0.0f32
+    let view=v(forward.x,0.0,forward.z).norm()
+    for i in 0..shapes.len() {
+        let r=shapes[i]
+        if r.kind!=3.0 { continue }
+        let a=v(r.x,r.y,r.z)
+        let b=v(r.w,r.h,r.d)
+        let da=a.minus(edge)
+        let db=b.minus(edge)
+        let near=da.dot(da)<0.0064
+        if !near && db.dot(db)>=0.0064 { continue }
+        let along=if near { b.minus(a) } else { a.minus(b) }
+        let len=along.mag()
+        if len<0.3 { continue }
+        let axis=along.mul(1.0/len)
+        let direction=view.dot(v(axis.x,0.0,axis.z).norm())
+        if direction<0.842 || axis.dot(forward)<0.018 { continue }
+        let merit=direction+0.15*axis.dot(forward)
+        if merit>best {
+            best=merit
+            origin=if near { a } else { b }
+            travel=axis
+            length=len
+        }
+    }
+    if best==0.0 { return false }
+    p.rail_t-=p.rail_length
+    p.rail_length=length
+    p.rail_x=origin.x
+    p.rail_y=origin.y
+    p.rail_z=origin.z
+    p.rail_tx=travel.x
+    p.rail_ty=travel.y
+    p.rail_tz=travel.z
+    p.travel=travel.x.atan2(-travel.z)
+    p.yaw=p.travel
+    true
+}
+
+pub fn ride(mut p: Rider,shapes:[Shape]) {
     p.rail_t+=DT*p.speed
+    p.speed=(p.speed-4.9*p.rail_ty*DT).clamp(5.0,32.0)
+    if p.rail_t>=p.rail_length { follow_rail(mut p,shapes) }
+    let slope=p.rail_ty/(1.0-p.rail_ty*p.rail_ty).max(0.08)
+    p.grade_x+=(p.rail_tx*slope-p.grade_x)*0.302
+    p.grade_z+=(p.rail_tz*slope-p.grade_z)*0.302
     p.x=p.rail_x+p.rail_t*p.rail_tx
     p.y=p.rail_y+p.rail_t*p.rail_ty+0.063
     p.z=p.rail_z+p.rail_t*p.rail_tz
-    p.speed=(p.speed-4.9*p.rail_ty*DT).clamp(5.0,32.0)
     if p.rail_t>=p.rail_length {
         p.last_rail=p.age
         p.detach=0.056
@@ -50,9 +102,12 @@ priv fn snap(mut p: Rider, r: Shape, held: u32) -> bool {
     p.grade_z=forward.z*slope
     p.rail_length=length
     p.rail_t=(if advance>=0.0 { progress } else { length-progress }).clamp(0.0,length)
-    p.x=target.x
-    p.y=target.y+0.064
-    p.z=target.z
+    // A buffered catch can project just past the start. Use the same
+    // clamped distance on the catch tick and on every subsequent tick.
+    let contact=origin.plus(forward.mul(p.rail_t))
+    p.x=contact.x
+    p.y=contact.y+0.063
+    p.z=contact.z
     p.travel=forward.x.atan2(-forward.z)
     p.yaw=p.travel
     p.speed=(p.speed+1.32).clamp(7.0,32.0)

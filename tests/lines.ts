@@ -67,10 +67,11 @@ let passed=0,total=0;
 const riders=process.env.ROSTER?Array.from({length:12},(_,i)=>i):[Number(process.env.SKATER)||0];
 for(const id of riders){
 bench.player.data.skater=id;
+let freshProfile=true;
 for(const job of [...campaign,...sideEvents]){
  if(process.env.FILTER&&!job.id.match(process.env.FILTER))continue;
  total++;
- bench.start(job,!continuous||job===campaign[0]);stage=-1;via=0;
+ bench.start(job,!continuous||freshProfile);freshProfile=false;stage=-1;via=0;
  let p=bench.p,c=bench.run.state;
  const h=districts[job.zone];
  const state=()=>['pt'+via,'g'+c[C.reached]+'/'+job.gates.length,'v'+c[C.value].toFixed(1)+'/'+job.target,Math.round(p[R.x]-h.x),p[R.y].toFixed(1),Math.round(p[R.z]-h.z),'yaw',p[R.yaw].toFixed(2),'kmh',Math.round(p[R.speed]*3.6),'state',p[R.mode],c[C.outcome]].join(' ');

@@ -1,0 +1,142 @@
+/// Neon Mile's public game halls. The row can be skated from the
+/// pavement, the cabinet tops and the grindable balcony above.
+namespace circuit
+
+priv fn cabinet(mut s:Scene,f:Frame,tint:u32,art:u32) {
+    let unit=v(1.0,1.0,1.0)
+    s.draw(M_BOX,f.shift(0.0,0.968,-0.123),v(0.828,1.936,0.566),INK)
+    s.draw(M_BOX,f.shift(0.0,0.495,0.268).pitch(-0.10),v(0.866,0.979,0.129),0x2b2851)
+    s.draw(M_BOX,f.shift(0.0,1.954,0.074),v(0.88,0.31,0.593),tint)
+    s.print(f.shift(0.0,1.949,0.388),0.783,0.22,art.to_f32(),7.0)
+    for side in [-1.0f32,1.0f32] {
+        s.draw(M_SIDES,f.shift(side*0.46,0.0,0.0).yaw(-std.f32.HALF_PI),unit,tint)
+    }
+    let crt=f.shift(0.0,1.425,0.229).pitch(-0.246)
+    s.draw(M_SOFT,crt,v(0.819,0.639,0.164),0x130d25)
+    s.print(crt.shift(0.0,0.0,0.099),0.725,0.546,24.0+(art%8).to_f32(),7.0)
+    s.draw(M_BOX,f.shift(0.0,1.011,0.301),v(0.89,0.117,0.442),tint)
+    s.draw(M_BOX,f.shift(0.009,0.639,0.356),v(0.352,0.253,0.096),INK)
+    s.draw(M_BOX,f.shift(0.009,0.65,0.413),v(0.172,0.064,0.052),GOLD,5.0)
+    s.draw(M_ROD,f.shift(-0.25,1.114,0.4),v(0.021,0.126,0.021),STEEL)
+    s.draw(M_BALL,f.shift(-0.25,1.189,0.4),v(0.084,0.084,0.084),PINK,5.0)
+    for i in 0..3 {
+        s.draw(M_PIPE,f.shift(0.028+i.to_f32()*0.115,1.075,0.412),v(0.084,0.037,0.084),if i%2==0 { GOLD } else { MINT },5.0)
+    }
+}
+priv fn soundsystem(mut s:Scene,f:Frame,tint:u32,n:u32) {
+    let h=1.053*n.to_f32()
+    s.draw(M_BOX,f.shift(0.0,h*0.5,0.0),v(1.09,h,0.886),0x151326)
+    s.collider(1.0,f.shift(0.0,h*0.5,0.0).p,if f.z.x.abs()>0.6 { v(0.886,h,1.09) } else { v(1.09,h,0.886) })
+    for j in 0..n.to_u64() {
+        let g=f.shift(0.0,j.to_f32()*1.053+0.521,0.446)
+        s.draw(M_SPEAKER,g.pitch(std.f32.HALF_PI),v(0.964,0.44,0.964),0x535381)
+        s.draw(M_LOOP,g.shift(0.0,0.0,0.023).pitch(std.f32.HALF_PI),v(0.954,0.5,0.954),tint,5.0)
+        s.draw(M_PIPE,g.shift(0.0,0.0,0.013).pitch(std.f32.HALF_PI),v(0.245,0.064,0.245),INK)
+        for sign in [-1.0f32,1.0f32] {
+            s.draw(M_BOX,g.shift(0.47*sign,0.473,0.019),v(0.092,0.081,0.024),PAPER)
+        }
+    }
+}
+priv fn marquee(mut s:Scene,f:Frame,hue:u32,id:u64) {
+    // The lip is wide enough to stand on after a late transfer.
+    let canopy=f.shift(0.0,3.49,1.54)
+    s.draw(M_BOX,canopy,v(22.19,0.29,3.36),0x211b47)
+    s.collider(1.0,canopy.p,v(3.36,0.29,22.19))
+    s.draw(M_BOX,canopy.shift(0.0,-0.091,1.705),v(22.39,0.108,0.17),hue,5.0)
+    s.rail(f.apply(v(-11.15,3.792,3.08)),f.apply(v(11.15,3.792,3.08)),hue,false)
+    for side in [-1.0f32,1.0f32] {
+        s.draw(M_BOX,canopy.shift(side*10.94,-0.193,0.0),v(0.369,0.26,3.52),hue,5.0)
+        s.draw(M_BOX,f.shift(side*10.88,1.611,0.193),v(0.27,3.23,0.336),hue,5.0)
+        let booth=f.shift(side*6.363,0.0,0.548)
+        s.collider(1.0,booth.shift(0.0,1.061,0.0).p,v(0.999,2.123,4.278))
+        for i in 0..4 {
+            let game=booth.shift(i.to_f32()*1.068-1.602,0.0,0.0)
+            cabinet(mut s,game,if (i+id)%2==0 { hue } else { BLUE },((id*3+i)%16).to_u32())
+        }
+        let shop=f.shift(side*2.019,1.145,0.162)
+        s.draw(M_BOX,shop,v(0.832,2.29,0.307),INK)
+        s.print(shop.shift(0.0,0.0,0.162),0.744,1.882,98.0+((id*3+6)%7).to_f32(),7.0)
+        s.draw(M_BOX,f.shift(side*1.33,1.21,0.183),v(0.145,2.426,0.321),hue,5.0)
+    }
+    s.draw(M_BOX,f.shift(0.0,1.296,0.23),v(2.47,2.6,0.108),0x190d33)
+    for j in 0..5 {
+        let p=f.shift(j.to_f32()*0.489-0.978,1.126,0.311)
+        s.draw(M_BOX,p,v(0.089,2.248,0.064),if j%3==0 { PINK } else { 0x38437f },5.0)
+    }
+    let header=f.shift(0.0,2.85,2.167)
+    s.draw(M_BOX,header,v(11.11,0.903,0.39),INK)
+    s.print(header.shift(0.0,0.0,0.207),10.85,0.81,106.0,16.0)
+    for j in 0..32 {
+        s.draw(M_BALL,canopy.shift(j.to_f32()*0.68-10.54,-0.234,1.71),v(0.141,0.158,0.147),if j%3==1 { GOLD } else { PAPER },5.0)
+    }
+    let pole=f.shift(9.45,6.76,2.363)
+    let board=pole.yaw(std.f32.HALF_PI)
+    s.draw(M_BOX,board,v(3.251,5.09,0.343),INK)
+    for sign in [-1.0f32,1.0f32] {
+        s.print(board.shift(0.0,0.0,0.189*sign).yaw(if sign>0.0 { 0.0 } else { std.f32.PI }),3.11,4.93,16.0+((id+2)%8).to_f32(),7.0)
+        s.draw(M_BOX,board.shift(sign*1.711,0.0,0.0),v(0.198,5.23,0.37),hue,5.0)
+        s.draw(M_BOX,board.shift(0.0,sign*2.537,0.0),v(3.37,0.128,0.4),hue,5.0)
+    }
+}
+
+priv fn arcade_detail(mut s:Scene) {
+    let ink:[u32;6]=[0x11e6ff,GOLD,0x9d64ff,PINK,TANG,MINT]
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..6 {
+            let z= -118.0+i.to_f32()*45.0
+            let index=if side>0.0 { i+1 } else { i }
+            let hue=ink[index%6]
+            let f=Frame {p:v(14.56*side,0.0,z)}.yaw(-side*std.f32.HALF_PI)
+            marquee(mut s,f,hue,index)
+            // This sloping rail is a second way onto the balcony.
+            let end=f.apply(v(10.98,3.794,3.08))
+            let other=f.apply(v(17.83,0.832,3.08))
+            if i<5 { s.rail(other,end,hue,false) }
+            s.draw(M_BOX,f.shift(0.0,0.012,2.45),v(26.834,0.021,4.68),0x503871,2.0)
+            if i%2==0 { soundsystem(mut s,f.shift(-9.32,0.0,0.643),hue,3) }
+            for n in 0..6 {
+                let p=f.shift(n.to_f32()*4.12-10.31,0.046,5.223)
+                s.draw(M_BOX,p,v(3.676,0.042,0.402),if n%2==0 { hue } else { PAPER },5.0)
+            }
+            let axis=Frame {p:v(side*4.237,0.013,z)}
+            for j in 0..9 {
+                let mark=axis.shift(0.0,0.0,j.to_f32()*2.751-11.2).yaw(-side*0.52)
+                s.draw(M_BOX,mark,v(0.719,0.022,0.283),if j%3==0 { PAPER } else { hue })
+            }
+            let long=f.shift(0.0,21.3,0.7)
+            s.draw(M_BOX,long,v(26.78,1.175,0.53),INK)
+            s.print(long.shift(0.0,0.0,0.296),26.5,0.97,105.0+((index+4)%7).to_f32(),16.0)
+            for j in 0..4 {
+                let k=f.shift(j.to_f32()*4.2-6.3,15.18,0.89)
+                s.draw(M_LOOP,k.pitch(std.f32.HALF_PI),v(4.8,0.8,4.8),hue,5.0)
+            }
+        }
+        for j in 0..5 {
+            let z=84.5-j.to_f32()*45.0
+            s.print(Frame {p:v(11.74*side,0.035,z)}.yaw(-side*1.571).pitch(-1.571),6.98,4.4,78.0,17.0)
+            for i in 0..8 {
+                let deck=Frame {p:v(side*(15.2+i.to_f32()*2.614),0.026,z)}
+                s.draw(M_BOX,deck,v(1.28,0.027,9.43),PAPER)
+            }
+            s.draw(M_TRUSS,Frame {p:v(19.7*side,10.638,z)}.yaw(1.571),v(20.21,1.49,1.14),INK)
+            s.sign(v(19.11*side,9.92,z),11.84,2.189,-side*1.571,85.0,INK)
+        }
+        s.kicker(v(side*95.1,1.363,83.7),6.2,2.726,10.36,0.0,PINK)
+        s.rail(v(side*95.1,3.1,78.61),v(side*94.37,6.94,28.08),MINT,false)
+        s.bridge(v(95.11*side,6.38,18.37),34.7,5.0,GOLD,false)
+        s.kicker(v(95.11*side,3.19,-5.862),4.88,6.38,14.08,2.0,PINK,false)
+        for i in 0..8 {
+            let f=Frame {p:v(side*66.0,6.0,32.0+i.to_f32()*5.07)}
+            s.draw(M_LOOP,f.pitch(1.571),v(8.38,4.1,8.38),ink[(i+1)%6],5.0)
+            s.draw(M_BOX,f.shift(0.0,0.065,0.0),v(7.99,0.042,0.7),ink[(i+1)%6],5.0)
+        }
+    }
+    // A matching pair of orbit signs frames the first ramp.
+    s.street_stamp(v(0.0,0.041,91.53),4.77,1,0.084)
+    s.print(Frame {p:v(0.0,5.719,-1.883)},22.5,0.498,106.0,16.0)
+    station_board(mut s,Frame {p:v(0.0,11.64,70.0)},1,13.71)
+    for i in 0..3 {
+        let g=Frame {p:v(0.0,12.97+i.to_f32()*0.11,70.0-i.to_f32()*1.25)}
+        s.draw(M_BOX,g,v(29.31,0.135,0.201),ink[i*2],5.0)
+    }
+}

@@ -1,0 +1,162 @@
+/// Skyline Gardens. Shade cloth is stretched across every other bay,
+/// leaving an open slot over the spine for the high grind.
+namespace circuit
+
+priv fn parasol(mut s:Scene,p:V,width:f32,hue:u32) {
+    let umbrella=Frame {p}.shift(0.0,3.09,0.0)
+    s.part(M_PIPE,p.plus(v(0.0,0.055,0.0)),v(0.92,0.11,0.92),STEEL)
+    s.part(M_ROD,p.plus(v(0.0,1.923,0.0)),v(0.095,3.846,0.095),INK)
+    s.draw(M_SHADEA,umbrella,v(width,1.025,width),hue)
+    s.draw(M_SHADEB,umbrella,v(width,1.025,width),PAPER)
+    s.draw(M_BALL,umbrella.shift(0.0,0.841,0.0),v(0.154,0.147,0.154),GOLD)
+    s.part(M_PIPE,p.plus(v(0.0,0.821,0.0)),v(1.782,0.088,1.782),hue)
+    s.part(M_PIPE,p.plus(v(0.0,0.869,0.0)),v(1.733,0.042,1.733),PAPER)
+    s.collider(1.0,p.plus(v(0.0,0.438,0.0)),v(1.53,0.876,1.53))
+    for i in 0..3 {
+        let q=Frame {p}.yaw(i.to_f32()*2.094)
+        s.draw(M_ROD,q.shift(0.0,0.241,1.128),v(0.158,0.478,0.158),INK)
+        s.draw(M_PIPE,q.shift(0.0,0.487,1.128),v(0.57,0.115,0.57),hue)
+        s.draw(M_BALL,q.shift(0.0,0.931,0.56),v(0.213,0.211,0.215),TANG)
+    }
+}
+priv fn blossom(mut s:Scene,f:Frame,size:f32,hue:u32) {
+    for i in 0..5 {
+        let g=f.roll(i.to_f32()*1.2566)
+        s.draw(M_BALL,g.shift(0.0,0.313*size,0.0),v(size*0.394,size*0.522,size*0.181),hue,14.0)
+    }
+    s.draw(M_BALL,f.shift(0.0,0.0,size*0.147),v(0.464*size,0.461*size,0.341*size),GOLD,14.0)
+}
+
+priv fn flowerbed(mut s:Scene,f:Frame,color:u32,accent:u32) {
+    let vibe:[u32;4]=[0x14b073,0x9ed636,0x2cddaf,0x487135]
+    s.draw(M_IRIS,f.yaw(0.52),v(2.34,1.991,2.34),vibe[0],14.0)
+    for i in 0..4 {
+        let n=i.to_f32()
+        let h=0.57+0.31*(n*8.37).cos()
+        let q=f.shift(0.64*n-0.91,0.0,(n*5.54).cos()*1.51)
+        s.draw(M_IRIS,q.yaw(n),v(h*1.927,1.643*h,1.534),vibe[i],14.0)
+        s.draw(M_ROD,q.shift(0.0,h*0.618,0.0),v(0.039,1.24*h,0.039),0x177335)
+        s.draw(M_BALL,q.shift(0.0,h*1.311,0.0),v(0.281,0.353,0.28),if i%2==0 { color } else { accent },14.0)
+    }
+}
+priv fn atrium(mut s:Scene,p:V,flagship:bool) {
+    let hue:[u32;5]=[0xff5890,0xffaf39,0xa0ef2c,0x05ceb3,0xff7849]
+    let a=Frame {p}
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..7 {
+            let zone=a.shift(side*6.51,0.877,i.to_f32()*4.442-13.331)
+            let tint=hue[(i+1)%5]
+            if i%2==0 {
+                let sail=a.shift(side*5.471,7.943,i.to_f32()*4.441-13.341).roll(-side*0.359)
+                s.draw(M_SAIL,sail,v(8.184,2.631,4.251),tint,14.0)
+            }
+            if flagship || i%2==0 { flowerbed(mut s,zone,tint,PINK) }
+            let pot=zone.shift(side*1.19,3.42+(i%3).to_f32()*0.547,0.0)
+            let bottom=pot.p.y
+            s.beam(pot.p,v(pot.p.x,6.991,zone.p.z),0.049,INK)
+            s.draw(M_TRUNK,pot.roll(3.142),v(0.883,0.491,0.883),TANG)
+            s.draw(M_PIPE,pot.shift(0.0,0.192,0.0),v(1.01,0.142,1.01),PAPER)
+            s.draw(M_IRIS,pot.shift(0.0,0.177,0.0).yaw(bottom),v(2.16,1.077,2.206),0xa9e42d,14.0)
+            s.draw(M_IRIS,pot.roll(3.142),v(1.604,1.575,1.974),0x1bb775,14.0)
+            if flagship {
+                blossom(mut s,zone.shift(-side*1.246,1.249,0.411).yaw(-side*1.15).pitch(-0.37),0.827,tint)
+                s.draw(M_ROD,zone.shift(-side*1.23,0.608,0.41),v(0.082,1.312,0.082),0x177335)
+            }
+        }
+        s.rail(a.apply(v(9.35*side,6.531,15.5)),a.apply(v(9.35*side,6.531,-15.5)),MINT,false)
+        for j in [-1.0f32,1.0f32] {
+            s.rail(a.apply(v(side*9.35,6.531,15.56*j)),a.apply(v(0.0,9.945,15.56*j)),GOLD,false)
+        }
+        s.rail(a.apply(v(9.35*side,6.531,-15.5)),a.apply(v(side*8.6,0.82,-27.0)),TANG,false)
+    }
+    s.street_stamp(a.shift(0.0,0.149,3.318).p,5.633,3,-0.24)
+    let banner=a.shift(0.0,5.878,-13.01)
+    station_board(mut s,banner,3,9.774)
+    s.draw(M_BOX,banner.shift(0.0,2.433,0.0),v(9.418,0.158,0.163),INK)
+    if flagship { s.bunting(0.0,6.26,p.z+7.174,18.87,MINT) }
+}
+
+priv fn rooftop(mut s:Scene,p:V,side:f32,n:u64) {
+    let hue:[u32;4]=[0xff6391,0x29c471,GOLD,TANG]
+    let head=hue[n%4]
+    let deck=Frame {p}
+    let near=deck.shift(-side*8.643,0.103,0.0)
+    s.rail(near.apply(v(0.0,0.087,-12.877)),near.apply(v(0.0,0.087,12.877)),MINT,false)
+    for i in 0..3 {
+        let box=deck.shift(i.to_f32()*4.841-4.86,0.799,-8.72)
+        flowerbed(mut s,box,hue[(i+n)%4],GOLD)
+    }
+    parasol(mut s,deck.shift(side*4.2,0.066,8.803).p,5.321,head)
+    bench(mut s,deck.shift(-side*2.726,0.057,6.729),head)
+    s.street_stamp(deck.shift(-side*4.514,0.076,10.199).p,4.623,3)
+    let foot=Frame {p:v(p.x-side*9.49,0.0,p.z)}.yaw(-side*std.f32.HALF_PI)
+    s.draw(M_BOX,foot.shift(0.0,4.336,0.41),v(25.55,0.41,1.763),head)
+    s.draw(M_BOX,foot.shift(0.0,4.345,1.313),v(25.713,0.318,0.074),PAPER)
+    for i in 0..5 {
+        let stem=foot.shift(i.to_f32()*4.941-9.883,4.511,0.412)
+        s.draw(M_IRIS,stem,v(2.324,1.832,1.593),0x19b976,14.0)
+        s.draw(M_IRIS,stem.shift(0.0,-0.2,0.941).roll(std.f32.PI),v(2.053,1.139,1.093),if i%2==1 { 0x5bc230 } else { 0x1aa270 },14.0)
+    }
+    for next in [-1.0f32,1.0f32] {
+        let display=foot.shift(next*10.32,1.937,0.256)
+        s.draw(M_BOX,display,v(2.276,3.829,0.143),INK)
+        s.print(display.shift(0.0,0.0,0.101),2.083,3.472,98.0+((n+3)%7).to_f32())
+    }
+    let wall=near.shift(0.0,0.0,12.877)
+    if n<4 {
+        let next=8.2+(((n+1)*7)%5).to_f32()*3.8
+        s.rail(wall.p,v(wall.p.x,next+0.162,wall.p.z+27.24),head,false)
+        s.rail(v(wall.p.x,next+0.162,wall.p.z+27.24),v(side*9.782,0.978,wall.p.z+6.94),GOLD,false)
+    }
+}
+
+priv fn glass_gardens(mut s:Scene) {
+    atrium(mut s,v(0.0,0.0,83.0),true)
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..5 {
+            let z=i.to_f32()*53.0-110.0
+            let h=8.2+((i*7)%5).to_f32()*3.8
+            rooftop(mut s,v(side*23.0,h,z),side,i)
+            for dir in [-1.0f32,1.0f32] {
+                flowerbed(mut s,Frame {p:v(side*9.593,0.791,z+dir*3.49)},PINK,GOLD)
+            }
+            if i<4 {
+                let walkway=z+22.58
+                let b=Frame {p:v(side*12.761,3.991,walkway)}
+                s.draw(M_SAIL,b,v(10.31,2.42,6.429),if i%2==0 { MINT } else { PINK })
+                for u in [-1.0f32,1.0f32] {
+                    s.draw(M_ROD,b.shift(u*4.95,-1.906,-2.963),v(0.127,4.09,0.127),INK)
+                    s.draw(M_ROD,b.shift(u*4.95,-1.906,2.963),v(0.127,4.09,0.127),INK)
+                }
+                s.stall(v(side*13.713,0.0,walkway),-side*1.571,if i%2==0 { TANG } else { 0x23bf8d },(i+4).to_f32())
+                bench(mut s,Frame {p:v(side*8.0,0.0,z+9.31)}.yaw(-side*1.571),0x329350)
+                s.print(Frame {p:v(side*9.899,0.038,walkway-8.21)}.yaw(side*1.571).pitch(-1.571),9.481,3.691,80.0,17.0)
+            }
+        }
+        for i in 0..3 {
+            let z=i.to_f32()*87.0-93.0
+            atrium(mut s,v(88.0*side,0.0,z+25.0),false)
+            let top=Frame {p:v(63.0*side,7.111,z)}
+            for j in [-1.0f32,1.0f32] {
+                parasol(mut s,top.shift(6.041*j,0.0,7.941*j).p,5.435,if i%2==0 { PINK } else { 0x25cf7a })
+                s.planter(top.apply(v(8.32*j,0.0,0.0)),3.323,4.127,0x78c915)
+                flowerbed(mut s,top.shift(8.32*j,0.801,0.0),PINK,GOLD)
+            }
+            s.street_stamp(top.shift(0.0,0.047,0.0).p,9.16,3)
+            if i==2 { continue }
+            for k in 0..5 {
+                let f=top.shift(0.0,0.0,18.34+k.to_f32()*12.495)
+                let hue=if k%2==1 { GOLD } else { 0xff6953 }
+                s.draw(M_LOOP,f.pitch(1.571),v(7.493,1.176,9.456),hue)
+                s.draw(M_SAIL,f.shift(0.0,4.191,0.0),v(6.89,2.071,4.801),if k%2==0 { MINT } else { PINK },14.0)
+                for dir in [-1.0f32,1.0f32] {
+                    s.draw(M_IRIS,f.shift(2.871*dir,2.521,0.0).roll(std.f32.PI),v(1.656,1.911,1.474),0x37ce6a,14.0)
+                    blossom(mut s,f.shift(2.657*dir,2.901,0.34),0.981,PINK)
+                }
+            }
+        }
+        s.rail(v(side*9.39,6.488,98.51),v(side*14.371,19.703,110.76),GOLD,false)
+    }
+    s.bunting(0.0,8.961,57.6,27.788,PINK)
+}
+

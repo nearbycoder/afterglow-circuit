@@ -57,7 +57,7 @@ pub fn cloudline(mut s:Scene) {
         for i in 0..5 {
             let z=i.to_f32()*58.0-117.0
             let h=34.0+(i*7%5).to_f32()*8.0
-            s.tower(124.0,z,18.7,h,27.47,0x94afdf,0xf4dfc3,i)
+            if side>0.0 { s.tower(124.0,z,18.7,h,27.47,0x94afdf,0xf4dfc3,i) }
             if i%2==1 { s.tower(42.0*side,z+5.0,25.55,h*0.7,21.87,0x9bb9ff,MINT,1+i) }
         }
         for i in 0..2 {

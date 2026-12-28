@@ -1,0 +1,137 @@
+/// The Spillway's murals use the quadratic bank mesh instead of a flat
+/// decal. Centre and outer channels share exactly the same profile.
+namespace circuit
+
+priv fn stencil_run(mut s:Scene,x:f32,z:f32,away:f32,seed:u64,n:u64) {
+    for i in 0..n {
+        let zz=z+i.to_f32()*19.821
+        let pivot=Frame {p:v(x,0.037,zz)}.yaw(-away*std.f32.HALF_PI)
+        let paint=if i%3==0 { 81.0 } else { 77.0+((i+seed)%7).to_f32() }
+        s.draw(M_BANKPRINT,pivot,v(17.431,5.6,10.0),PAPER,17.0,1.0,1.0,paint)
+        s.draw(M_BANKPRINT,pivot.shift(-9.513,0.004,0.0),v(1.44,5.6,10.0),PAPER,17.0,1.0,1.0,91.0+((i+seed)%7).to_f32())
+    }
+}
+
+priv fn intake(mut s:Scene,f:Frame,r:f32,hue:u32) {
+    let drum=f.pitch(std.f32.HALF_PI)
+    s.draw(M_COUPLER,drum,v(r,r*0.242,r),hue,4.0)
+    s.draw(M_PIPE,drum,v(0.716*r,r*0.043,0.716*r),INK)
+    s.draw(M_LOOP,drum.shift(0.0,r*0.126,0.0),v(r*0.759,0.371,r*0.759),PAPER,5.0)
+    s.draw(M_PIPE,drum.shift(0.0,r*0.106,0.0),v(0.153*r,r*0.081,0.153*r),0x556289)
+    s.draw(M_PIPE,drum.shift(0.0,r*0.148,0.0),v(0.103*r,r*0.063,0.103*r),hue,5.0)
+    for i in 0..8 {
+        let a=f.roll(std.f32.TAU/8.0*i.to_f32())
+        s.draw(M_PIPE,a.shift(0.0,r*0.383,r*0.126).pitch(1.571),v(r*0.047,0.135,r*0.047),NIGHT)
+        s.draw(M_BOX,a.shift(0.0,r*0.21,r*0.139),v(r*0.011,r*0.269,0.068),STEEL)
+    }
+}
+
+priv fn spill_vent(side:f32,index:u64) -> Frame {
+    Frame {p:v(side*20.995,2.91,22.8+index.to_f32()*28.37)}.yaw(side*std.f32.HALF_PI)
+}
+
+priv fn pumping(mut s:Scene,rider:Rider,t:f32) {
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..4 {
+            let f=spill_vent(side,i)
+            if (f.p.z-rider.z).abs()<136.0 && (f.p.x-rider.x).abs()<124.0 {
+                s.draw(M_IMPELLER,f.shift(0.0,0.0,0.358).pitch(1.571).yaw(t*side*1.88+i.to_f32()),v(3.659,1.28,3.659),0x2dcab5)
+            }
+        }
+        for i in 0..3 {
+            let f=Frame {p:v(71.98*side,11.64,-92.0+i.to_f32()*41.0)}.yaw(-side*std.f32.HALF_PI)
+            if (f.p.z-rider.z).abs()<142.0 && (f.p.x-rider.x).abs()<133.0 {
+                s.draw(M_IMPELLER,f.shift(0.0,0.0,0.94).pitch(1.571).yaw(t*-1.28*side),v(7.41,2.2,7.41),0xf4ae38)
+            }
+        }
+    }
+}
+
+priv fn reservoir(mut s:Scene) {
+    for side in [-1.0f32,1.0f32] {
+        let hue=if side<0.0 { MINT } else { TANG }
+        let order:u64=if side<0.0 { 1 } else { 4 }
+        stencil_run(mut s,side*4.62,24.83,side,order,5)
+        for j in [-1.0f32,1.0f32] {
+            stencil_run(mut s,side*57.0,-101.13,j,if j>0.0 { 0 } else { 3 },6)
+            s.rail(v(57.0*side+12.42*j,6.504,-108.0),v(57.0*side+12.42*j,6.504,3.5),hue)
+        }
+        for i in 0..4 {
+            let f=spill_vent(side,i)
+            intake(mut s,f,4.95,hue)
+            s.collider(1.0,f.shift(0.0,0.0,0.25).p,v(0.82,4.31,4.4))
+            for dir in [-1.0f32,1.0f32] {
+                let anchor=f.shift(dir*2.98,0.0,0.0)
+                s.draw(M_BOX,anchor,v(0.57,5.77,0.8),STEEL)
+                s.draw(M_BOX,anchor.shift(0.0,0.0,0.452),v(0.177,5.21,0.147),hue,5.0)
+                s.print(f.shift(dir*7.264,-0.07,0.049),7.42,4.125,77.0+((i+order)%7).to_f32())
+            }
+            vent(mut s,v(3.522*side,0.008,f.p.z+1.4),1.571)
+        }
+        for i in 0..3 {
+            let f=Frame {p:v(71.98*side,11.64,-92.0+i.to_f32()*41.0)}.yaw(-side*std.f32.HALF_PI)
+            let pump=f.shift(0.0,0.12,-2.48)
+            s.solid(pump.p,v(4.963,12.46,14.231),0x424469,4.0)
+            s.draw(M_BOX,pump.shift(0.0,-6.006,2.55),v(14.08,0.811,0.467),hue,11.0)
+            intake(mut s,f,10.35,hue)
+            for dir in [-1.0f32,1.0f32] {
+                let tube=pump.shift(dir*5.613,1.24,1.42)
+                s.draw(M_PIPE,tube,v(1.294,16.34,1.294),hue,4.0)
+                s.draw(M_COUPLER,tube.shift(0.0,7.32,0.0),v(1.82,1.314,1.82),STEEL)
+                s.draw(M_PIPE,tube.shift(0.0,8.19,0.0),v(1.231,0.032,1.231),INK)
+            }
+            s.print(f.shift(0.0,5.59,0.026),9.68,0.818,109.0,16.0)
+            s.rail(v(side*72.39,18.31,f.p.z+6.99),v(side*72.39,18.31,f.p.z-6.99),GOLD,false)
+            if i<2 {
+                s.rail(v(side*72.39,18.31,f.p.z+6.99),v(side*72.39,18.31,f.p.z+34.01),MINT,false)
+                s.beam(f.shift(0.0,4.76,-3.32).p,f.shift(0.0,4.76,-3.32).p.plus(v(0.0,0.0,41.0)),1.64,hue,M_PIPE,4.0)
+            }
+        }
+        s.kicker(v(side*73.94,2.8,15.42),6.37,5.6,15.84,0.0,TANG,false)
+        s.rail(v(side*72.39,18.31,-3.01),v(side*73.72,6.02,8.91),GOLD,false)
+        s.rail(v(side*72.39,18.31,-98.99),v(side*69.87,6.601,-111.5),GOLD,false)
+        s.print(Frame {p:v(side*57.0,0.034,-41.0)}.pitch(-1.571),4.08,7.66,95.0,17.0)
+        s.street_stamp(v(side*105.0,8.614,32.0),12.58,4)
+        for j in 0..12 {
+            let y=10.31
+            let z=75.0-j.to_f32()*8.159
+            let pipe=Frame {p:v(side*114.8,y,z)}.pitch(1.571)
+            s.draw(M_PIPE,pipe,v(2.956,8.26,2.956),0x4d5074,4.0)
+            s.draw(M_COUPLER,pipe,v(3.85,1.084,3.85),hue,4.0)
+            s.draw(M_BOX,pipe.shift(0.0,0.0,1.108),v(3.781,1.32,1.23),INK)
+        }
+        s.rail(v(side*114.8,11.952,79.15),v(side*114.8,11.952,-18.67),hue,false)
+        s.rail(v(side*106.72,8.889,78.75),v(side*114.8,11.952,64.02),GOLD,false)
+        for i in 0..18 {
+            let z=16.679+i.to_f32()*5.534
+            s.block(v(side*4.21,0.019,z),v(0.423,0.029,4.92),if i%3==0 { PAPER } else { hue })
+            s.block(v(side*15.21,5.611,z),v(0.812,0.033,4.99),if i%2==0 { hue } else { INK })
+        }
+        for g in 0..2 {
+            let z=if g==0 { 72.5f32 } else { 29.58f32 }
+            let h=if g==0 { 12.812f32 } else { 15.37f32 }
+            s.solid(v(side*19.23,(h+5.52)*0.5,z),v(1.37,h-5.52,1.37),STEEL,4.0)
+            s.beam(v(side*19.23,h-3.955,z),v(side*14.06,h,z),0.46,STEEL)
+            s.draw(M_BOX,Frame {p:v(side*19.22,7.762,z)},v(1.412,2.69,1.409),GOLD,11.0)
+            if side>0.0 {
+                s.part(M_TRUSS,v(0.0,h,z),v(39.6,1.45,1.512),STEEL)
+                s.rail(v(-19.68,h+0.817,z),v(19.68,h+0.817,z),hue,false)
+                if g==0 { station_board(mut s,Frame {p:v(0.0,h-2.571,z)},4,12.354) }
+                else { s.bunting(0.0,h-0.835,z,37.87,hue) }
+            }
+        }
+        s.rail(v(side*17.223,13.629,72.5),v(side*17.223,6.12,89.621),GOLD,false)
+        s.rail(v(side*17.223,13.629,72.5),v(side*17.223,16.187,29.58),MINT,false)
+        s.rail(v(side*17.223,16.187,29.58),v(side*3.151,8.894,-7.59),GOLD,false)
+        soundsystem(mut s,Frame {p:v(side*10.26,0.0,-6.56)},hue,4)
+        s.print(Frame {p:v(side*5.6,8.61,-41.44)}.pitch(-1.571),7.77,4.41,81.0,17.0)
+    }
+    s.street_stamp(v(0.0,0.021,83.86),5.17,4,-0.099)
+    for i in 0..3 {
+        let arch=Frame {p:v(0.0,0.0,-6.924+i.to_f32()*0.531)}.pitch(1.571)
+        s.draw(M_LOOP,arch,v(24.6,5.64,16.18),if i%2==0 { MINT } else { INK },5.0)
+    }
+    s.rail(v(-4.3,8.76,-6.91),v(-4.3,8.76,-74.937),PINK,false)
+    s.print(Frame {p:v(0.0,8.133,-6.455)},21.37,0.882,109.0,16.0)
+}
+

@@ -2050,5 +2050,221 @@
     "vertices": 203,
     "lodTriangles": 163,
     "lodError": 0.0047988
+  },
+  {
+    "name": "sides",
+    "mesh": 114,
+    "triangles": 84,
+    "min": [
+      -0.432,
+      0,
+      -0.0335
+    ],
+    "max": [
+      0.515,
+      2.136,
+      0.0335
+    ],
+    "vertices": 154,
+    "lodTriangles": 84,
+    "lodError": 0
+  },
+  {
+    "name": "speaker",
+    "mesh": 115,
+    "triangles": 560,
+    "min": [
+      -0.5,
+      -0.171,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      0.094,
+      0.5
+    ],
+    "vertices": 483,
+    "lodTriangles": 380,
+    "lodError": 0.0087686
+  },
+  {
+    "name": "barrel",
+    "mesh": 116,
+    "triangles": 408,
+    "min": [
+      -0.5,
+      -0.5,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "vertices": 455,
+    "lodTriangles": 408,
+    "lodError": 0
+  },
+  {
+    "name": "cleat",
+    "mesh": 117,
+    "triangles": 264,
+    "min": [
+      -0.5,
+      0,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      1,
+      0.5
+    ],
+    "vertices": 234,
+    "lodTriangles": 264,
+    "lodError": 0
+  },
+  {
+    "name": "coupler",
+    "mesh": 118,
+    "triangles": 576,
+    "min": [
+      -0.5,
+      -0.49,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      0.5,
+      0.5
+    ],
+    "vertices": 600,
+    "lodTriangles": 576,
+    "lodError": 0
+  },
+  {
+    "name": "impeller",
+    "mesh": 119,
+    "triangles": 28,
+    "min": [
+      -0.46892807,
+      -0.015,
+      -0.44934866
+    ],
+    "max": [
+      0.4669631,
+      0.073,
+      0.47997966
+    ],
+    "vertices": 56,
+    "lodTriangles": 28,
+    "lodError": 0
+  },
+  {
+    "name": "shadea",
+    "mesh": 120,
+    "triangles": 84,
+    "min": [
+      -0.49800003,
+      -0.23,
+      -0.49800003
+    ],
+    "max": [
+      0.49800003,
+      0.8038964,
+      0.49800003
+    ],
+    "vertices": 168,
+    "lodTriangles": 84,
+    "lodError": 0
+  },
+  {
+    "name": "shadeb",
+    "mesh": 121,
+    "triangles": 84,
+    "min": [
+      -0.49800003,
+      -0.23,
+      -0.49800003
+    ],
+    "max": [
+      0.49800003,
+      0.8038964,
+      0.49800003
+    ],
+    "vertices": 168,
+    "lodTriangles": 84,
+    "lodError": 0
+  },
+  {
+    "name": "iris",
+    "mesh": 122,
+    "triangles": 32,
+    "min": [
+      -0.34190887,
+      0,
+      -0.4244492
+    ],
+    "max": [
+      0.495,
+      0.872,
+      0.3928061
+    ],
+    "vertices": 64,
+    "lodTriangles": 32,
+    "lodError": 0
+  },
+  {
+    "name": "kite",
+    "mesh": 123,
+    "triangles": 4,
+    "min": [
+      -0.51,
+      -0.5,
+      0
+    ],
+    "max": [
+      0,
+      0.5,
+      0.087
+    ],
+    "vertices": 8,
+    "lodTriangles": 4,
+    "lodError": 0
+  },
+  {
+    "name": "sail",
+    "mesh": 124,
+    "triangles": 40,
+    "min": [
+      -0.5,
+      -0.4625,
+      -0.5
+    ],
+    "max": [
+      0.5,
+      0.119,
+      0.5
+    ],
+    "vertices": 80,
+    "lodTriangles": 40,
+    "lodError": 0
+  },
+  {
+    "name": "bankprint",
+    "mesh": 125,
+    "triangles": 26,
+    "min": [
+      -0.5,
+      0.015625,
+      -0.9375
+    ],
+    "max": [
+      0.5,
+      0.87890625,
+      -0.125
+    ],
+    "vertices": 52,
+    "lodTriangles": 26,
+    "lodError": 0
   }
 ]
