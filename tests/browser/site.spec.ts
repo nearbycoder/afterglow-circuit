@@ -34,7 +34,7 @@ test('cover, handsets, live skater viewer and deep links to the street',async({p
    await expect(page.locator('.bayCaption h3')).toHaveText(districts[6].local);
    await take('mobile-map');
    await page.locator('.flipSide').click();
-   await page.locator('.bayFrame .scene').click();
+   await page.locator('.bayFrame .cityShot').click();
    await expect(page.locator('dialog img')).toHaveAttribute('src',/district-6.webp$/);
    await page.keyboard.press('ArrowRight');
    await expect(page.locator('dialog img')).toHaveAttribute('src',/district-0.webp$/);
@@ -51,12 +51,12 @@ test('cover, handsets, live skater viewer and deep links to the street',async({p
  await expect(page.locator('.storyBit h2')).toHaveText('Remix the city');
  await page.locator('.storyBit [data-prev]').click();
  await expect(page.locator('.storyBit h2')).toHaveText('Beat your ghost');
- await page.locator('.features .scene').click();
+ await page.locator('.features .cityShot').click();
  await page.locator('dialog [data-next]').click();
  await expect(page.locator('dialog img')).toHaveAttribute('src',/ride-3.webp$/);
  await page.locator('[data-close]').click();
  await page.locator('.mast [href="#skaters"]').click();
- const turn=page.locator('.turntable');
+ const turn=page.locator('.skaterStage');
  await page.locator('.switcher button').nth(1).click();
  await expect(turn.locator('canvas')).toHaveCSS('opacity','1');
  await expect(turn).toContainText('Drag to rotate');

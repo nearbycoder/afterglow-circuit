@@ -44,7 +44,7 @@ function Turntable({id}:{id:number}){
  function turn(x:number,y:number){
   set(p=>({...p,angle:p.angle+x,elevation:Math.min(.51,Math.max(-.24,p.elevation+y))}));
  }
- return <div className="turntable">
+ return <div className="skaterStage">
   <img alt={crew[id].name+' in the game'} src={base+'stills/crew-'+id+'.webp'}/>
   <canvas ref={ref} aria-label={'Rotate '+crew[id].nick+' with the arrow keys or drag'} aria-hidden={!!status} tabIndex={status?-1:0} style={{opacity:status?0:1}}
    onPointerDown={e=>{

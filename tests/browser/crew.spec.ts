@@ -10,6 +10,9 @@ test('wardrobe rotates, frames facial features, tracks skates and retains edits'
  await click('tab-Crew');
  const turn=page.locator('#model'),stage=page.locator('#stage');
  await expect(turn).toBeVisible();
+ const rack=await page.locator('.gear-page .rack').boundingBox(),frame=await turn.boundingBox();
+ expect(frame!.x+frame!.width,'model must not cover outfit buttons').toBeLessThanOrEqual(rack!.x+1);
+ await expect(page.locator('[data-act=skater-5]')).toBeInViewport({ratio:.95});
  await expect(page.locator('.faces button')).toHaveCount(crew.length);
  const settle=()=>page.evaluate(()=>new Promise<void>(res=>{
   const start=performance.now();

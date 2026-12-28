@@ -50,11 +50,11 @@ main {--paper:#f6f4e6;--dots:radial-gradient(circle,#0e133023 1px,transparent 1.
 .districtIndex button[aria-pressed=true] {padding-left:.43em;z-index:1}
 .districtIndex button:hover {padding-left:.47em}
 .bayFrame {position:relative;isolation:isolate;border:4px solid var(--ink);background:var(--ink);box-shadow:7px 7px var(--spot),10px 10px var(--ink)}
-.scene {position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#142e70}
-.scene img,.printFrame>img {width:100%;height:100%;object-fit:cover;animation:wipe .28s cubic-bezier(.12,.8,.24,1)}
-.scene>svg,.reelHead button {display:grid;place-items:center;background:var(--ink);color:white;transition:.18s}
-.scene>svg {position:absolute;width:42px;height:42px;bottom:16px;right:16px;padding:11px}
-.scene:hover>svg,.reelHead button:hover {color:var(--electric);scale:1.12}
+.cityShot {position:relative;display:block;width:100%;aspect-ratio:16/9;overflow:hidden;background:#142e70}
+.cityShot img,.printFrame>img {width:100%;height:100%;object-fit:cover;animation:wipe .28s cubic-bezier(.12,.8,.24,1)}
+.cityShot>svg,.reelHead button {display:grid;place-items:center;background:var(--ink);color:white;transition:.18s}
+.cityShot>svg {position:absolute;width:42px;height:42px;bottom:16px;right:16px;padding:11px}
+.cityShot:hover>svg,.reelHead button:hover {color:var(--electric);scale:1.12}
 .flipSide {position:absolute;top:15px;left:15px;font-size:clamp(15px,1.2vw,22px);padding:.72em .88em;background:var(--ink);color:white;border:1.5px solid white;box-shadow:3px 3px var(--ink)}
 .flipSide:hover {color:var(--electric)}
 .flipSide svg {width:1.12em;height:1.12em}
@@ -72,7 +72,7 @@ main {--paper:#f6f4e6;--dots:radial-gradient(circle,#0e133023 1px,transparent 1.
 .bayCaption .stamp:hover,.edition .stamp:hover,.bayCaption .stamp:focus-visible,.edition .stamp:focus-visible {background:var(--blue)}
 .features {background:var(--ink)}
 .featureTop {display:grid;grid-template-columns:61% 1fr;gap:5%;align-items:center}
-.features .scene {box-shadow:-6px 6px var(--electric)}
+.features .cityShot {box-shadow:-6px 6px var(--electric)}
 .overline {font-size:clamp(16px,1.37vw,24px);letter-spacing:.09em;color:var(--electric)}
 .storyBit h2 {font-size:clamp(46px,5.5vw,99px);line-height:.96;margin-top:.24em;text-wrap:balance}
 .storyBit p {margin:.88em 0 1.3em}
@@ -115,10 +115,10 @@ body:has(.lightbox[open]) {overflow:hidden}
 .castDetails blockquote {font:italic 800 clamp(21px,2vw,36px)/1.09 var(--head);letter-spacing:.01em;margin:0 0 .48em}
 .castDetails p {max-width:31em;margin:0 0 1.25em}
 .castDetails .overline {color:var(--electric)}
-.turntable,.turntable img,.turntable canvas {position:absolute;inset:0;width:100%;height:100%}
-.turntable canvas {cursor:grab;touch-action:none}
-.turntable canvas:active {cursor:grabbing}
-.turntable canvas:focus-visible {outline:4px solid var(--spot)}
+.skaterStage,.skaterStage img,.skaterStage canvas {position:absolute;inset:0;width:100%;height:100%}
+.skaterStage canvas {cursor:grab;touch-action:none}
+.skaterStage canvas:active {cursor:grabbing}
+.skaterStage canvas:focus-visible {outline:4px solid var(--spot)}
 .spinNote,.magnify {position:absolute;background:var(--ink);font-size:clamp(15px,1.22vw,24px)}
 .spinNote {top:0;left:0;padding:.53em .78em .63em;pointer-events:none}
 .spinNote svg {height:1.18em;width:1.18em;color:var(--electric)}
@@ -244,7 +244,7 @@ footer small {grid-column:1/-1;border-top:1px solid #ffffff45;padding:2em 0 0;co
  .districtIndex button[aria-pressed=true] {padding-left:.23em}
  .bayFrame {border-width:3px;box-shadow:4px 4px var(--spot),6px 6px var(--ink)}
  .flipSide {top:9px;left:9px;font-size:13px;gap:.25em;padding:.55em}
- .scene>svg {width:36px;height:36px;bottom:9px;right:9px;padding:9px}
+ .cityShot>svg {width:36px;height:36px;bottom:9px;right:9px;padding:9px}
  .bayNet button {border-width:2px;box-shadow:2px 2px var(--ink);font-size:clamp(16px,4.35vw,24px)}
  .gridMap+.flipSide {top:8px;left:auto;right:8px}
  .bayNet svg:last-child {display:none}
@@ -258,7 +258,7 @@ footer small {grid-column:1/-1;border-top:1px solid #ffffff45;padding:2em 0 0;co
  .storyBit .advance {grid-area:1/2}
  .storyBit p {min-height:4.2em}
  .contactStrip {grid-template-columns:repeat(4,1fr);gap:12px;margin-top:23px}
- .features .scene {box-shadow:-4px 4px var(--electric)}
+ .features .cityShot {box-shadow:-4px 4px var(--electric)}
  .contactStrip button[aria-pressed=true],.rosterIndex button[aria-pressed=true] {outline:2.5px solid var(--electric);outline-offset:2px}
  .roster .deckHead {gap:22px;margin-bottom:32px}
  .switcher {align-self:start;margin-left:3px;padding:4px}

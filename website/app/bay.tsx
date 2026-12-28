@@ -61,7 +61,7 @@ export function City({show}:{show:Show}){
           style={{gridArea:(z.z/288+3)+'/'+(z.x/288+2),'--zone':z.color} as CSSProperties}><span>{two(n)}</span></button>)}
         <Compass aria-label="North is up"/>
        </div>
-      </div>:<button className="scene" aria-label={'Enlarge '+d.name} onClick={()=>show({type:'district',index:i})}>
+      </div>:<button className="cityShot" aria-label={'Enlarge '+d.name} onClick={()=>show({type:'district',index:i})}>
        <img key={i} src={path('district',i)} loading="lazy" alt={places[i]} width={1920} height={1080}/><Expand/>
       </button>}
       <button className="flipSide" onClick={()=>change(!map)} aria-pressed={map}>{map?<><Camera/>Street view</>:<><MapIcon/>View map</>}</button>
@@ -82,7 +82,7 @@ export function Features({show}:{show:Show}){
  const shot=shots[i];
  return <section className="features" aria-label="Gameplay and screenshots"><div className="spread">
   <div className="featureTop">
-   <button className="scene" aria-label={'Enlarge '+shot[1]} onClick={()=>show({type:'ride',index:i})}>
+   <button className="cityShot" aria-label={'Enlarge '+shot[1]} onClick={()=>show({type:'ride',index:i})}>
     <img key={i} loading="lazy" src={path('ride',i)} alt={shot[0]} width={1920} height={1080}/><Expand/>
    </button>
    <div className="storyBit" aria-live="polite"><span className="overline">Gameplay &nbsp; / &nbsp; {two(i)} of 08</span>
