@@ -2,8 +2,22 @@ import assert from 'node:assert/strict';
 import {R,R0} from '../game/schema';
 import {Playback,FrameGate} from '../game/playback';
 import {Action,Button,controls,button,PadReader,bindings,stick,padBits,padCommand} from '../game/bindings';
+import {IntentQueue} from '../game/intent';
 import {engine} from './bench';
 const eps=(a:number,b:number,t=.0001)=>assert.ok(Math.abs(a-b)<t,`${a} ≠ ${b}`);
+
+const queue=new IntentQueue();
+queue.push(Action.Slide,-1,.1);
+queue.brake(0,0);
+assert.deepEqual(queue.first,{bits:Action.Slide,gas:-1,turn:.1});
+queue.consume();
+queue.push(Action.Slide,0,0);queue.brake(-1,.71);queue.brake(0,0);
+assert.deepEqual(queue.first,{bits:Action.Slide,gas:-1,turn:.71});
+queue.consume();
+queue.push(Action.Jump,1,0);queue.push(Action.Flip,0,-1);queue.push(Action.Grab,1,1);
+assert.deepEqual(queue.first,{bits:Action.Jump|Action.Flip,gas:0,turn:-1});
+queue.consume();assert.deepEqual(queue.first,{bits:Action.Grab,gas:1,turn:1});
+queue.clear();assert.equal(queue.pressed,0);
 
 const reader=new PadReader();
 const device=(index:number,axes:number[]=[],pressed:number[]=[],rt=0)=>({

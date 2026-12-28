@@ -248,7 +248,8 @@ export async function start(root:HTMLElement){
     if(next>=0&&!city.zones.has(next)){debt=0;break}
     p[R.grip]=1-rain*.15;
     playback.capture(p);
-    k.step(input.gas,input.turn,input.held,input.pressed,steer);
+    const action=input.pending;
+    k.step(action?.gas??input.gas,action?.turn??input.turn,input.held|input.pressed,input.pressed,steer);
     if(run.event)run.tick(lights[run.event.zone],go);
     input.consume();debt-=fixedStep;
     if(run.event&&run.state[C.outcome])break;

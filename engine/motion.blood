@@ -145,6 +145,9 @@ pub struct Rider {
     pub pivot_yaw: f32 = 0.0
     pub pivot_wait: f32 = 0.0
     pub pivot_cd: f32 = 0.0
+    pub braking: f32 = 0.0
+    pub brake_loss: f32 = 0.0
+    pub pivot_release: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -220,7 +223,12 @@ priv fn advance(mut p: Rider) {
 /// through the arc so a keyboard tap and a thumb flick have the same radius.
 priv const TURN_TIME:f32 = 0.35
 priv fn pivot(mut p:Rider,gas:f32,turn:f32,held:u32,pressed:u32) {
+    if gas> -0.62 || !ground_mode(p.mode) || p.bail>0.0 || p.pivot_cd>0.0 {
+        p.braking=0.0
+        p.brake_loss=0.0
+    }
     if !ground_mode(p.mode) || p.bail>0.0 {
+        p.pivot_release=0.0
         p.pivot=0.0
         p.pivot_wait=0.0
         return
@@ -228,11 +236,17 @@ priv fn pivot(mut p:Rider,gas:f32,turn:f32,held:u32,pressed:u32) {
     if pressed&SLIDE!=0 && p.pivot_cd<=0.0 { p.pivot_wait=0.135*p.tolerance }
     if p.pivot_wait<=0.0 || gas> -0.62 || held&BOOST!=0 { return }
     p.pivot_wait=0.0
+    // Brake-first and slide-first chords share a grace window. Feed back only
+    // energy lost to the brake, spread over the carve. Impacts, long stops and
+    // ordinary coasting never generate a burst of extra speed.
+    let grace=0.135*p.tolerance
+    let overlap=((grace+0.125-p.braking)/0.125).clamp(0.0,1.0)
+    p.pivot_release=if p.speed>1.0 { p.brake_loss.min(5.2)*overlap*0.91 } else { 0.0 }
     p.pivot=TURN_TIME
     p.pivot_cd=0.77
     p.pivot_yaw=p.yaw
     p.pivot_side=if turn< -0.12 || turn.abs()<=0.12 && p.lean< -0.18 { -1.0 } else { 1.0 }
-    if p.speed>4.0 { credit(mut p,60,148.0) }
+    if p.speed+p.pivot_release>4.0 { credit(mut p,60,148.0) }
     p.style_cd=0.48
     p.squash=p.squash.max(0.41)
 }
@@ -251,7 +265,7 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
         p.lean=ease(p.lean,p.pivot_side*arc*0.85,20.0)
         p.yaw=angle(p.pivot_yaw+std.f32.PI*eased*p.pivot_side)
         p.travel=angle(p.yaw-0.43*arc*p.pivot_side)
-        p.speed=(p.speed*(1.0-0.35*DT)).max(0.0)
+        p.speed=(p.speed*(1.0-0.35*DT)+p.pivot_release*DT/TURN_TIME).max(0.0)
         p.thrust=ease(p.thrust,0.0,17.0)
         return
     }
@@ -262,7 +276,12 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
         p.boost_m+=p.speed*DT
         p.speed=ease(p.speed.max(11.0),if hot { 33.0 } else { 29.0 },4.3)
     } else if gas< -0.1 {
+        let before=p.speed
         p.speed=(p.speed+gas*DT*(if grounded { 29.0 } else { 7.0 })).max(0.0)
+        if grounded && gas<= -0.62 && p.pivot_cd<=0.0 {
+            p.braking=(p.braking+DT).min(1.0)
+            p.brake_loss=(p.brake_loss+before-p.speed).min(5.2)
+        }
     } else if gas>0.0 && !drift {
         let top=19.8+if hot { 2.2 } else { 0.0 }
         let power=if grounded { 1.0 } else if p.mode==RAIL { 0.54 } else { 0.26 }

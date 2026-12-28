@@ -1,3 +1,4 @@
+import {IntentQueue} from './intent';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
 const clip=(n:number)=>Math.max(-1,Math.min(1,n));
@@ -15,7 +16,7 @@ export class Input {
  buttons=new Map<number,HTMLElement>();
  reader=new PadReader();
  device:Device=matchMedia('(pointer:coarse)').matches?'touch':'keyboard';
- held=0;pressed=0;gas=0;turn=0;look=0;
+ held=0;gas=0;turn=0;look=0;
  orbit=0;tilt=0;orbitTime=0;
  zoom=0;
  joyX=0;joyY=0;
@@ -32,7 +33,9 @@ export class Input {
  unlock:()=>void=()=>{};
  private priorPad=0;
  private padSuppress=0;
- private queued:number[]=[];
+ private queued=new IntentQueue();
+ get pending(){return this.queued.first}
+ get pressed(){return this.queued.pressed}
  private middle=false;
  private actuator?:GamepadHapticActuator;
  private resetStick:()=>void=()=>{};
@@ -44,17 +47,19 @@ export class Input {
   this.device=next;
   this.deviceChange(next);
  }
- private push(mask:number){
-  if(!mask)return;
-  // Keep distinct taps that landed inside the same animation frame. A jump
-  // and a trick pressed together still reach the same fixed simulation step.
-  if(this.pressed&mask||(this.pressed&480&&mask&480)){
-   if(this.queued.length<5)this.queued.push(mask);
-  }else this.pressed|=mask;
+ private sampleAxes(){
+  const {x,y}=this.reader.value;
+  const down=(a:string,b:string)=>+(this.keys.has(a)||this.keys.has(b));
+  this.turn=clip((down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+(this.gamepad?x:0)+this.joyX)*this.turnRate);
+  const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
+  this.gas=clip(down('KeyW','ArrowUp')-down('KeyS','ArrowDown')-(this.gamepad?y:0)+push);
+  this.queued.brake(this.gas,this.turn);
  }
- consume(){
-  this.pressed=this.queued.shift()??0;
+ private push(bits:number){
+  if(!bits)return;
+  this.sampleAxes();this.queued.push(bits,this.gas,this.turn);
  }
+ consume(){this.queued.consume()}
  constructor(public canvas:HTMLCanvasElement,signal:AbortSignal){
   const opts={signal};
   window.addEventListener('keydown',e=>{
@@ -73,6 +78,7 @@ export class Input {
     if(!menu&&!this.isMenu()){
      if(!this.keys.has(e.code))this.push(controls[e.code]);
      this.keys.add(e.code);
+     if(steerKeys.has(e.code))this.sampleAxes();
     }
    }
   },opts);
@@ -150,6 +156,7 @@ export class Input {
     if(p.y>.26)this.cruising=true;
     if(p.y<-.16)this.cruising=false;
    }
+   this.sampleAxes();
    const l=Math.max(1,Math.hypot(x,y));
    thumb.style.transform='translate('+(x/l*r.width*.296)+'px,'+(y/l*r.height*.296)+'px)';
   };
@@ -198,11 +205,7 @@ export class Input {
   for(const code of this.keys)held|=controls[code]||0;
   for(const code of this.touch.values())held|=controls[code]||0;
   this.held=held|buttons|(this.middle?Action.Jump:0);
-  const down=(a:string,b:string)=>+(this.keys.has(a)||this.keys.has(b));
-  const analogX=this.gamepad?frame.x:0,analogY=this.gamepad?-frame.y:0;
-  this.turn=clip((down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+analogX+this.joyX)*this.turnRate);
-  const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
-  this.gas=clip(down('KeyW','ArrowUp')-down('KeyS','ArrowDown')+analogY+push);
+  this.sampleAxes();
   this.orbitTime=Math.max(0,this.orbitTime-dt);
   if(!this.orbiting){
    // Return along the short arc, even if the player swung all the way around.
@@ -218,7 +221,7 @@ export class Input {
   this.keys.clear();this.touch.clear();
   for(const el of this.buttons.values())el.classList.remove('held');
   this.buttons.clear();this.resetStick();
-  this.held=this.pressed=this.gas=this.look=this.turn=this.priorPad=this.orbitTime=0;
-  this.pointer=-1;this.queued.length=0;this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
+  this.held=this.gas=this.look=this.turn=this.priorPad=this.orbitTime=0;
+  this.pointer=-1;this.queued.clear();this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
 }

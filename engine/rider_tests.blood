@@ -156,3 +156,23 @@ test "brake and slide can be staggered, interrupted, or held without repeating" 
     for _ in 0..156 {step(mut r,ground,-1.0,0.0,SLIDE,0,0.0)}
     assert r.pivot==0.0 && r.yaw.abs()>3.139 && r.speed<=0.1
 }
+
+test "a slow input frame before Slide preserves Switchback momentum without rewarding full stops" {
+    let ground=[street()]
+    let p=Rider { speed:12.0 }
+    for _ in 0..15 { step(mut p,ground,-1.0,0.0,0,0,0.0) }
+    assert p.speed<8.5
+    step(mut p,ground,-1.0,0.0,SLIDE,SLIDE,0.0)
+    for _ in 0..41 {
+        let old=p.speed
+        step(mut p,ground,0.0,0.0,0,0,0.0)
+        assert p.speed-old<0.14
+    }
+    assert p.yaw.abs()>3.139 && p.speed>9.7 && p.speed<11.0
+    let r=Rider { speed:12.0 }
+    for _ in 0..60 { step(mut r,ground,-1.0,0.0,0,0,0.0) }
+    assert r.speed==0.0
+    step(mut r,ground,-1.0,0.0,SLIDE,SLIDE,0.0)
+    for _ in 0..45 { step(mut r,ground,0.0,0.0,0,0,0.0) }
+    assert r.speed==0.0 && r.pivot_release==0.0
+}
