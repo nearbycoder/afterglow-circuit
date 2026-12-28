@@ -1,0 +1,131 @@
+/// A circuit consists of two straight lanes and two tangent half turns.
+/// Local coordinates keep these loops independent of district streaming.
+namespace circuit
+@derive(Copy)
+priv struct Promenade {
+    pub axis:f32,pub low:f32,pub high:f32,pub level:f32,pub broad:f32,pub across:bool
+}
+priv fn lane(axis:f32,low:f32,high:f32,broad:f32=0.721,level:f32=0.0,across:bool=false) -> Promenade {
+    Promenade {axis,low,high,broad,level,across}
+}
+priv fn walks(zone:u32) -> [Promenade;8] {
+    match zone {
+        0=>[
+            lane(3.272,32.3,108.4,0.521),lane(-7.179,60.482,127.3,0.539),
+            lane(11.248,98.715,112.42,0.621,0.111),lane(-11.27,54.612,81.31,0.702,0.111),
+            lane(-7.202,-124.45,8.03,0.566),lane(-1.81,-53.84,52.92,1.162,0.0,true),
+            lane(-38.857,-115.33,120.81,1.211),lane(38.98,-112.0,121.43,1.378)
+        ],
+        1=>[
+            lane(-8.51,12.12,124.4,1.073),lane(8.609,31.64,123.4,0.922),
+            lane(8.232,-122.4,30.12,0.965),lane(-8.678,-126.0,8.321,1.007),
+            lane(-3.91,-56.618,57.143,1.055,0.0,true),lane(37.498,-122.9,77.7,1.493),
+            lane(-37.78,-121.5,78.554,1.378),lane(124.418,-112.0,115.64,1.184,0.0,true)
+        ],
+        2=>[
+            lane(14.28,12.5,93.919,1.036),lane(-9.458,73.91,100.17,0.56),
+            lane(4.9,71.19,99.43,0.782),lane(-13.25,74.82,99.741,0.617),
+            lane(-34.837,-124.52,93.4,1.105),lane(-6.688,-86.732,87.12,1.38,0.0,true),
+            lane(86.653,-118.86,93.04,1.491),lane(-49.851,-119.0,120.74,1.352,0.0,true)
+        ],
+        3=>[
+            lane(-2.745,55.18,106.7,0.698),lane(2.945,70.31,95.941,0.817,0.122),
+            lane(5.56,101.2,132.4,1.347),lane(-5.462,101.2,130.1,1.13),
+            lane(5.343,-125.78,37.59,0.691),lane(-5.31,-119.32,36.84,0.791),
+            lane(-40.183,-120.34,122.61,1.395),lane(41.2,-117.0,121.52,1.352)
+        ],
+        4=>[
+            lane(-3.074,13.316,117.5,0.765),lane(3.41,54.868,128.174,0.731),
+            lane(23.456,9.189,125.472,1.034),lane(-23.968,12.219,119.571,1.053),
+            lane(3.374,-80.21,-12.792,0.734),lane(96.417,-114.529,112.518,0.777),
+            lane(-35.631,-121.101,102.561,1.371),lane(35.172,-118.45,114.9,1.212)
+        ],
+        5=>[
+            lane(-3.741,48.48,90.54,0.889),lane(3.497,47.6,89.43,0.758),
+            lane(6.923,9.22,124.636,0.59),lane(-8.013,-41.227,121.32,0.54),
+            lane(-29.632,-120.32,124.312,1.242),lane(29.468,-123.14,118.03,1.278),
+            lane(-72.742,-116.46,116.421,1.533),lane(73.889,-123.0,123.647,1.463)
+        ],
+        _=>[
+            lane(82.436,-91.742,6.213,1.007,16.05,true),lane(-2.88,70.318,97.12,0.713,16.01),
+            lane(2.776,70.241,97.42,0.715,16.01),lane(82.283,17.673,95.38,1.008,16.05,true),
+            lane(0.0,-93.33,95.133,1.398,16.041,true),lane(-82.089,-96.612,96.825,1.053,16.05,true),
+            lane(-25.821,-106.233,108.33,1.442,0.0,true),lane(-1.861,-10.123,48.466,1.192,16.041)
+        ]
+    }
+}
+
+priv fn perimeter(path:Promenade) -> f32 { 2.0*(path.high-path.low)+std.f32.TAU*path.broad }
+
+priv fn stroll(path:Promenade,distance:f32) -> Frame {
+    let run=path.high-path.low
+    let r=path.broad
+    let arc=r*std.f32.PI
+    let u=distance.rem_euclid(perimeter(path))
+    let z=path.high
+    let x=r
+    let yaw=0.0f32
+    if u<run { z-=u }
+    else if u<run+arc {
+        yaw=(u-run)/r
+        x=r*yaw.cos()
+        z=path.low-r*yaw.sin()
+    } else if u<2.0*run+arc {
+        yaw=std.f32.PI
+        x= -r
+        z=path.low+u-run-arc
+    } else {
+        yaw=std.f32.PI+(u-2.0*run-arc)/r
+        x=r*yaw.cos()
+        z=path.high-r*yaw.sin()
+    }
+    let h=path.level
+    if path.across { Frame {p:v(z,h,path.axis-x)}.yaw(yaw+std.f32.HALF_PI) }
+    else { Frame {p:v(path.axis+x,h,z)}.yaw(yaw) }
+}
+
+/// The walk audit samples the production trajectories against shipped collision.
+@export("ac_walks")
+pub fn walk_sample(zone:u32,phase:f32,mut out:[V]) -> u32 {
+    if out.len()<8 { return 0 }
+    let list=walks(zone)
+    for i in 0..8 { out[i]=stroll(list[i],phase*perimeter(list[i])).p }
+    8
+}
+priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
+    let list=walks(zone)
+    for group in 0..8 {
+        let path=list[group]
+        let length=perimeter(path)
+        let locals=if length<71.0 { 2u64 } else if length<211.0 { 4u64 } else { 6u64 }
+        let festival=status&(1u32<<(group%3).to_u32())!=0
+        let count=if festival { locals+2 } else { locals }
+        for i in 0..count {
+            let key=(i*5+group*7+zone.to_u64()*29)
+            let skater=i==0 && group%2==0 || i==3 && group==4
+            let speed=if skater { 5.736f32 } else { 1.229f32+(group%4).to_f32()*0.065 }
+            let distance=t*speed+(i.to_f32()+0.211+0.066*(group.to_f32()*4.728).sin())*length/locals.to_f32()
+            let party=i>=locals
+            let role=if party { ((key%3)+1).to_u32() } else { 0u32 }
+            let root=stroll(path,if party { (i-locals).to_f32()*2.426+path.high*0.032+1.642 } else { distance })
+            if zone==3 && group==0 && root.p.z>=66.955 && root.p.z<=99.06 { root.p.y=0.122 }
+            let dx=root.p.x-r.x
+            let dz=root.p.z-r.z
+            let d2=dx*dx+dz*dz+(root.p.y-r.y)*(root.p.y-r.y)
+            if d2>73.0*73.0 { continue }
+            let d=d2.sqrt()
+            let look=cast_member(key)
+            if party {
+                root=Frame {p:root.p}.yaw(dx.atan2(dz))
+            }
+            if skater && d<29.4 {
+                let npc=Rider { x:root.p.x,y:root.p.y,z:root.p.z,yaw:(-root.z.x).atan2(root.z.z),speed:speed,
+                                effort:0.87,age:t,stride:t*6.11+key.to_f32(),wheel_angle:t*speed/0.051 }
+                s.rider(npc,look,false)
+            } else {
+                passerby(mut s,r,root,look,t,distance/1.328,!party,d,role)
+            }
+        }
+    }
+}
+

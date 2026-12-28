@@ -2,7 +2,7 @@
 /// the brow, nose, lips and cheeks. A blink swaps its ink plate, not the mesh.
 namespace circuit
 
-priv fn new_face(mut s:Scene,f:Frame,c:Look,t:f32,wind:f32) {
+priv fn portrait(mut s:Scene,f:Frame,c:Look,t:f32,wind:f32,fixed:f32=0.0) {
     let profile=match c.person {
         3 | 10 => M_SQUARE
         1 | 6 | 8 => M_ANGULAR
@@ -10,7 +10,7 @@ priv fn new_face(mut s:Scene,f:Frame,c:Look,t:f32,wind:f32) {
         _ => M_FACE
     }
     let blink=(t+c.person.to_f32()*0.29).rem_euclid(4.24)
-    let plate=if blink>3.97 && blink<4.074 { 113.0f32 }
+    let plate=if fixed>0.0 { fixed } else if blink>3.97 && blink<4.074 { 113.0f32 }
               else if c.expression==2 && (blink>2.62 || t<0.41) { 114.0f32 }
               else if (c.person==5||c.person==9) && (blink>1.20 && blink<1.94 || t<0.42) { 115.0f32 } else { 112.0f32 }
     s.draw(profile,f,v(1.0,1.0,1.0),c.skin,18.0,1.0,1.0,plate)

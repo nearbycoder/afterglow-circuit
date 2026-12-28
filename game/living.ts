@@ -4,14 +4,15 @@ import type {Queue} from './mesh';
 import {Zone,type City} from './space';
 import {districts} from '../website/lib/catalog';
 
+export const liveCapacity=4096;
 export class MovingCity {
  pieces:number; bodies:number; info:number;
  backdrop:Zone;
  constructor(private k:Kernel){
-  this.pieces=k.reserve(2048*80);
+  this.pieces=k.reserve(liveCapacity*80);
   this.bodies=k.reserve(120*32);
   this.info=k.reserve(8);
-  const n=k.e.ac_harbor(this.pieces,2048);
+  const n=k.e.ac_harbor(this.pieces,liveCapacity);
   if(!n)throw Error('Harbor mesh capacity exceeded.');
   this.backdrop=new Zone({index:-1,pieces:new Float32Array(k.e.memory.buffer,this.pieces,n*20).slice(),shapes:new Float32Array(0)});
  }
@@ -22,7 +23,7 @@ export class MovingCity {
   for(const zone of city.zones.values()){
    const id=zone.data.index,d=districts[id];
    if(Math.abs(d.x-p[R.x])>144+limit*.7||Math.abs(d.z-p[R.z])>144+limit*.7)continue;
-   const n=k.e.ac_live(k.p,id,time,art[id]||0,this.pieces,2048,this.bodies,120,this.info,2);
+   const n=k.e.ac_live(k.p,id,time,art[id]||0,this.pieces,liveCapacity,this.bodies,120,this.info,2);
    if(!n)continue;
    const b=k.e.memory.buffer;
    const count=new Uint32Array(b,this.info,2)[1];

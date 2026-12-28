@@ -31,4 +31,9 @@ for (const [name,k] of [['Rider','R'],['Look','L'],['Contract','C']]){
  schema+='export const '+k+' = { '+slots.map(([_,key],i)=>key+':'+i).join(', ')+' } as const;\n';
  schema+='export const '+k+'0 = ['+slots.map(([_,key,val])=>Number(val.trim())).join(', ')+'];\n';
 }
+const stride=Number(/export const L0 = \[(.*?)\]/.exec(schema)[1].split(', ').length);
+assert.ok(stride>16);
+const occupants=e.ac_neighbors(instances,12);assert.equal(occupants,12);
+const masks=Array.from({length:occupants},(_,i)=>[...new Uint32Array(e.memory.buffer,instances+4*i*stride,stride)]);
+schema+='export const residents = '+JSON.stringify(masks)+';\n';
 writeFileSync('game/schema.ts',schema);

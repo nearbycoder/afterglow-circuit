@@ -42,6 +42,13 @@ priv fn sports_shell(mut s:Scene,f:Frame,c:Look) {
 }
 
 priv fn hands(mut s:Scene,c:Look,pose:Pose,side:f32,shoulder:Frame,lower:Frame) {
+    let fingers=if pose.rail||pose.slide||pose.wall { M_REACH }
+        else if pose.air && pose.flair>0.48 && side*pose.sign>0.0 && pose.family==1 { M_PEACE }
+        else if pose.air && pose.flair>0.52 { M_GRIP }
+        else if pose.air||pose.manual { M_REACH } else { M_FINGERS }
+    sleeves(mut s,c,side,shoulder,lower,fingers,pose.tuck)
+}
+priv fn sleeves(mut s:Scene,c:Look,side:f32,shoulder:Frame,lower:Frame,fingers:u32,tuck:f32) {
     let thick=1.0+0.068*c.build.to_f32()
     let size=v(thick,1.0,thick)
     let extras=126.0+c.person.to_f32()
@@ -65,11 +72,7 @@ priv fn hands(mut s:Scene,c:Look,pose:Pose,side:f32,shoulder:Frame,lower:Frame) 
     s.draw(M_WRAP,lower,size,c.gloves,20.0)
     s.draw(M_CAN,lower.shift(0.0,-0.229,0.0),v(0.118*thick,0.024,0.113*thick),c.stripe,20.0)
     s.draw(M_CAN,lower.shift(0.0,-0.219,0.0),v(0.119*thick,0.006,0.114*thick),PAPER,20.0)
-    let palm=lower.shift(0.0,-0.251,0.0).yaw(-0.62*side).pitch(-0.16+pose.tuck*0.33).roll(-side*0.076).shift(0.0,0.251,0.0)
-    let fingers=if pose.rail||pose.slide||pose.wall { M_REACH }
-        else if pose.air && pose.flair>0.48 && side*pose.sign>0.0 && pose.family==1 { M_PEACE }
-        else if pose.air && pose.flair>0.52 { M_GRIP }
-        else if pose.air||pose.manual { M_REACH } else { M_FINGERS }
+    let palm=lower.shift(0.0,-0.251,0.0).yaw(-0.62*side).pitch(-0.16+tuck*0.33).roll(-side*0.076).shift(0.0,0.251,0.0)
     let mirror=v(-side*thick,1.0,thick)
     s.draw(M_MITT,palm,mirror,c.gloves,20.0)
     s.draw(fingers,palm,mirror,c.skin,22.0)

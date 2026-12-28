@@ -1,0 +1,129 @@
+/// Neighbours are drawn from a separate cast with their own ink plates.
+/// The active rider keeps all four live expression slots in the wardrobe.
+namespace circuit
+
+priv fn cast_member(key:u64) -> Look {
+    let pigment:[u32;12]=[0x924d36,0x572c24,0xffc284,0x854434,0xd07948,0xb3603d,
+                          0xf1bb91,0x91472d,0xffdaa1,0x693b2b,0x8d4933,0xad623d]
+    let dye:[u32;9]=[0x37213a,0x1a1535,0x34213a,0x241731,0xe84827,0xffd656,0x54addf,0x9625ce,0xb73a63]
+    let shirt:[u32;11]=[PINK,GOLD,0x383555,MINT,0x45b9f8,TANG,0xe8dafb,0x4d39bc,0x51cb79,0xffce8e,0xfaff74]
+    let style:[u32;12]=[6,10,0,3,2,4,1,11,8,7,3,9]
+    let denim:[u32;6]=[0x181e3a,0x251934,0x364ca3,0x5f4396,0x44386e,0x20375c]
+    let id=key%12
+    Look {
+        person:id.to_u32(),skin:pigment[id],expression:if id%4==1 { 5 } else { 0 },
+        style:style[id],hair:dye[(key*7)%9],build:(key%3).to_u32(),
+        cut:((key%7)+1).to_u32(),hem:((key*3+1)%5).to_u32(),
+        eyes:if id%3==0 { 0x15566e } else { 0x4b212b },
+        jacket:shirt[(key*3)%11],stripe:if key%2==0 { 0x160d22 } else { 0x341b40 },
+        pants:denim[(key*5)%6],graphic:(key%8).to_u32(),
+        boots:if key%2==0 { PAPER } else { 0x1b1433 },wheels:shirt[(key*7)%11],
+        phones:if key%5==0 { PAPER } else { 0 },
+        hat:if id==0||id==3 { 1 } else { 0 }
+    }
+}
+
+@export("ac_neighbors")
+pub fn cast_faces(mut dest:[Look]) -> u32 {
+    if dest.len()<12 { return 0 }
+    for id in 0..12 { dest[id]=cast_member(id) }
+    12
+}
+
+priv fn neighbor_head(mut s:Scene,head:Frame,c:Look,t:f32,wind:f32) {
+    let blink=(t+0.376*c.person.to_f32()).rem_euclid(4.762)>4.628
+    portrait(mut s,head,c,t,wind,144.0+c.person.to_f32()*2.0+if blink { 1.0 } else { 0.0 })
+}
+
+/// A heel travels backwards at walking speed during contact. During the
+/// other half cycle it lifts and swings through, with equal end velocities.
+priv fn sneaker(root:Frame,phase:f32,side:f32,walking:f32) -> Frame {
+    let u=phase.rem_euclid(1.0)
+    let t=((u-0.5)*2.0).max(0.0)
+    let drive=t*t*(3.0-2.0*t)
+    let z=(u-0.25-drive)*1.328
+    let lift=(std.f32.PI*t).sin()
+    let sway=walking*lift
+    let ground=root.shift(side*(0.119+0.015*sway),0.131+0.174*sway,z*walking+side*0.081*(1.0-walking))
+    ground.yaw(-side*0.105).pitch(-0.42*sway*(1.0-t))
+}
+priv fn sneaker_mesh(mut s:Scene,boot:Frame,c:Look) {
+    let sole=boot.shift(0.0,-0.087,-0.033)
+    s.draw(M_SOFT,sole,v(0.181,0.079,0.371),c.boots)
+    s.draw(M_SOFT,sole.shift(0.0,-0.028,0.0),v(0.178,0.033,0.368),JET)
+    s.draw(M_SOFT,sole.shift(0.0,0.069,-0.117),v(0.152,0.073,0.129),c.boots)
+    s.draw(M_BOOT,boot.shift(0.0,0.007,-0.034),v(0.19,0.161,0.351),c.jacket)
+    s.draw(M_STRAPS,boot.shift(0.0,0.007,-0.034),v(0.193,0.175,0.359),PAPER)
+}
+
+priv fn passerby(mut s:Scene,r:Rider,root:Frame,c:Look,t:f32,phase:f32,walk:bool,player:f32,role:u32) {
+    let walk_blend=if walk { 1.0f32 } else { 0.0f32 }
+    let cycle=phase*std.f32.TAU
+    let step=cycle.cos()*walk_blend
+    let transfer=cycle.sin()*walk_blend
+    let bounce=0.024*transfer*transfer
+    let clap=(t*7.21+phase).sin()
+    let dancing=role==1 || role==3
+    let greet=if dancing { 1.0 } else { ((12.0-player)*0.23).clamp(0.0,1.0) }
+    let beat=if dancing { 0.081*clap } else { 0.0 }
+    let trunk=root.shift(-0.033*transfer,0.935+bounce+beat,0.02).roll(transfer*0.084)
+    let chest=trunk.yaw(-0.12*step+beat).pitch(-0.062+0.024*clap)
+    let head=chest.shift(0.0,0.752,-0.019)
+    let glance=rider_glance(r,head,player)
+    let neck=head.yaw(glance).pitch(0.066+0.041*clap).roll(-0.063*transfer)
+    let near=player<13.5
+    let middle=player<31.0
+    if middle {
+        suit(mut s,chest,c,near)
+        if near { hip_wrap(mut s,trunk,c) }
+        else { s.draw(M_BALL,trunk,v(0.414,0.277,0.319),c.pants) }
+        neighbor_head(mut s,neck,c,t,0.14*walk_blend)
+    } else {
+        s.draw(M_JACKET,chest.shift(0.0,0.249,0.0),v(0.534,0.612,0.34),c.jacket)
+        s.draw(M_BALL,neck,v(0.327,0.381,0.337),c.skin)
+        s.draw(M_BALL,neck.shift(0.0,0.087,0.045),v(0.369,0.267,0.386),c.hair)
+    }
+    for side in [-1.0f32,1.0f32] {
+        let foot=sneaker(root,phase+if side>0.0 { 0.0 } else { 0.5 },side,walk_blend)
+        let hip=trunk.shift(side*0.106,0.0,0.0)
+        let chain=solve(hip.p,foot.p,trunk.x.mul(side*0.231).minus(trunk.z),0.449,0.439)
+        let lower=chain.end.p.minus(foot.p).mag()
+        if middle {
+            if near { tailoring(mut s,c,side,chain.start,chain.end,lower,0.0) }
+            else { trousers(mut s,c,side,chain.start,chain.end.shift(0.0,-lower*0.5,0.0),lower) }
+            sneaker_mesh(mut s,foot,c)
+        } else {
+            s.draw(M_CARGO,chain.start.shift(0.0,-0.195,0.0),v(0.249,0.516,0.256),c.pants)
+            s.draw(M_JOGGER,chain.end.shift(0.0,-lower*0.5,0.0),v(0.211,lower+0.097,0.219),c.pants)
+            s.draw(M_BOOT,foot.shift(0.0,0.0,-0.027),v(0.192,0.203,0.364),c.boots)
+        }
+        let cheer=side>0.0 || r.high_flow>0.0 || role==1
+        let raise=if cheer { greet } else { 0.0 }
+        let shoulder=chest.shift(side*(0.224+c.build.to_f32()*0.009),0.448,0.0)
+        let target=shoulder.apply(v(side*(0.129+raise*(0.225+clap*0.134)),
+            -0.558+1.042*raise+0.069*step*step,-0.111+step*0.227*side-0.102*raise))
+        let pole=chest.x.mul(side*0.74).plus(chest.z.mul(0.81)).minus(chest.y.mul(0.47))
+        let arm=solve(shoulder.p,target,pole,0.283,0.362)
+        if middle {
+            let fingers=if raise>0.5 { if role==1 { M_PEACE } else { M_REACH } } else { M_FINGERS }
+            sleeves(mut s,c,side,arm.start,arm.end,fingers,0.0)
+        }
+        else {
+            s.draw(M_SLEEVE,arm.start.shift(0.0,-0.129,0.0),v(0.222,0.351,0.229),c.jacket)
+            s.draw(M_JOGGER,arm.end.shift(0.0,-0.142,0.0),v(0.151,0.339,0.156),c.jacket)
+            s.part(M_BALL,arm.tip,v(0.139,0.152,0.144),c.skin)
+        }
+    }
+    if greet>0.5 && r.combo>100.0 && player<14.0 {
+        s.draw(M_STARS,neck.shift(-0.07,0.513+clap*0.063,0.0).roll(0.166*clap),v(0.314,0.324,0.079),GOLD,5.0)
+    }
+}
+
+priv fn rider_glance(r:Rider,head:Frame,distance:f32) -> f32 {
+    if distance>11.3 { return 0.0 }
+    let look=v(r.x-head.p.x,0.0,r.z-head.p.z).norm()
+    let front= -look.dot(head.z)
+    let weight=((11.3-distance)*0.28).clamp(0.0,1.0)*((front+0.57)*2.23).clamp(0.0,1.0)
+    -look.dot(head.x).atan2(front).clamp(-0.77,0.77)*weight
+}
+

@@ -83,63 +83,6 @@ priv fn traffic(mut s:Scene,r:Rider,id:u32,t:f32) {
     }
 }
 
-/// Pedestrian, performer and courier lanes. Residents turn towards the rider when close.
-priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
-    let colors:[u32;9]=[PINK,GOLD,0x383555,MINT,0x45b9f8,TANG,0xe8dafb,0x4d39bc,0x51cb79]
-    let skin:[u32;5]=[0x854434,0xffc284,0xb3603d,0x693b2b,0xffdaa1]
-    let heads:[u32;6]=[0x37213a,0x241731,0xe84827,0xffd656,0x54addf,0x9625ce]
-    let count=if status>0 { 30u64 } else { 22u64 }
-    for i in 0..count {
-        let key=i+zone.to_u64()*13
-        let sign:f32=if i%2==0 { 1.0 } else { -1.0 }
-        let skating=i%5==0
-        let speed:f32=if skating { 6.68 } else { 1.29 }
-        let base:f32=if zone==0 { 11.4 } else if zone==5 { 4.44 } else if zone==4 { 2.8 } else { 7.26 }
-        let position=if i<22 { sign*(if skating { 3.35 } else if i%3==1 && zone!=6 { 37.8 } else { base }) }
-            else { 5.0*(i.to_f32()*1.87).cos() }
-        let pos=if i<22 { sign*(132.0-(t*speed+i.to_f32()*73.01).rem_euclid(264.0)) }
-            else { 96.0+(i.to_f32()*1.83).sin()*4.3 }
-        let height:f32=if zone==6 { 16.0 } else if zone==0 && position.abs()>10.0 { 0.11 } else { 0.0 }
-        if zone==6 && (pos.abs()>100.0 || (position.abs()>3.8 && (pos.abs()-42.0).abs()<26.0)) { continue }
-        if zone==0 && (pos-90.0).abs()<5.0 && position>9.0 { continue }
-        if zone==4 && pos>12.0 && pos<117.0 && position.abs()>4.61 { continue }
-        if zone==2 && pos>88.0 { continue }
-        if zone==2 && pos>45.0 && pos<79.0 && position.abs()<6.0 { continue }
-        let d2=(position-r.x)*(position-r.x)+(pos-r.z)*(pos-r.z)
-        if d2>73.0*73.0 { continue }
-        let moving=i<22
-        let wave=d2<56.0 || !moving
-        let phase=t*speed*4.29+i.to_f32()
-        let yaw=if wave { (position-r.x).atan2(pos-r.z) } else if sign>0.0 { 0.0 } else { std.f32.PI }
-        let frame=Frame {p:v(position,height+0.89+0.031*phase.cos().abs(),pos)}.yaw(yaw)
-        let top=colors[key%9]
-        let trouser=if i%3==0 { 0x364ca3u32 } else { 0x232442u32 }
-        let complexion=skin[key%5]
-        let hair=heads[(key*7)%6]
-        if skating && d2<260.0 {
-            let npc=Rider { x:position,y:height,z:pos,yaw: -yaw,speed:9.0,effort:0.93,age:t,stride:t*7.41+i.to_f32() }
-            let look=Look { skin:complexion,hair,jacket:top,pants:trouser,person:(key%12).to_u32(),cut:(key%8).to_u32(),hem:(key%6).to_u32(),style:(key%12).to_u32(),graphic:(key%8).to_u32() }
-            s.rider(npc,look,false)
-            continue
-        }
-        s.draw(M_TRUNK,frame.shift(0.0,0.248,0.0).roll(std.f32.PI),v(0.45,0.54,0.31),top)
-        s.draw(M_BALL,frame.shift(0.0,0.708,-0.015),v(0.34,0.402,0.351),complexion)
-        s.draw(M_BALL,frame.shift(0.0,0.802,0.024),v(0.393,0.279,0.394),hair)
-        if i%3==1 { s.draw(M_BALL,frame.shift(0.0,0.801,0.168),v(0.281,0.33,0.28),hair) }
-        for side in [-1.0f32,1.0f32] {
-            let gait=if moving { 0.43*phase.sin()*side } else { 0.0 }
-            let leg=frame.shift(0.103*side,0.039,0.0).pitch(gait)
-            s.draw(M_ROD,leg.shift(0.0,-0.443,0.0),v(0.188,0.87,0.214),trouser)
-            s.draw(M_BOX,leg.shift(0.0,-0.861,-0.061),v(0.178,0.125,0.298),PAPER)
-            let raise=if wave && (side>0.0 || r.high_flow>0.0) { 2.64+0.35*phase.sin() } else { 0.27 }
-            let arm=frame.shift(side*0.186,0.444,0.0).roll(side*raise).pitch(-gait)
-            s.draw(M_ROD,arm.shift(0.0,-0.242,0.0),v(0.142,0.54,0.151),top)
-            s.draw(M_BALL,arm.shift(0.0,-0.565,0.0),v(0.139,0.163,0.134),complexion)
-        }
-        if wave && r.combo>100.0 { s.part(M_STARS,frame.p.plus(v(0.0,1.39,0.0)),v(0.43,0.43,0.1),GOLD,5.0) }
-    }
-}
-
 priv fn light_route(mut s:Scene,zone:u32,t:f32,active:u32) {
     if active==0 { return }
     let offset:f32=if zone==6 { 16.0 } else { 0.0 }

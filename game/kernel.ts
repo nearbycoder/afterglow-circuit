@@ -8,6 +8,7 @@ export interface Exports {
   ac_step: (...args:number[])=>void
   ac_pose: (...args:number[])=>number
   ac_live: (...args:number[])=>number
+  ac_walks: (...args:number[])=>number
   ac_harbor: (...args:number[])=>number
   ac_reward: (...args:number[])=>void
   ac_bank: (address:number)=>void

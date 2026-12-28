@@ -1,6 +1,7 @@
 /// Common affine scene graph. Columns are local image axes, and w stores translation.
 namespace circuit
 
+@repr(C)
 @derive(Copy)
 pub struct V { pub x: f32, pub y: f32, pub z: f32 }
 @inline pub fn v(x: f32, y: f32, z: f32) -> V { V { x,y,z } }

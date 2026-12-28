@@ -32,27 +32,19 @@ pub struct Look {
 
 priv const JET: u32 = 0x111125
 
-priv fn skate(mut s: Scene, f: Frame, c: Look, detail: bool) {
-    let dim = v(0.224,0.258,0.418)
-    s.draw(M_BOOT,f,dim,c.boots)
-    s.draw(M_SOLE,f.shift(0.0,-0.113,0.0),v(0.219,0.102,0.433),JET)
-    if detail {
-        s.draw(M_STRAPS,f,dim,c.stripe)
-        s.draw(M_SOFT,f.shift(0.0,0.086,-0.053).pitch(0.31),v(0.183,0.123,0.123),c.boots)
-        s.draw(M_PIPE,f.shift(0.0,0.112,0.025),v(0.211,0.053,0.233),c.stripe)
-        for side in [-1.0f32,1.0f32] {
-            let ring=f.shift(side*0.107,0.009,0.051).roll(1.57)
-            s.draw(M_PIPE,ring,v(0.073,0.024,0.073),JET)
-            s.draw(M_PIPE,ring,v(0.039,0.031,0.039),c.wheels)
-        }
-        for i in 0..4 {
-            let w = f.shift(0.0,-0.181,0.155-i.to_f32()*0.103).roll(1.5708)
-            s.draw(M_TIRE,w,v(0.099,0.128,0.099),c.wheels,5.0)
-            s.draw(M_PIPE,w,v(0.052,0.115,0.052),JET)
-            s.draw(M_ROD,w,v(0.018,0.118,0.018),PAPER)
-        }
-    } else {
-        s.draw(M_BOX,f.shift(0.0,-0.16,0.0),v(0.068,0.084,0.353),c.wheels)
+/// Neighbour detail keeps four wheels and the shell. The rider rig adds
+/// latches, hubs, stitching and the individual screw heads on the buckles.
+priv fn street_skate(mut s:Scene,boot:Frame,c:Look,spin:f32) {
+    let unit=v(1.0,1.0,1.0)
+    s.draw(M_HARDSHELL,boot,unit,c.boots,20.0,1.0,1.0,119.0)
+    s.draw(M_OUTSOLE,boot,unit,JET,20.0)
+    s.draw(M_LINER,boot,unit,c.stripe,20.0)
+    s.draw(M_RATCHET,boot,unit,c.jacket,20.0)
+    s.draw(M_TRUCK,boot,unit,0x2d2941,21.0)
+    for i in 0..4 {
+        let w=boot.shift(0.0,-0.18,0.147-i.to_f32()*0.101).roll(std.f32.HALF_PI).yaw(spin)
+        s.draw(M_WHEEL,w,unit,c.wheels,21.0)
+        s.draw(M_CAN,w,v(0.044,0.084,0.044),JET,20.0)
     }
 }
 
@@ -76,8 +68,8 @@ pub fn Scene.rider(mut s:Scene,state:Rider,c:Look,detail:bool) {
     let chest=blend_frame(pose.chest,prior.chest,w)
     let neck=if w>0.0 { blend_frame(skull(p,c,pose),skull(last,c,prior),w) } else { skull(p,c,pose) }
     suit(mut s,chest,c,detail)
-    if detail { new_face(mut s,neck,c,p.age,pose.run) }
-    else { face(mut s,neck,c,p.age,pose.run,false) }
+    if detail { portrait(mut s,neck,c,p.age,pose.run) }
+    else { neighbor_head(mut s,neck,c,p.age,pose.run) }
     if detail { hip_wrap(mut s,hip,c) }
     else { s.draw(M_BALL,hip,v(0.437,0.249,0.334),c.pants) }
     for side in [-1.0f32,1.0f32] {
@@ -98,15 +90,14 @@ pub fn Scene.rider(mut s:Scene,state:Rider,c:Look,detail:bool) {
             blades(mut s,boot,c,side,p.wheel_angle)
         }else{
             trousers(mut s,c,side,leg.start,shin,len)
-            skate(mut s,boot,c,false)
+            street_skate(mut s,boot,c,p.wheel_angle)
         }
         let shoulder=chest.apply(v(side*(0.212+0.012*c.build.to_f32()),0.448,0.0))
         let target=wrist(pose,p,side,dest,c.person)
         if w>0.0 { target=between(target,wrist(prior,last,side,start,c.person),w) }
         let bias=chest.z.mul(0.79).plus(chest.x.mul(side*0.86)).minus(chest.y.mul(0.19))
         let arm=solve(shoulder,target,bias,0.283,0.362)
-        if detail { hands(mut s,c,pose,side,arm.start,arm.end) }
-        else { sleeve(mut s,c,side,arm.start,arm.end) }
+        hands(mut s,c,pose,side,arm.start,arm.end)
     }
 }
 

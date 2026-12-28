@@ -140,29 +140,3 @@ priv fn trousers(mut s:Scene,c:Look,side:f32,hip:Frame,shin:Frame,len:f32) {
         }
     }
 }
-
-priv fn sleeve(mut s:Scene,c:Look,side:f32,shoulder:Frame,arm:Frame) {
-    let vest=c.cut==5
-    let rolled=c.cut==1 || c.cut==7 || c.cut==5
-    if rolled {
-        let skin=c.skin
-        s.draw(M_TRUNK,arm.shift(0.0,-0.142,0.0),v(0.119,0.317,0.123),skin,13.0)
-        s.draw(M_BALL,arm.shift(0.0,-0.041,0.0),v(0.143,0.194,0.148),skin,13.0)
-        if vest {
-            s.draw(M_BALL,shoulder.shift(0.0,-0.097,0.0),v(0.199,0.391,0.216),skin,13.0)
-            s.draw(M_PIPE,shoulder.shift(0.0,-0.198,0.0),v(0.158,0.044,0.166),c.stripe)
-        } else {
-            s.draw(M_SLEEVE,shoulder.shift(0.0,-0.099,0.0),v(0.298,0.369,0.277),c.jacket)
-            s.draw(M_PIPE,shoulder.shift(0.0,-0.226,0.0),v(0.244,0.068,0.244),c.stripe)
-        }
-    } else {
-        let w=if c.cut==6 { 0.302f32 } else if c.cut==3 { 0.209f32 } else { 0.241f32 }
-        s.draw(M_SLEEVE,shoulder.shift(0.0,-0.112,0.0),v(w,0.412,w),c.jacket)
-        s.draw(M_PIPE,shoulder.shift(0.0,-0.144,0.0),v(w*1.037,0.072,w*1.024),c.stripe)
-        s.draw(M_SLEEVE,arm.shift(0.0,-0.099,0.0),v(w*0.855,0.326,w*0.88),c.jacket)
-    }
-    s.draw(M_PIPE,arm.shift(0.0,-0.23,0.0),v(0.14,0.086,0.14),c.stripe)
-    s.draw(M_SOFT,arm.shift(0.0,-0.309,0.0),v(0.137,0.18,0.15),c.gloves)
-    s.draw(M_BALL,arm.shift(-0.061*side,-0.302,-0.041),v(0.085,0.117,0.085),c.gloves)
-    s.draw(M_THUMB,arm.shift(0.0,-0.391,-0.007),v(0.133,0.089,0.14),c.skin,13.0)
-}

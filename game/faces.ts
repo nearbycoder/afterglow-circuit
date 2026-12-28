@@ -1,7 +1,7 @@
 // Portrait plates wrap the sculpt in Bloodshot. X is mirrored by the model's
 // front view. The eyes sit on y=100, exactly at the bridge of the nose.
 import type {Renderer} from './mesh';
-import {L} from './schema';
+import {L,residents} from './schema';
 const black='#19101d',ink='#120c17',paper='#fff8e9',amber='#e46726';
 const tint=(hex:number)=>'#'+hex.toString(16).padStart(6,'0');
 export const portraits=112;
@@ -146,6 +146,13 @@ function inkFace(canvas:HTMLCanvasElement,look:Uint32Array,phase:number){
  }
  c.restore();
 }
+export function crowdPlates(){
+ return residents.flatMap(actor=>[0,1].map(state=>{
+  const canvas=blankPlate();
+  inkFace(canvas,Uint32Array.from(actor),state);return canvas;
+ }));
+}
+
 // Repaint only the active character. A blink switches sheets at draw time.
 // This keeps wardrobe overrides compatible with hair, skin and eye customisation.
 export function facePlates(out:Renderer,atlas:HTMLCanvasElement[]){
