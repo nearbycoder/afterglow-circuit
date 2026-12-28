@@ -1,0 +1,121 @@
+/// Backwards mechanic cap and a washable bucket hat. Brims have a distinct
+/// edge, UV stitch lines and an underside, visible from a low skating camera.
+namespace bloodshot.prismkit
+
+priv fn snapback() -> bloodshot.Mesh3D {
+    let m=pattern([row(62.0,138.0,164.0,13.0,0.47,5.0),row(73.0,144.0,168.0,13.0,0.48,4.0),
+        row(98.0,143.0,164.0,11.0,0.39,4.0),row(117.0,140.0,160.0,11.0,0.26,4.0),
+        row(124.0,138.0,155.0,11.0,0.11,4.0),row(130.0,136.0,149.0,14.0,0.0,4.0),
+        row(149.0,129.0,144.0,17.0,0.0,6.0,4.0,4.0),row(178.0,104.0,120.0,19.0,0.0,4.0,4.0,5.0,0.66),
+        row(196.0,80.0,94.0,22.0,0.0,5.0,3.0,5.0,0.76),row(205.0,53.0,61.0,24.0),row(209.0,1.0,2.0,24.0)],36)
+    cut_panel(mut m,[row(65.0,144.0,171.0,13.0,0.0,4.0),row(86.0,144.0,172.0,13.0,0.0,4.0)],36)
+    for j in 0..5 {
+        let t=j.to_f32()/4.0
+        for i in 0..25 {
+            let u=i.to_f32()/24.0
+            let x=2.0*u-1.0
+            let q=x*x
+            let p=v(x*(135.0+t*11.0),68.0-29.0*q+13.0*t*t,13.0+118.0+149.0*t-q*(81.0-27.0*t))
+            m.vertex(p.mul(0.001),v(0.36*x,1.0,-0.11*t).unit(),u,t)
+            if i>0&&j>0 {
+                let id=m.positions.len()-1
+                m.triangle(id-26,id-1,id)
+                m.triangle(id-26,id,id-25)
+            }
+        }
+    }
+    for i in 1..25 {
+        let x=i.to_f32()/12.0-1.0
+        let prev=x-1.0/12.0
+        let p=v(x*146.0,81.0-29.0*x*x,280.0-54.0*x*x)
+        let earlier=v(prev*146.0,81.0-29.0*prev*prev,280.0-54.0*prev*prev)
+        m.push_tube(earlier.mul(0.001),p.mul(0.001),bloodshot.TubeOptions {r0:0.004,r1:0.004,segments:6})
+    }
+    m
+}
+priv fn bucket() -> bloodshot.Mesh3D {
+    pattern([
+        row(7.0,217.0,234.0,9.0,0.0,34.0,13.0,3.0,0.34),
+        row(15.0,221.0,238.0,11.0,0.0,33.0,14.0,3.0,0.39),
+        row(21.0,214.0,232.0,11.0,0.0,32.0,16.0,5.0,0.42),
+        row(58.0,188.0,204.0,12.0,0.0,25.0,11.0,4.0,0.86),
+        row(93.0,153.0,172.0,10.0,0.0,16.0,7.0,3.0,0.68),
+        row(95.0,146.0,168.0,12.0,0.0,15.0,5.0,3.0,0.63),
+        row(103.0,145.0,167.0,12.0,0.0,13.0,4.0,3.0,0.61),
+        row(117.0,139.0,156.0,13.0,0.0,9.0,5.0,3.0,0.56),
+        row(160.0,126.0,148.0,16.0,0.0,4.0,6.0,5.0,1.16),
+        row(194.0,118.0,124.0,20.0,0.0,4.0,5.0,5.0,1.35),
+        row(199.0,112.0,117.0,21.0,0.0,5.0,4.0,6.0,1.45),
+        row(193.0,99.0,106.0,21.0,0.0,6.0,4.0,4.0,0.43),
+        row(211.0,51.0,56.0,21.0),row(216.0,1.0,1.0,24.0)
+    ],48)
+}
+priv fn ripple_hair() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let front=v(0.0,0.0,-1.0)
+    for i in 0..26 {
+        let a=1.03+4.22*i.to_f32()/25.0
+        let x=a.sin()
+        let z= -a.cos()
+        let twist=(a*5.91).sin()
+        let n=v(x,0.0,z)
+        let tangent=v(z,0.0,-x)
+        let root=v(x*91.0,103.0,z*116.0)
+        let b=v(x*186.0,7.0,z*170.0).add(tangent.mul(83.0*twist))
+        let c=v(x*103.0,-165.0,z*105.0).sub(tangent.mul(122.0*twist))
+        let d=v(x*203.0,-153.0+twist*83.0,z*211.0+35.0).add(tangent.mul(twist*72.0))
+        brush(mut m,Stroke {a:root,b,c,d,normal:n,width:35.0,depth:15.0,turn: -0.6*twist,steps:16,edges:8})
+        blade(mut m,root,b.add(n.mul(23.0)),c.add(n.mul(24.0)),d.add(v(x*62.0,61.0,z*41.0)),n,12.0)
+        if i%4==0 {filament(mut m,root,c.add(n.mul(115.0)),b.sub(v(10.0,143.0,12.0)),d.add(v(x*65.0,33.0,z*60.0)),3.6)}
+    }
+    for side in [-1.0f32,1.0f32] {
+        let n=v(side*0.7,0.0,-1.0)
+        let p=v(29.0*side,103.0,-103.0)
+        tuft(mut m,p,v(130.0*side,27.0,-151.0),v(91.0*side,-44.0,-63.0),v(231.0*side,57.0,-98.0),n,20.0)
+        blade(mut m,p,v(168.0*side,66.0,-105.0),v(100.0*side,16.0,-118.0),v(134.0*side,-36.0,-68.0),front,15.0)
+        blade(mut m,p,v(63.0*side,61.0,-162.0),v(181.0*side,131.0,-94.0),v(184.0*side,-27.0,-115.0),front,12.2)
+        filament(mut m,p,v(128.0*side,19.0,-203.0),v(118.0*side,-78.0,-163.0),v(212.0*side,67.0,-148.0),2.4)
+    }
+    tuft(mut m,v(-51.0,113.0,-122.0),v(15.0,71.0,-187.0),v(109.0,37.0,-154.0),v(64.0,-18.0,-139.0),front,18.0)
+    blade(mut m,v(-25.0,98.0,-92.0),v(-79.0,51.0,-177.0),v(-72.0,1.0,-135.0),v(-8.0,-22.0,-142.0),front,11.0)
+    filament(mut m,v(31.0,78.0,-124.0),v(-62.0,-36.0,-201.0),v(-114.0,-14.0,-169.0),v(-138.0,17.0,-108.0),2.1)
+    m
+}
+priv fn single_plait() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..8 {
+            let t=i.to_f32()
+            let y= -t*57.0+(if side<0.0 { 27.0 } else { 0.0 })
+            let f=1.0-t*0.05
+            let n=v(side,0.0,-0.58)
+            let r=side*f*34.0
+            let a=v(-r*0.52,y+4.0,-5.0)
+            let b=v(r*0.65,y-17.0,-22.0)
+            let c=v(r*1.18,y-29.0,2.0)
+            let d=v(-r*0.45,y-68.0,27.0)
+            brush(mut m,Stroke {a,b,c,d,normal:n,width:26.0*f,depth:27.0*f,turn:1.65,start:0.78,end:0.81,edges:9,steps:8})
+        }
+        tuft(mut m,v(0.0,-440.0,8.0),v(side*20.0,-489.0,0.0),v(side*8.0,-512.0,31.0),v(side*40.0,-536.0,25.0),v(0.0,0.0,-1.0),21.0)
+    }
+    m
+}
+priv fn curtain() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let root=v(5.0,117.0,-101.0)
+    let n=v(0.0,0.0,-1.0)
+    for side in [-1.0f32,1.0f32] {
+        let a=v(side*87.0,96.0,-74.0)
+        let b=v(side*152.0,0.0,-122.0)
+        let c=v(side*108.0,-72.0,-46.0)
+        let d=v(side*136.0,-123.0,-122.0)
+        tuft(mut m,a,b,c,d,n,24.0)
+        blade(mut m,a,b.add(v(20.0,0.0,21.0)),c.add(v(14.0,0.0,0.0)),v(74.0*side,-117.0,-96.0),n,14.0)
+        tuft(mut m,root,v(side*56.0,69.0,-163.0),v(side*63.0,2.0,-137.0),v(side*128.0,50.0,-83.0),n,25.0)
+        blade(mut m,root,v(side*41.0,62.0,-164.0),v(side*46.0,19.0,-172.0),v(side*72.0,-14.0,-143.0),n,11.0)
+        filament(mut m,a,v(71.0*side,-47.0,-103.0),v(59.0*side,-55.0,-128.0),v(141.0*side,-89.0,-158.0),2.7)
+    }
+    tuft(mut m,root,v(-32.0,52.0,-172.0),v(1.0,28.0,-150.0),v(33.0,-20.0,-152.0),n,17.0)
+    blade(mut m,root,v(43.0,55.0,-154.0),v(23.0,46.0,-146.0),v(15.0,13.0,-130.0),n,12.0)
+    m
+}

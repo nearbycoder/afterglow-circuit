@@ -17,6 +17,8 @@ vec4 atlasAt(vec2 p,int layer){return texture(atlas,vec3(p,float(layer)));}
 vec4 mirrorAt(vec2 p){return texture(bay,p);}
 float shadowAt(vec2 p,float depth){return texture(shadows,vec3(p,depth));}
 // @include kit.shared.wgsl
+// @include sun.shared.wgsl
+// @include cast.shared.wgsl
 // @include finish.shared.wgsl
 void main(){
 #ifdef REFLECT

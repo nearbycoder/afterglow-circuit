@@ -1,0 +1,78 @@
+/// The player's close-up outfit is cut in local metres. Keep only the broad
+/// silhouette on distant pedestrians. All rig attachments share one palette.
+namespace circuit
+
+priv fn sports_shell(mut s:Scene,f:Frame,c:Look) {
+    let male=c.person==1||c.person==3||c.person==6||c.person==8||c.person==10
+    let broad=1.0+0.054*c.build.to_f32()
+    let fit=v(broad,1.0,broad)
+    let cropped=c.cut==2
+    let size=v(broad,if cropped { 0.75 } else { 1.0 },broad)
+    let body=if cropped { f.shift(0.0,0.135,0.0) } else { f }
+    let top=if male { M_TANK } else { M_CROP }
+    s.draw(M_ANATOMY,f,fit,c.skin,22.0)
+    s.draw(top,f,fit,c.shirt,20.0)
+    let image=if c.bag==0 { 32.0+c.graphic.to_f32() } else { 0.0 }
+    s.draw(M_PARKA,body,size,c.jacket,20.0,1.0,1.0,image)
+    s.draw(M_BINDING,body,size,c.stripe,20.0)
+    s.draw(M_TEETH,body,size,PAPER,21.0)
+    let inner=if c.person==0 { 0xff7134 } else { c.stripe }
+    if !cropped {
+        s.draw(M_HOOD,f,fit,c.jacket,20.0)
+        s.draw(M_HOOD,f,v(broad*0.956,1.0,broad*0.95),inner,20.0)
+        s.draw(M_EDGING,f,fit,c.stripe,20.0)
+    } else {
+        let collar=f.shift(0.0,0.119,0.0)
+        s.draw(M_HOOD,collar,v(broad*0.888,0.79,broad*0.87),c.jacket,20.0)
+        s.draw(M_EDGING,collar,v(broad*0.888,0.79,broad*0.87),c.stripe,20.0)
+    }
+    for side in [-1.0f32,1.0f32] {
+        let anchor=f.shift(0.155*side*broad,0.491,-0.142*broad).yaw(-side*0.62)
+        let clip=anchor.shift(0.002*side,0.0,-0.012)
+        s.draw(M_CAN,clip.pitch(-1.57),v(0.023,0.009,0.023),PAPER,21.0)
+        s.draw(M_CAN,clip.pitch(-1.57),v(0.012,0.015,0.012),JET,20.0)
+        let cord=clip.shift(side*0.022,-0.154,-0.040)
+        s.beam(clip.p,cord.p,0.006,JET,M_ROD,20.0)
+        s.draw(M_CAN,cord,v(0.012,0.025,0.012),c.stripe,20.0)
+        s.draw(M_CAN,cord.shift(0.0,-0.014,0.0),v(0.009,0.011,0.009),GOLD,21.0)
+    }
+    let pull_tab=f.shift(0.09,if cropped { 0.183 } else { 0.109 },-0.17).roll(0.11)
+    s.draw(M_SOFT,pull_tab,v(0.029,0.046,0.012),PAPER,21.0)
+    s.draw(M_SOFT,pull_tab.shift(0.0,-0.006,-0.007),v(0.012,0.021,0.009),JET,20.0)
+}
+
+priv fn hands(mut s:Scene,c:Look,pose:Pose,side:f32,shoulder:Frame,lower:Frame) {
+    let thick=1.0+0.068*c.build.to_f32()
+    let size=v(thick,1.0,thick)
+    let extras=126.0+c.person.to_f32()
+    let bare=c.cut==5
+    let short=c.cut==0||c.cut==1||c.cut==7||bare
+    if short {
+        if bare {
+            s.draw(M_TRICEP,shoulder,size,c.skin,22.0)
+            s.draw(M_CAN,shoulder.shift(0.0,-0.202,0.0),v(0.144*thick,0.047,0.176*thick),c.stripe,20.0)
+        }else{
+            let jersey=c.cut==1
+            let arm=v(thick*(if jersey { 0.88 } else { 1.0 }),if jersey { 0.891 } else { 1.0 },thick)
+            s.draw(M_ROLLED,shoulder,arm,c.jacket,20.0,1.0,1.0,extras)
+        }
+        s.draw(M_RADIUS,lower,size,c.skin,22.0)
+    }else{
+        let w=if c.cut==6 { 0.302f32 } else if c.cut==3 { 0.209f32 } else { 0.242f32 }
+        s.draw(M_ROLLED,shoulder,v(w/0.259,1.04,w/0.259),c.jacket,20.0,1.0,1.0,extras)
+        s.draw(M_RIBBED,lower,v(w/0.276,1.0,w/0.279),c.jacket,20.0,1.0,1.0,143.0)
+    }
+    s.draw(M_WRAP,lower,size,c.gloves,20.0)
+    s.draw(M_CAN,lower.shift(0.0,-0.229,0.0),v(0.118*thick,0.024,0.113*thick),c.stripe,20.0)
+    s.draw(M_CAN,lower.shift(0.0,-0.219,0.0),v(0.119*thick,0.006,0.114*thick),PAPER,20.0)
+    let palm=lower.shift(0.0,-0.251,0.0).yaw(-0.62*side).pitch(-0.16+pose.tuck*0.33).roll(-side*0.076).shift(0.0,0.251,0.0)
+    let fingers=if pose.rail||pose.slide||pose.wall { M_REACH }
+        else if pose.air && pose.flair>0.48 && side*pose.sign>0.0 && pose.family==1 { M_PEACE }
+        else if pose.air && pose.flair>0.52 { M_GRIP }
+        else if pose.air||pose.manual { M_REACH } else { M_FINGERS }
+    let mirror=v(-side*thick,1.0,thick)
+    s.draw(M_MITT,palm,mirror,c.gloves,20.0)
+    s.draw(fingers,palm,mirror,c.skin,22.0)
+    s.draw(M_SOFT,palm.shift(0.0,-0.307,-0.033),v(0.082,0.052,0.014),c.stripe,20.0)
+    s.draw(M_SOFT,palm.shift(0.0,-0.305,-0.041),v(0.047,0.013,0.005),c.jacket,20.0)
+}

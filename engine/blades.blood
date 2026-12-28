@@ -1,0 +1,81 @@
+namespace circuit
+
+/// The tread is 50 mm in radius. The axle sits exactly 180 mm below
+/// the ankle, meeting the contact plane used by planted_boot.
+priv fn blades(mut s:Scene,f:Frame,c:Look,side:f32) {
+    let unit=v(1.0,1.0,1.0)
+    s.draw(M_HARDSHELL,f,unit,c.boots,20.0,1.0,1.0,119.0)
+    s.draw(M_OUTSOLE,f,unit,JET,20.0)
+    s.draw(M_LINER,f,unit,c.stripe,20.0)
+    s.draw(M_RATCHET,f,unit,JET,20.0)
+    s.draw(M_TRUCK,f,unit,0x2d2941,21.0)
+    for j in 0..2 {
+        let tab=if j==0 { f.shift(side*0.076,0.071,-0.075).yaw(-0.88*side) }
+            else { f.shift(side*0.084,-0.017,-0.094).yaw(-1.04*side).roll(side*0.34) }
+        s.draw(M_SOFT,tab,v(0.069,0.038,0.023),PAPER,21.0)
+        s.draw(M_SOFT,tab.shift(0.0,0.0,-0.013),v(0.044,0.029,0.009),STEEL,21.0)
+        s.draw(M_SOFT,tab.shift(0.0,0.0,-0.016),v(0.029,0.018,0.011),JET,20.0)
+    }
+    for si in [-1.0f32,1.0f32] {
+        let hinge=f.shift(0.104*si,0.005,0.055).roll(-std.f32.HALF_PI*si)
+        s.draw(M_CAN,hinge,v(0.073,0.016,0.073),JET,20.0)
+        s.draw(M_CAN,hinge.shift(0.0,0.009,0.0),v(0.045,0.014,0.045),STEEL,21.0)
+        s.draw(M_ROD,hinge.shift(0.0,0.012,0.0),v(0.023,0.014,0.023),JET,20.0)
+        let tongue=f.shift(si*0.095,-0.069,-0.02)
+        s.draw(M_SOFT,tongue,v(0.008,0.027,0.073),c.stripe,20.0)
+        s.draw(M_SOFT,tongue.shift(si*0.005,0.0,0.0).pitch(0.24),v(0.006,0.012,0.049),c.wheels,21.0)
+    }
+    for i in 0..4 {
+        let wheel=f.shift(0.0,-0.18,0.147-i.to_f32()*0.101).roll(std.f32.HALF_PI)
+        s.draw(M_WHEEL,wheel,unit,c.wheels,21.0)
+        s.draw(M_CAN,wheel,v(0.059,0.047,0.059),c.stripe,20.0)
+        s.draw(M_CAN,wheel,v(0.036,0.082,0.036),JET,21.0)
+        s.draw(M_ROD,wheel,v(0.019,0.085,0.019),PAPER,21.0)
+        s.draw(M_ROD,wheel,v(0.009,0.087,0.009),STEEL,21.0)
+    }
+}
+
+priv fn hip_wrap(mut s:Scene,h:Frame,c:Look) {
+    let width=1.0+0.028*c.build.to_f32()
+    s.draw(M_WAIST,h,v(width,1.0,1.0),c.pants,20.0)
+    let belt=h.shift(0.0,0.066,0.0)
+    s.draw(M_CAN,belt,v(0.375*width,0.046,0.268),c.stripe,20.0)
+    s.draw(M_SOFT,belt.shift(0.0,0.0,-0.136),v(0.092,0.054,0.023),0xaaa19e,21.0)
+    s.draw(M_SOFT,belt.shift(0.0,0.0,-0.143),v(0.067,0.032,0.017),JET,20.0)
+    s.draw(M_SOFT,belt.shift(0.011,0.0,-0.156),v(0.052,0.008,0.009),GOLD,21.0)
+}
+priv fn tailoring(mut s:Scene,c:Look,side:f32,leg:Frame,shin:Frame,length:f32,tall:f32) {
+    let short=c.hem==2 || c.hem==4
+    let taut=c.hem==1||c.hem==3
+    let width=if taut { 0.79f32 } else if short { 0.89f32 } else { 1.0f32 }
+    let height=if short { 0.719f32 } else { 1.0+tall }
+    let fit=v(width,height,width)
+    let leg_size=length/0.456
+    s.draw(M_THIGH,leg,fit,c.pants,20.0,1.0,1.0,117.0)
+    if !taut || side>0.0 {
+        let p=leg.shift(side*width*0.139,-0.219*height,0.0).roll(side*0.04).yaw(-side*0.12)
+        s.draw(M_POCKET,p,v(1.0,height,width),c.pants,20.0,1.0,1.0,120.0)
+        s.draw(M_SOFT,p.shift(0.024*side,0.048*height,0.0),v(0.023,0.061*height,0.216*width),c.stripe,20.0)
+        s.draw(M_SOFT,p.shift(0.033*side,0.057*height,0.0),v(0.019,0.061*height,0.218*width),c.pants,20.0)
+        let tag=p.shift(side*0.044,0.031*height,-0.052*width)
+        s.draw(M_SOFT,tag,v(0.009,0.05,0.034),c.jacket,20.0)
+        s.draw(M_SOFT,tag.shift(side*0.004,0.008,0.0),v(0.005,0.006,0.023),c.stripe,20.0)
+    }
+    if short {
+        let exposed=c.hem==2
+        let mat=if exposed { 22.0f32 } else { 20.0f32 }
+        let color=if exposed { c.skin } else { c.stripe }
+        s.draw(M_CALF,shin,v(1.0,leg_size,1.0),color,mat)
+        s.draw(M_CALF,leg.shift(0.0,-0.35,0.0),v(1.02,0.36,1.04),color,mat)
+        s.draw(M_CAN,shin.shift(0.0,-0.259*leg_size,0.0),v(0.178,0.203*leg_size,0.187),c.shirt,20.0)
+        s.draw(M_CAN,shin.shift(0.0,-0.168*leg_size,0.0),v(0.186,0.035,0.195),c.jacket,20.0)
+        s.draw(M_CAN,shin.shift(0.0,-0.199*leg_size,0.0),v(0.181,0.011,0.19),c.stripe,20.0)
+    }else{
+        s.draw(M_SHIN,shin,v(width,leg_size,width),c.pants,20.0,1.0,1.0,118.0)
+        let band=shin.shift(0.0,-0.344*leg_size,0.0)
+        s.draw(M_CAN,band,v(0.219*width,0.039,0.206*width),if c.hem==3 { c.shirt } else { c.stripe },20.0)
+        if c.hem==5 {
+            for i in 0..2 { s.draw(M_CAN,shin.shift(0.0,(-0.094-i.to_f32()*0.122)*leg_size,0.0),v(0.291,0.044,0.313),c.stripe,20.0) }
+        }
+    }
+}

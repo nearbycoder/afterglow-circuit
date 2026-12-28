@@ -1,3 +1,4 @@
+import {facePlates} from '../game/faces';
 // Capture tool, bundled independently. The shipping game has no replay globals
 // or test APIs. Shots go through the normal Blood pose, lens and draw queues.
 import {Kernel} from '../game/kernel';
@@ -28,6 +29,7 @@ export async function setup(width:number,height:number,gpu=true){
  const [k,meshes,sheets]=await Promise.all([Kernel.load(),kit(),prints(),Promise.all(districts.map((_,i)=>city.load(i)))]);
  const live=new MovingCity(k);
  const gfx=(gpu&&await webgpu(canvas,meshes,sheets,true))||webgl(canvas,meshes,sheets);
+ const prepFace=facePlates(gfx,sheets);
  const lights=districts.map(()=>0);
  let clock=0,initial=0;
  function begin(shot:Shot){
@@ -40,6 +42,7 @@ export async function setup(width:number,height:number,gpu=true){
   for(const [slot,value] of Object.entries(shot.pose??{}))p[R[slot as keyof typeof R]]=value;
   const look=k.outfit;
   for(const [slot,value] of Object.entries(shot.gear??{}))look[L[slot as keyof typeof L]]=value;
+  prepFace(look);
   initial=shot.start??3;clock=0;sparks.particles=[];sparks.lastJump=sparks.lastLand=sparks.lastTrick=0;
   lights.fill(0);lights[zone]=shot.theme??0;
   if(lights[zone]){

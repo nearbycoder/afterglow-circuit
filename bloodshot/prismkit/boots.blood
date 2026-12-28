@@ -1,0 +1,59 @@
+/// Inline boots. The rockered outsole, rigid heel cup, ratchets and twin
+/// fork plates surround four separate wheels with real bearings and rims.
+namespace bloodshot.prismkit
+
+priv fn outsole() -> bloodshot.Mesh3D {
+    pattern([row(-133.0,26.0,119.0,-31.0),row(-130.0,77.0,185.0,-27.0,0.0,6.0),
+        row(-123.0,98.0,203.0,-32.0,0.0,9.0),
+        row(-115.0,101.0,211.0,-33.0,0.0,9.0),
+        row(-108.0,96.0,204.0,-33.0,0.0,9.0),row(-99.0,102.0,210.0,-33.0,0.0,10.0),
+        row(-86.0,99.0,208.0,-33.0,0.0,11.0),row(-87.0,80.0,202.0,-32.0,0.0,11.0)],36)
+}
+priv fn hardshell() -> bloodshot.Mesh3D {
+    pattern([row(-100.0,93.0,196.0,-29.0,0.0,10.0),
+        row(-91.0,99.0,211.0,-34.0,0.0,11.0),row(-81.0,98.0,211.0,-34.0,0.0,11.0),
+        row(-47.0,94.0,201.0,-31.0,0.0,4.0),row(-35.0,93.0,184.0,-15.0,0.0,2.0),
+        row(-22.0,91.0,151.0,17.0,0.0,7.0),row(-7.0,86.0,139.0,28.0,0.0,4.0),
+        row(18.0,85.0,123.0,36.0,0.34,0.0),row(62.0,91.0,106.0,39.0,0.59,0.0),
+        row(86.0,99.0,114.0,37.0,0.59,0.0),row(118.0,102.0,114.0,33.0,0.70,-7.0),
+        row(128.0,96.0,109.0,31.0,0.68,-11.0)],36)
+}
+priv fn liner() -> bloodshot.Mesh3D {
+    pattern([row(-36.0,84.0,166.0,-10.0,0.0,11.0),row(-22.0,81.0,156.0,-11.0,0.0,6.0),
+        row(-2.0,80.0,132.0,-11.0),row(22.0,78.0,104.0,-6.0),
+        row(72.0,83.0,93.0,3.0),row(105.0,92.0,101.0,8.0),
+        row(131.0,106.0,111.0,13.0),row(146.0,108.0,110.0,14.0),
+        row(155.0,99.0,99.0,14.0),row(155.0,84.0,85.0,16.0)],28)
+}
+priv fn ratchet() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    cut_panel(mut m,[row(51.0,93.0,129.0,25.0,0.0,-1.0),row(54.0,105.0,138.0,25.0),
+        row(88.0,106.0,132.0,19.0),row(90.0,95.0,126.0,19.0)],28)
+    cut_panel(mut m,[row(-59.0,97.0,158.0,-4.0,0.0,48.0),row(-57.0,104.0,168.0,-4.0,0.0,48.0),
+        row(-23.0,99.0,161.0,1.0,0.0,50.0),row(-21.0,93.0,154.0,1.0,0.0,50.0)],28)
+    for side in [-1.0f32,1.0f32] {
+        let n=v(side,0.0,0.0)
+        brush(mut m,Stroke {a:v(side*88.0,-79.0,51.0),b:v(side*113.0,-21.0,66.0),c:v(side*110.0,50.0,80.0),d:v(side*96.0,69.0,81.0),
+            normal:n,width:36.0,depth:9.0,start:0.82,end:0.7,edges:8,steps:7})
+    }
+    m
+}
+priv fn truck() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let opt=bloodshot.TubeOptions { r0:0.011,r1:0.011,segments:6 }
+    for side in [-1.0f32,1.0f32] {
+        let x=0.032*side
+        m.push_box_unit_uv(v(x-0.006,-0.151,-0.187),v(x+0.006,-0.128,0.163))
+        for i in 0..4 {
+            let z=0.147-i.to_f32()*0.101
+            m.push_tube(v(x,-0.174,z),v(x,-0.141,z-0.027),opt)
+            m.push_tube(v(x,-0.174,z),v(x,-0.141,z+0.026),opt)
+        }
+    }
+    m
+}
+priv fn wheel() -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe_profile([point(0.029,-0.022),point(0.037,-0.022),point(0.044,-0.016),
+        point(0.049,-0.008),point(0.05,0.0),point(0.049,0.008),point(0.044,0.016),
+        point(0.037,0.022),point(0.029,0.022),point(0.029,-0.022)],bloodshot.LatheOptions {segments:24,crease_deg:51.0})
+}

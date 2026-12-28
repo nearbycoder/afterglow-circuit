@@ -1,0 +1,163 @@
+/// Facial expression and accessory anchors. Face paint is continuous over
+/// the brow, nose, lips and cheeks. A blink swaps its ink plate, not the mesh.
+namespace circuit
+
+priv fn new_face(mut s:Scene,f:Frame,c:Look,t:f32,wind:f32) {
+    let profile=match c.person {
+        3 | 10 => M_SQUARE
+        1 | 6 | 8 => M_ANGULAR
+        5 | 9 | 11 => M_HEART
+        _ => M_FACE
+    }
+    let blink=(t+c.person.to_f32()*0.29).rem_euclid(4.24)
+    let plate=if blink>3.97 && blink<4.074 { 113.0f32 }
+              else if c.expression==2 && (blink>2.62 || t<0.41) { 114.0f32 }
+              else if (c.person==5||c.person==9) && (blink>1.20 && blink<1.94 || t<0.42) { 115.0f32 } else { 112.0f32 }
+    s.draw(profile,f,v(1.0,1.0,1.0),c.skin,18.0,1.0,1.0,plate)
+    for side in [-1.0f32,1.0f32] {
+        let ear=f.shift(side*0.002,0.0,0.0)
+        s.draw(M_EAR,ear,v(side,1.0,1.0),c.skin,22.0)
+        if c.person==2||c.person==4||c.person==8||c.person==11 {
+            let count:u64=if c.person==4||c.person==11 { 3 } else { 2 }
+            for i in 0..count {
+                let high=i.to_f32()
+                let pierce=f.shift(side*(0.127+0.006*high),-0.042+0.021*high,-0.009+0.013*high).yaw(-side*0.46).pitch(1.57)
+                let span=if i==0 { 0.037f32 } else { 0.023f32 }
+                s.draw(M_LOOP,pierce,v(span,0.16,span*1.28),PAPER,21.0)
+            }
+        }
+        if c.person==0 || c.person==5 || c.person==9 || c.person==6 {
+            let large=c.person==5 || c.person==9
+            let hoop=f.shift(side*0.129,-0.065,-0.022).yaw(-0.66*side).roll(0.11*side+(t*5.42).sin()*0.084).pitch(std.f32.HALF_PI)
+            let span=if large { 0.093f32 } else { 0.053f32 }
+            s.draw(M_LOOP,hoop,v(span,0.146,span*1.37),GOLD,21.0)
+        }
+    }
+
+    let unit=v(1.0,1.0,1.0)
+    if c.style==0 {
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        s.draw(M_SWEEP,f,unit,c.hair,19.0)
+        let anchor=f.shift(0.022,0.161,0.103)
+        let turn=0.682+(t*3.84).sin()*0.118-0.511*wind
+        let fling=0.223-0.615*wind+0.092*(t*6.51).cos()
+        let band=anchor.pitch(0.66).roll(-0.12)
+        let fall=anchor.yaw(turn).pitch(fling)
+        s.draw(M_COMET,fall,unit,c.hair,19.0)
+        s.draw(M_WISPS,anchor.yaw(turn+0.052*(t*5.1).sin()).pitch(fling+0.08*(t*7.0).sin()),unit,c.hair,19.0)
+        s.draw(M_CAN,band,v(0.146,0.052,0.134),JET,20.0)
+        s.draw(M_CAN,band,v(0.151,0.046,0.138),GOLD,21.0)
+        s.draw(M_CAN,band.shift(0.0,0.008,0.0).roll(0.056),v(0.152,0.004,0.14),JET,21.0)
+    }else if c.style==1{
+        s.draw(M_BUZZ,f,v(1.063,1.017,1.075),c.hair,19.0)
+        s.draw(M_TWISTS,f.roll(0.024*(t*7.1).cos()).pitch(-0.054*wind),unit,c.hair,19.0)
+    }else if c.style==2{
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        let sway=f.pitch(-0.105*wind).roll(0.034*(t*6.1).cos())
+        s.draw(M_BLUNT,sway,v(1.0,1.012,1.027),c.hair,19.0)
+    }else if c.style==3{
+        s.draw(M_FADE,f,v(1.062,1.016,1.072),c.hair,19.0)
+    }else if c.style==4 || c.style==8 {
+        let high=c.style==4
+        s.draw(M_BUZZ,f,v(1.089,1.048,1.111),if high { 0x554766 } else { 0x221728 },19.0)
+        let style=if high { M_FROST } else { M_LIME }
+        let accent=f.pitch(-wind*0.083).roll(-0.045+0.028*(t*7.0).sin())
+        s.draw(style,accent.shift(0.0,-0.007,0.0),unit,c.hair,19.0)
+    }else if c.style==5{
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        s.draw(M_WISP,f,unit,c.hair,19.0)
+        for side in [-1.0f32,1.0f32] {
+            let bounce=0.013*(t*8.1+side*1.5).sin()
+            let knot=f.shift(0.177*side,0.125+bounce,0.067).roll(-side*0.84)
+            s.draw(M_CAN,knot.shift(0.0,-0.097,0.0),v(0.164,0.041,0.158),GOLD,21.0)
+            s.draw(M_PUFF,knot.pitch(0.244*wind+bounce),v(1.05,1.08,1.01),c.hair,19.0)
+        }
+    }else if c.style==9{
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        s.draw(M_RINGLET,f,unit,c.hair,19.0)
+        let wave=0.043*(t*5.01).sin()
+        let rear=f.shift(0.0,0.116,0.065).pitch(0.13*wind).roll(0.063+wave)
+        s.draw(M_MANE,rear,v(1.96,1.45,1.38),c.hair,19.0)
+        for side in [-1.0f32,1.0f32] {
+            let edge=f.shift(side*0.149,0.053+side*0.021,0.039).roll(side*0.92+wave)
+            s.draw(M_MANE,edge,v(1.04,1.11,1.31),c.hair,19.0)
+        }
+    }else if c.style==6{
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        let flutter=f.roll(0.026*(t*5.7).sin()).pitch(-0.084*wind)
+        s.draw(M_WAVE,flutter,unit,c.hair,19.0)
+    }else if c.style==7{
+        s.draw(M_SCARF,f,v(0.936,1.0,0.948),c.hair,20.0)
+        s.draw(M_VEIL,f,v(0.96,1.0,0.955),c.hair,20.0)
+    }else if c.style==10{
+        s.draw(M_PAGRI,f.roll(-0.071),unit,c.hair,20.0,1.0,1.0,125.0)
+    }else{
+        s.draw(M_ROOTS,f,unit,c.hair,19.0)
+        s.draw(M_CURTAIN,f,unit,c.hair,19.0)
+        for side in [-1.0f32,1.0f32] {
+            let lift=0.576+wind*1.41
+            let swing=0.29+0.086*(t*5.3+side*1.7).sin()
+            let plait=f.shift(side*0.141,-0.044,0.051).roll(side*swing).pitch(lift)
+            s.draw(M_PLAIT,plait,v(side,1.0,1.0),c.hair,19.0)
+            s.draw(M_CAN,plait.shift(0.0,-0.432,0.009),v(0.069,0.028,0.061),c.stripe,20.0)
+        }
+    }
+    if c.person==10 { s.draw(M_BEARD,f,unit,JET,19.0) }
+    if c.hat==2 {
+        let turn=if c.person==6 { 0.0f32 } else { std.f32.PI }
+        let cap=f.yaw(turn).roll(-0.12)
+        let tone=if c.person==6 { c.stripe } else { c.jacket }
+        s.draw(M_SNAP,cap,unit,tone,20.0,1.0,1.0,123.0)
+        let clasp=cap.shift(-0.033,0.08,-0.161).yaw(0.18)
+        s.draw(M_SOFT,clasp,v(0.043,0.029,0.011),GOLD,21.0)
+        s.draw(M_SOFT,clasp.shift(0.0,0.0,-0.004),v(0.031,0.019,0.007),JET,20.0)
+    }
+    if c.hat==3 {
+        let cap=f.roll(0.11)
+        s.draw(M_BUCKET,cap,unit,c.stripe,20.0,1.0,1.0,124.0)
+        for side in [-1.0f32,1.0f32] {
+            for j in 0..2 {
+                let hole=cap.yaw(-side*(1.1+0.28*j.to_f32())).shift(0.0,0.129,-0.138).pitch(1.57)
+                s.draw(M_CAN,hole,v(0.023,0.021,0.023),GOLD,21.0)
+                s.draw(M_CAN,hole,v(0.015,0.024,0.015),JET,20.0)
+            }
+        }
+    }
+    if c.hat==1 { s.draw(M_BEANIE,f.roll(0.079),unit,c.stripe,20.0,1.0,1.0,121.0) }
+    if c.gear!=0 {
+        let above=c.gear==3
+        let arc=if above { f.shift(0.0,0.078,0.006).roll(-0.09) } else { f.shift(0.0,0.004,-0.011).pitch(-0.11) }
+        let band=v(1.0,1.0,1.0)
+        let lens=if above { 0xff8f11 } else if c.gear==2 { 0x302448 } else { 0x12ddef }
+        s.draw(M_RIM,arc,band,JET,20.0)
+        s.draw(M_LENS,arc,v(0.96,1.0,1.0),lens,20.0,1.0,1.0,122.0)
+        s.draw(M_ELASTIC,arc,band,JET,20.0)
+        for side in [-1.0f32,1.0f32] {
+            let clip=arc.shift(side*0.132,0.003,-0.042).yaw(-1.21*side)
+            s.draw(M_SOFT,clip,v(0.039,0.038,0.009),STEEL,21.0)
+            s.draw(M_SOFT,clip.shift(0.002*side,0.0,-0.004),v(0.023,0.019,0.006),JET,20.0)
+        }
+    }
+    if c.person==1{
+        for side in [-1.0f32,1.0f32] {
+            let stud=f.shift(side*0.126,-0.031,-0.019).yaw(-0.95*side).pitch(1.57)
+            s.draw(M_CAN,stud,v(0.031,0.016,0.031),JET,21.0)
+            s.draw(M_CAN,stud.shift(0.0,-0.006,0.0),v(0.024,0.012,0.024),PAPER,21.0)
+        }
+    }
+    if c.phones!=0 && c.person!=10 {
+        let shade=if c.person==7 { 0xedcaff } else { 0x151127 }
+        s.draw(M_HEADSET,f,v(1.034,1.045,1.0),shade,21.0)
+        s.draw(M_HEADSET,f.shift(0.0,0.003,0.0),v(1.018,1.022,0.54),JET,21.0)
+        for side in [-1.0f32,1.0f32] {
+            let ear=f.shift(side*(if c.person==7 { 0.148 } else { 0.138 }),-0.004,0.002).roll(-side*std.f32.HALF_PI)
+            s.draw(M_CAN,ear,v(0.141,0.050,0.126),JET,20.0)
+            s.draw(M_CAN,ear.shift(0.0,0.025,0.0),v(0.155,0.038,0.135),shade,21.0)
+            s.draw(M_CAN,ear.shift(0.0,0.036,0.0),v(0.157,0.004,0.137),0x50425c,21.0)
+            s.draw(M_CAN,ear.shift(0.0,0.054,0.0),v(0.145,0.026,0.129),JET,21.0)
+            s.draw(M_CAN,ear.shift(0.0,0.058,0.0),v(0.136,0.023,0.121),c.phones,21.0)
+            s.draw(M_CAN,ear.shift(0.0,0.065,0.0),v(0.096,0.018,0.085),shade,21.0)
+            s.draw(M_CAN,ear.shift(0.0,0.071,0.0),v(0.079,0.011,0.071),if c.person==7 { c.phones } else { JET },20.0)
+        }
+    }
+}

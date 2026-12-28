@@ -1,0 +1,126 @@
+/// Two silhouettes built on a shaved undercut. Lux's crest sweeps low and
+/// wide. Nix's long icy forelock falls down one side of their nose.
+namespace bloodshot.prismkit
+
+priv fn stereo_hair(tall:bool) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let front=v(0.0,0.0,-1.0)
+    for i in 0..29 {
+        let a=2.39996*i.to_f32()
+        let curve=(a*4.71).sin()
+        let r=(i.to_f32()/28.0).sqrt()
+        let dx=a.cos()
+        let dz=a.sin()
+        let x=dx*r
+        let z=dz*r
+        let tow=if tall { 0.68f32 } else { 1.19f32 }
+        let fall=if tall { 169.0f32 } else { 100.0f32 }
+        let base=v(x*86.0,130.0-45.0*r*r,z*115.0)
+        let n=v(dx,0.66,dz)
+        let b=v(x*92.0,173.0-62.0*r,z*177.0)
+        let c=v(dx*tow*(110.0+61.0*r)+44.0,286.0-148.0*r,z*241.0+51.0)
+        let d=v(dx*tow*(146.0+51.0*r)+14.0*curve,139.0+fall-249.0*r*r+46.0*curve,56.0+z*185.0+43.0*curve)
+        let w=31.0+11.0*curve
+        brush(mut m,Stroke {a:base,b,c,d,normal:n,width:w,depth:w*0.66,start:0.61,bend:0.66,turn:0.91*curve,steps:11,edges:8})
+        if i%3==0 {
+            blade(mut m,base,b.add(n.mul(31.0)),c.add(n.mul(42.0)),d.add(n.mul(17.0)),n,11.0)
+        }
+    }
+    let sweet=v(24.0,67.0,-105.0)
+    for side in [-1.0f32,1.0f32] {
+        let n=v(side*0.51,0.0,-1.0)
+        let x=if tall { 176.0f32 } else { 244.0f32 }
+        let y=if tall { 155.0f32 } else { 86.0f32 }
+        for i in 0..7 {
+            let t=i.to_f32()/6.0
+            let b=v(24.0+32.0*t*side,111.0+78.0*t,-184.0+t*67.0)
+            let c=v(side*x*(1.12-t*0.72),69.0+y*t,-131.0+t*31.0)
+            let d=v(side*(x+31.0-97.0*t),4.0+t*217.0+34.0*(9.0*t).sin(),-84.0+91.0*t)
+            tuft(mut m,sweet,b,c,d,n,23.0+t*8.0)
+            if i%2==0 { filament(mut m,sweet,b.sub(v(0.0,0.0,9.0)),c.add(n.mul(33.0)),d.add(v(12.0,27.0,-4.0)),2.9) }
+        }
+    }
+    tuft(mut m,v(-40.0,117.0,-81.0),v(-36.0,176.0,-124.0),v(43.0,116.0,-130.0),v(22.0,48.0,-122.0),front,49.0)
+    if tall {
+        tuft(mut m,sweet,v(-79.0,203.0,-199.0),v(-61.0,29.0,-203.0),v(-50.0,-107.0,-163.0),front,28.0)
+        blade(mut m,sweet,v(-58.0,204.0,-181.0),v(-41.0,-48.0,-246.0),v(-16.0,-97.0,-162.0),front,14.0)
+        blade(mut m,sweet,v(-43.0,136.0,-169.0),v(-141.0,71.0,-153.0),v(-95.0,-58.0,-154.0),front,23.0)
+        tuft(mut m,sweet,v(13.0,136.0,-174.0),v(39.0,42.0,-159.0),v(26.0,-41.0,-161.0),front,16.0)
+        tuft(mut m,sweet,v(0.0,195.0,-179.0),v(106.0,148.0,-94.0),v(114.0,214.0,-73.0),front,30.0)
+    }else{
+        tuft(mut m,sweet,v(128.0,191.0,-160.0),v(117.0,-19.0,-167.0),v(115.0,-42.0,-147.0),front,28.0)
+        tuft(mut m,sweet,v(38.0,137.0,-146.0),v(152.0,85.0,-131.0),v(195.0,28.0,-163.0),front,32.0)
+        blade(mut m,sweet,v(27.0,62.0,-142.0),v(37.0,3.0,-183.0),v(-4.0,-37.0,-156.0),front,14.0)
+        blade(mut m,sweet,v(17.0,125.0,-168.0),v(119.0,57.0,-140.0),v(137.0,-75.0,-141.0),front,14.0)
+        tuft(mut m,sweet,v(-37.0,131.0,-193.0),v(-103.0,62.0,-183.0),v(-232.0,128.0,-111.0),front,27.0)
+    }
+    m
+}
+
+/// A shaped coil with a thick centre and a curl tapering away from it.
+priv fn coil(mut m:bloodshot.Mesh3D,o:bloodshot.V3,n:bloodshot.V3,right:bloodshot.V3,up:bloodshot.V3,r:f32,style:u32) {
+    let a=o.sub(right.mul(0.71*r)).sub(up.mul(0.66*r))
+    let b=o.sub(right.mul(1.79*r)).add(up.mul(1.44*r)).add(n.mul(0.44*r))
+    let c=o.add(right.mul(1.38*r)).add(up.mul(1.52*r)).add(n.mul(0.61*r))
+    let d=o.add(right.mul(0.54*r)).sub(up.mul(0.02*r)).add(n.mul(0.53*r))
+    brush(mut m,Stroke {a,b,c,d,normal:n,width:r*0.81,depth:r*0.74,start:0.65,end:0.35,steps:8,edges:6})
+    if style==0 {
+        let p=d.add(n.mul(0.21*r))
+        blade(mut m,a,b.add(n.mul(r*0.73)),c.add(n.mul(r*0.67)),p,n,r*0.27)
+        let e=o.add(right.mul(0.34*r)).sub(up.mul(0.49*r)).add(n.mul(r*0.5))
+        let f=o.sub(right.mul(0.36*r)).sub(up.mul(0.29*r)).add(n.mul(r*0.61))
+        let tip=o.sub(right.mul(0.17*r)).add(up.mul(0.36*r)).add(n.mul(r*0.73))
+        brush(mut m,Stroke {a:d,b:e,c:f,d:tip,normal:n,width:r*0.31,depth:r*0.26,start:0.96,steps:7,edges:6})
+    }
+}
+priv fn cloud_puff(large:bool) -> bloodshot.Mesh3D {
+    let m=pattern([row(-91.0,2.0,2.0),row(-75.0,61.0,61.0),row(-45.0,86.0,86.0),
+        row(0.0,96.0,96.0),row(45.0,86.0,86.0),row(75.0,61.0,61.0),row(91.0,2.0,2.0)],18)
+    let count:u64=if large { 79 } else { 101 }
+    for i in 0..count {
+        let a=i.to_f32()*2.39996
+        let y=1.0-(i.to_f32()+0.5)*2.0/count.to_f32()
+        let w=(1.0-y*y).sqrt()
+        let n=v(a.cos()*w,y,a.sin()*w)
+        let right=v(-a.sin(),0.0,a.cos())
+        let up=right.cross(n).unit()
+        let r=if large { 19.1f32 } else { 17.6f32 }
+        let variation=(a*37.1).sin()
+        let spin=variation*2.74
+        let across=right.mul(spin.cos()).add(up.mul(spin.sin()))
+        let vertical=up.mul(spin.cos()).sub(right.mul(spin.sin()))
+        let local=n.mul(93.0+10.0*variation)
+        let mode=if large || i%9==0 { 0 } else { 1 }
+        coil(mut m,local,n,across,vertical,r+variation*4.1,mode)
+    }
+    m
+}
+priv fn baby_hair(large:bool) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let front=v(0.0,0.0,-1.0)
+    for side in [-1.0f32,1.0f32] {
+        let a=v(side*64.0,90.0,-86.0)
+        let b=v(side*37.0,63.0,-137.0)
+        let c=v(side*117.0,81.0,-75.0)
+        let d=v(side*103.0,19.0,-59.0)
+        blade(mut m,a,b,c,d,front,9.0)
+        blade(mut m,d,v(side*114.0,-8.0,-67.0),v(side*65.0,33.0,-99.0),v(side*96.0,48.0,-92.0),front,5.0)
+        brush(mut m,Stroke {a:v(side*109.0,39.0,-24.0),b:v(side*148.0,19.0,-59.0),c:v(side*78.0,-16.0,-98.0),d:v(side*109.0,-50.0,-53.0),
+            normal:front,width:10.2,depth:6.0,steps:13})
+        filament(mut m,v(side*109.0,12.0,-39.0),v(side*131.0,-22.0,-50.0),v(side*62.0,-14.0,-119.0),v(side*105.0,-51.0,-87.0),2.2)
+    }
+    if large {
+        for i in 0..12 {
+            let a=i.to_f32()*0.31-1.72
+            let n=v(a.sin(),0.0,-a.cos())
+            let o=v(123.0*n.x,78.0+23.0*(a*3.52).sin(),139.0*n.z)
+            coil(mut m,o,n,v(a.cos(),0.0,a.sin()),v(0.0,1.0,0.0),28.0,0)
+        }
+    }
+    let tip=v(28.0,32.0,-122.0)
+    let top=v(-56.0,98.0,-91.0)
+    let width=if large { 16.0f32 } else { 7.0f32 }
+    tuft(mut m,top,v(22.0,138.0,-134.0),v(73.0,38.0,-121.0),tip,front,width)
+    blade(mut m,tip,v(-14.0,32.0,-143.0),v(21.0,81.0,-139.0),v(39.0,55.0,-147.0),front,width*0.54)
+    m
+}

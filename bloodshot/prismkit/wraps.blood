@@ -1,0 +1,101 @@
+/// Yara's scarf wraps continuously around her head and neck. Rafi's pagri
+/// uses intersecting diagonal wraps, each passing under the next layer.
+namespace bloodshot.prismkit
+
+priv fn scarf() -> bloodshot.Mesh3D {
+    let m=pattern([
+        row(-273.0,138.0,148.0,44.0,0.0,-14.0,15.0,9.0),
+        row(-259.0,151.0,168.0,29.0,0.0,-23.0,13.0,10.0,0.46),
+        row(-232.0,130.0,135.0,17.0,0.0,-25.0,17.0,11.0,0.82),
+        row(-215.0,106.0,131.0,26.0,0.0,-21.0,19.0,11.0,1.49),
+        row(-197.0,110.0,132.0,24.0,0.0,-17.0,13.0,11.0,1.94),
+        row(-176.0,97.0,112.0,13.0,0.0,-10.0,13.0,7.0,2.63),
+        row(-167.0,102.0,122.0,16.0,0.0,-6.0,7.0,8.0,3.02),
+        row(-150.0,101.0,128.0,19.0,0.0,-7.0,4.0,2.0,4.45),
+        row(-142.0,111.0,139.0,18.0,0.26,-5.0),
+        row(-122.0,132.0,148.0,16.0,0.57,1.0),
+        row(-91.0,141.0,158.0,11.0,0.74,0.0),
+        row(-39.0,145.0,166.0,9.0,0.816),
+        row(6.0,141.0,173.0,8.0,0.829),
+        row(36.0,141.0,174.0,11.0,0.73),
+        row(51.0,141.0,166.0,14.0,0.52),
+        row(62.0,140.0,165.0,16.0,0.35),
+        row(68.0,139.0,166.0,16.0,0.0),
+        row(111.0,126.0,152.0,17.0,0.0,8.0,5.0,3.0),
+        row(151.0,104.0,122.0,21.0,0.0,-3.0,7.0,4.0,0.4),
+        row(176.0,65.0,81.0,21.0,0.0,2.0,4.0,4.0,0.81),
+        row(195.0,2.0,3.0,19.0)
+    ],48)
+    for side in [-1.0f32,1.0f32] {
+        let n=v(side,0.0,-0.7)
+        brush(mut m,Stroke {a:v(0.0,65.0,-134.0),b:v(side*86.0,61.0,-144.0),c:v(side*136.0,21.0,-101.0),d:v(side*108.0,-77.0,-114.0),
+            normal:n,width:13.0,depth:9.1,start:0.41,end:0.34})
+        brush(mut m,Stroke {a:v(side*109.0,-33.0,-109.0),b:v(side*99.0,-149.0,-97.0),c:v(side*21.0,-146.0,-128.0),d:v(-93.0*side,-193.0,-30.0),
+            normal:n,width:15.0,depth:11.0,start:0.45,end:0.15})
+        brush(mut m,Stroke {a:v(side*115.0,-169.0,-14.0),b:v(side*29.0,-174.0,-149.0),c:v(-86.0*side,-240.0,-146.0),d:v(-65.0*side,-257.0,-81.0),
+            normal:n,width:24.0,depth:11.0,start:0.47,end:0.23})
+    }
+    m
+}
+
+priv fn veil() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..5 {
+        let f=i.to_f32()/4.0
+        let a=v(135.0,18.0+f*53.0,67.0-123.0*f)
+        let b=v(131.0-40.0*f,209.0-39.0*f,52.0-198.0*f)
+        let c=v(-127.0+22.0*f,238.0-141.0*f,17.0-178.0*f)
+        let d=v(-131.0,-26.0+58.0*f,22.0-90.0*f)
+        brush(mut m,Stroke {a,b,c,d,normal:v(0.0,0.61,-1.0),width:24.0,depth:10.5,start:0.65,end:0.68,turn:0.48,steps:20})
+    }
+    m
+}
+priv fn fold_point(u:f32,t:f32,side:f32,tier:f32) -> bloodshot.V3 {
+    let a=(u-0.5)*std.f32.TAU
+    let x=a.sin()
+    let y=side*x
+    let z= -a.cos()
+    let slope=67.0-48.0*tier
+    let lift=if side>0.0 { 6.0f32 } else { -6.0f32 }
+    let spread= -1.0+2.0*t
+    let rx=142.0+16.0*tier-42.0*tier*tier-spread*spread*8.2
+    let rz=166.0+9.0*tier-47.0*tier*tier-spread*spread*9.0
+    let h=127.0+tier*64.0+y*slope+spread*28.0+lift+z*4.0
+    v(x*rx,h,14.0+z*rz-side*17.0*x)
+}
+priv fn pagri() -> bloodshot.Mesh3D {
+    let m=pattern([row(32.0,123.0,146.0,7.0,0.0,31.0),row(64.0,132.0,154.0,10.0,0.0,25.0),
+        row(120.0,139.0,158.0,11.0),row(165.0,125.0,144.0,21.0),row(201.0,93.0,113.0,31.0),
+        row(226.0,58.0,71.0,32.0),row(236.0,5.0,9.0,34.0)],40)
+    for side in [-1.0f32,1.0f32] {
+        for band in 0..4 {
+            let tier=band.to_f32()/3.0
+            let start=m.positions.len()
+            for j in 0..6 {
+                let t=j.to_f32()/5.0
+                for i in 0..41 {
+                    let u=i.to_f32()/40.0
+                    let p=fold_point(u,t,side,tier)
+                    let n=shape_normal(fold_point(u,t-0.01,side,tier),fold_point(u,t+0.01,side,tier),
+                        fold_point(u-0.01,t,side,tier),fold_point(u+0.01,t,side,tier))
+                    m.vertex(p.mul(0.001),n,u,t)
+                    if i<40 && j<5 {patch(mut m,start+j*41+i,40)}
+                }
+            }
+        }
+    }
+    m
+}
+priv fn beard() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..37 {
+        let t=i.to_f32()/18.0-1.0
+        let x=t.abs()
+        let p=v(t*104.0,-94.0+56.0*x*x,-110.0+x*x*79.0)
+        let end=v(t*94.0,-176.0+81.0*x*x+4.0*(t*31.4).cos(),-109.0+x*x*68.0)
+        let n=v(t,0.0,-1.0)
+        brush(mut m,Stroke {a:p,b:p.add(n.mul(15.0)).add(v(0.0,-16.0,0.0)),c:end.add(v(0.0,8.0,-27.0)),d:end,normal:n,
+          width:10.0,depth:6.0,start:0.37,end:0.17,bend:-0.61,edges:5,steps:7})
+    }
+    m
+}

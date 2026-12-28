@@ -1,0 +1,120 @@
+/// Soft twist ridges, blunt fringe, side pieces and a buzzed hairline.
+/// Keep heavy sections and flyaways in distinct sweeps to preserve the ink.
+namespace bloodshot.prismkit
+
+priv fn dock_twists() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..22 {
+        let t=i.to_f32()*2.39996
+        let r=(i.to_f32()/21.0).sqrt()
+        let x=t.sin()
+        let z=t.cos()
+        let fall=(i.to_f32()*1.7).cos()
+        let depth=z*158.0
+        let tip=if z< -0.41 && x.abs()<0.61 { -0.82f32 } else { x }
+        let a=v(x*95.0*r,148.0-55.0*r*r,11.0+z*123.0*r)
+        let b=v(x*134.0*r+20.0,247.0-129.0*r,22.0+z*171.0*r)
+        let c=v(x*191.0+36.0*fall,263.0-231.0*r+21.0*fall,11.0+z*182.0)
+        let d=v(tip*172.0-12.0+fall*24.0,183.0-265.0*r+fall*54.0,13.0+depth-46.0*fall)
+        let width=16.1+3.3*fall
+        twisted(mut m,Stroke { a,b,c,d,normal:v(x,0.3,z),width,depth:width,start:0.79,end:0.26,steps:29,edges:7,bend:-0.83 },4.25)
+    }
+    for side in [-1.0f32,1.0f32] {
+        twisted(mut m,Stroke { a:v(side*63.0,119.0,-54.0),b:v(side*61.0,173.0,-99.0),c:v(side*110.0,121.0,-131.0),d:v(side*103.0,22.0,-77.0),
+            normal:v(side,0.0,-1.0),width:13.9,depth:14.1,start:0.91,end:0.30,steps:26,edges:7,bend:-0.89 },3.16)
+    }
+    m
+}
+
+priv fn blunt_bob() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let front=v(0.0,0.0,-1.0)
+    for side in [-1.0f32,1.0f32] {
+        for i in 0..5 {
+            let a=(i.to_f32()+0.36)*0.193
+            let x=side*a.sin()
+            let z= -a.cos()
+            let cut=36.0+4.0*(i.to_f32()*2.91+side).sin()-17.0*x
+            let edge=11.7+1.6*(i.to_f32()*1.177).sin()
+            brush(mut m,Stroke {a:v(side*8.0,151.0,-49.0),b:v(84.0*x,114.0,z*122.0),
+                c:v(125.0*x,76.0,151.0*z),d:v(x*126.0-5.0,cut,138.0*z),
+                normal:v(x,0.0,z),width:edge*1.43,depth:10.0,start:0.69,end:0.69,turn: -0.28*side,edges:8,steps:10 })
+        }
+        for i in 0..15 {
+            let a=side*(1.20+2.014*i.to_f32()/14.0)
+            let x=a.sin()
+            let z= -a.cos()
+            let flick=(a*30.0).sin()
+            let length=169.0+21.0*flick-13.0*z
+            let n=v(x,0.0,z)
+            let base=v(x*86.0,95.0,z*109.0)
+            let b=v(x*(154.0+31.0*flick),31.0,z*195.0+11.0)
+            let c=v(x*(145.0-38.0*flick),-128.0,z*163.0+10.0)
+            let d=v(x*(163.0+44.0*flick),-length,z*167.0-5.0)
+            brush(mut m,Stroke { a:base,b,c,d,normal:n,width:28.0,depth:15.4,start:0.85,end:0.24,bend: -0.39,turn:side*flick,edges:8 })
+            if i%2==1 {
+                let lift=n.mul(19.0)
+                blade(mut m,base,b.add(lift),c.add(lift),d.add(v(side*24.0,-6.0,-12.0)),n,11.0)
+            }
+        }
+        let top=v(side*72.0,117.0,-84.0)
+        let n=v(side*0.53,0.0,-1.0)
+        tuft(mut m,top,v(side*130.0,32.0,-126.0),v(side*142.0,-71.0,-76.0),v(side*86.0,-146.0,-103.0),n,24.0)
+        blade(mut m,top,v(side*150.0,27.0,-132.0),v(side*57.0,-85.0,-123.0),v(side*129.0,-133.0,-82.0),n,15.0)
+        blade(mut m,top,v(side*145.0,4.0,-101.0),v(side*154.0,-77.0,-73.0),v(side*199.0,-18.0,-117.0),front,13.0)
+        filament(mut m,top,v(side*71.0,5.0,-162.0),v(side*135.0,-37.0,-107.0),v(side*66.0,-115.0,-110.0),2.1)
+        filament(mut m,top,v(side*200.0,-9.0,-156.0),v(side*147.0,-148.0,-81.0),v(side*249.0,-39.0,-74.0),3.0)
+    }
+    m
+}
+priv fn beanie() -> bloodshot.Mesh3D {
+    pattern([row(51.0,136.0,148.0,9.0,0.0,14.0),row(59.0,149.0,169.0,9.0,0.0,12.0),
+        row(73.0,152.0,171.0,9.0,0.0,11.0),row(119.0,144.0,159.0,11.0,0.0,12.0),
+        row(127.0,138.0,158.0,13.0,0.0,12.0),row(129.0,129.0,147.0,14.0,0.0,12.0),
+        row(142.0,130.0,147.0,17.0,0.0,11.0,2.0,3.0),row(161.0,116.0,125.0,23.0,0.0,7.0,6.0,2.0,0.44),
+        row(178.0,90.0,110.0,31.0,0.0,7.0,6.0,4.0,0.61),row(191.0,70.0,90.0,34.0,0.0,6.0,8.0,6.0,1.10),
+        row(213.0,68.0,72.0,42.0,0.0,3.0,5.0,8.0,1.25),row(226.0,38.0,41.0,44.0),row(226.0,1.0,1.0,46.0)],40)
+}
+
+/// Sliced wraparound visor. Hollow between the temple and the brow.
+priv fn glass_point(u:f32,top:f32,bezel:bool) -> bloodshot.V3 {
+    let a=(u-0.5)*2.66
+    let t=u*2.0-1.0
+    let edge=(1.0-((t.abs()-0.88)*8.0).max(0.0)).max(0.0)
+    let bridge=19.0*(1.0-7.0*t.abs()).max(0.0)
+    let height=if bezel { 37.0f32 } else { 29.0f32 }
+    let radius=if bezel { 148.0f32 } else { 153.0f32 }
+    let y=height*edge*top+bridge*(1.0-top)*0.5+8.0*t*t
+    v((radius-7.0)*a.sin(),y,-radius*a.cos()+0.26*y)
+}
+priv fn visor(bezel:bool) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for j in 0..5 {
+        for i in 0..41 {
+            let u=i.to_f32()/40.0
+            let t=j.to_f32()/2.0-1.0
+            let p=glass_point(u,t,bezel)
+            let n=shape_normal(glass_point(u,t-0.01,bezel),glass_point(u,t+0.01,bezel),glass_point(u-0.01,t,bezel),glass_point(u+0.01,t,bezel))
+            m.vertex(p.mul(0.001),n,u,0.5-0.5*t)
+            if j<4&&i<40 {patch(mut m,j*41+i,40)}
+        }
+    }
+    m
+}
+priv fn goggles() -> bloodshot.Mesh3D {
+    pattern([row(-13.0,126.0,148.0,1.0,1.20,0.0),row(-10.0,129.0,152.0,0.0,1.20,0.0),
+             row(13.0,129.0,152.0,1.0,1.20,0.0),row(16.0,126.0,147.0,1.0,1.20,0.0)],40)
+}
+priv fn buzzcuts() -> bloodshot.Mesh3D {
+    let m=scalp(1)
+    for i in 0..137 {
+        let t=i.to_f32()*2.39996
+        let h=i.to_f32()/138.0
+        let a=roots_at(t,h,1)
+        let d=roots_at(t+0.046,h+0.098,1)
+        let n=v(t.sin(),h,-t.cos())
+        brush(mut m,Stroke {a:a.sub(n.mul(2.0)),b:a.add(n.mul(9.0)),c:d.add(n.mul(7.0)),d:d.add(v(7.0,6.0,3.0)),normal:n,
+          width:7.0,depth:4.0,steps:4,edges:4,bend:0.65})
+    }
+    m
+}

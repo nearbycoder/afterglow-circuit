@@ -41,7 +41,7 @@ export class Batch {
  }
 }
 export class Queue {
- groups=Array.from({length:64},()=>new Batch());
+ groups=Array.from({length:192},()=>new Batch());
  clear(){for(const b of this.groups)b.n=0}
  add(items:Float32Array){
   for(let i=0;i<items.length;i+=20)this.groups[items[i+19]].append(items,i)

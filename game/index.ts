@@ -1,3 +1,4 @@
+import {facePlates} from './faces';
 import { configure } from './effects';
 import { City,inZone } from './space';
 import { MovingCity,Sparks } from './living';
@@ -59,6 +60,7 @@ export async function start(root:HTMLElement){
  }
  if(!driver&&player.settings.renderer==='webgpu')hud.notice('WebGPU unavailable • using WebGL 2',5);
  const gfx=driver||webgl(canvas,meshes,sheets);
+ const prepFace=facePlates(gfx,sheets);
  const soft=gfx.software;
  let worldTime=0,here=initial,day=0,rain=0;
  let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0,stopped=false;
@@ -72,6 +74,7 @@ export async function start(root:HTMLElement){
  const set=()=>{
   const s=player.settings;
   player.apply(k.rider,k.outfit);
+  prepFace(k.outfit);
   input.invert=s.invert;input.sensitivity=s.sensitivity;
   camera.fov=s.fov;camera.reduced=s.reduced;
   hud.settings();radio.settings();player.save();
@@ -88,6 +91,7 @@ export async function start(root:HTMLElement){
   if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
   if(pier)place([-296.5,0,101.8],-2.74);else place(event?.start??spawn(zone),event?.yaw);
   player.apply(k.rider,k.outfit);
+  prepFace(k.outfit);
   player.visit(zone);radio.follow(zone,!!event);city.key=Infinity;
   safeAge=0;markers.near=-1;
   if(!initial)hud.notice(event?event.title:districts[zone].name,2);
@@ -178,7 +182,7 @@ export async function start(root:HTMLElement){
   }
   const quality=photo.active?Math.max(settings.quality,soft?2:3):settings.quality||rollingQuality;
   const px=canvas.clientWidth||1,py=canvas.clientHeight||1;
-  const scale=Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,soft?880:1040,1480,2272,3240][quality]/Math.max(px,py));
+  const scale=menu.isCrew&&!soft?Math.min(2.3,1680/Math.max(px,py)):Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,soft?880:1040,1480,2272,3240][quality]/Math.max(px,py));
   const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   q.clear();
@@ -194,13 +198,20 @@ export async function start(root:HTMLElement){
   }else if(menu.isCrew){
    const hold=p.slice();
    p.set(R0);p[R.yaw]=menu.angle;p[R.age]=settings.reduced?0:now*.001;
-   q.add(k.figure());k.rider.set(hold);
+   const pose=k.figure();q.add(pose);k.rider.set(hold);
    q.part(0,0,-.13,0,8,.25,8,0xfbde00);
    q.part(0,0,2,-2.9,12,7,.1,0x0f53e5,12);
    q.part(7,0,.006,0,2.04,.4,2.04,0x201933);
    q.part(21,-.2,1.38,-2.4,3.28,3.28,.07,0xffea1b,12,0,0,.29);
-   const range=Math.max(3.22,1.78*h/w);
-   view=k.frame(0,1.25,range,0,.061,w/h,.81,4);
+   const z=menu.zoom,theta=menu.elevation;
+   const range=Math.max([3.42,.984,1.91,1.35][z],[1.72,.99,1.73,1.36][z]*h/w);
+   let cx=0,cy=[1.105,1.834,1.33,.384][z],cz=0;
+   // Use the centre of the animated skull so a close-up follows the idle pose.
+   if(z===1)for(let i=0;i<pose.length;i+=20){
+    if(pose[i+15]!==18)continue;
+    cx=pose[i+3];cy=pose[i+7]+.041;cz=pose[i+11];break;
+   }
+   view=k.frame(cx,cy+Math.sin(theta)*range,cz+Math.cos(theta)*range,0,theta,w/h,.741,4);
    view[40]=view[41]=view[42]=0;
   }else{
    worldTime+=dt;data.minutes+=dt/60;debt+=dt;

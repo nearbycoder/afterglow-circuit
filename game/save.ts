@@ -108,11 +108,13 @@ export class Profile {
   v[L.style]=person.fit[0];v[L.hat]=person.fit[1];v[L.bag]=person.fit[2];v[L.build]=person.fit[3];
   v[L.graphic]=this.active%8;v[L.trail]=palette[5];v[L.gloves]=palette[6];
   const [cut,hem,expression,pins]=[
-   [0,0,0,5],[1,1,1,3],[2,4,2,1],[3,5,3,4],[7,3,5,2],[0,2,0,3],
+   [0,0,0,5],[1,1,1,3],[2,4,2,1],[3,5,3,4],[3,3,3,2],[0,2,0,3],
    [6,5,5,4],[4,1,1,1],[5,2,0,2],[6,4,0,5],[7,0,4,2],[2,3,5,1]
   ][this.active];
   v[L.person]=this.active;v[L.cut]=cut;v[L.hem]=hem;v[L.expression]=expression;v[L.pins]=pins;
   if(this.active===0||this.active===5)v[L.shirt]=0x161530;
+  if(![0,7,10].includes(this.active))v[L.phones]=0;
+  v[L.eyes]=[0x8e3e19,0x67371a,0x9c4d2c,0x662917,0x3eaeca,0x5f231a,0x855331,0x5b2c19,0x4b431f,0x743a11,0x66381c,0x4a656f][this.active];
   if(this.active===3)v[L.gear]=3;
   for(const [slot] of closet){
    const idx=this.data.outfits[this.active]?.[slot];

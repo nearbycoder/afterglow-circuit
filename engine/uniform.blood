@@ -1,0 +1,90 @@
+/// Separate cuts for the closed garments. Jacket art uses the UVs of the
+/// fitted panels. Pin and courier bag geometry share the same shoulder anchors.
+namespace circuit
+
+priv fn uniform(mut s:Scene,body:Frame,c:Look) {
+    let broad=1.0+c.build.to_f32()*0.049
+    let undershirt=v(broad,1.0,broad)
+    let scale=v(broad,1.0,broad)
+    s.draw(M_ANATOMY,body,v(broad*1.031,1.0,broad),c.skin,22.0)
+    let back=if c.bag==0 { 32.0+c.graphic.to_f32() } else { 0.0 }
+    let sports=c.cut==1
+    let tank=c.cut==5
+    let bomber=c.cut==6
+    let sweatshirt=c.cut==4
+    if sports {
+        s.draw(M_COURT,body,scale,c.jacket,20.0,1.0,1.0,back)
+        s.draw(M_CREWNECK,body,scale,c.stripe,20.0)
+        s.draw(M_CREWNECK,body.shift(0.0,-0.014,-0.005),v(broad,1.0,1.009*broad),JET,20.0)
+        let score=body.shift(0.0,0.277,-0.177*broad)
+        s.draw(M_BOX,score,v(0.191,0.160,0.004),PAPER,7.0,1.0,1.0,138.0)
+    }else if tank {
+        s.draw(M_TANK,body,undershirt,c.jacket,20.0,1.0,1.0,back)
+        let tag=body.shift(-0.122,0.365,-0.142*broad).yaw(0.60)
+        s.draw(M_SOFT,tag,v(0.076,0.027,0.009),c.stripe,20.0)
+        s.draw(M_SOFT,tag.shift(0.0,0.0,-0.006),v(0.059,0.006,0.003),JET,20.0)
+    }else if sweatshirt {
+        let hoodie=body.shift(0.0,-0.106,0.0)
+        s.draw(M_VARSITY,hoodie,v(1.11*broad,1.193,1.078*broad),c.jacket,20.0,1.0,1.0,back)
+        s.draw(M_HOOD,body,v(1.059,1.01,1.031),c.jacket,20.0)
+        s.draw(M_EDGING,body,v(1.059,1.01,1.031),c.stripe,20.0)
+        s.draw(M_MUFF,body.shift(0.0,0.039,-0.010),v(1.01,1.0,broad),c.jacket,20.0,1.0,1.0,142.0)
+        for side in [-1.0f32,1.0f32] {
+            let top=body.shift(side*0.099,0.454,-0.153)
+            let end=body.shift(side*0.078,0.293+side*0.023,-0.206)
+            s.draw(M_CAN,top.pitch(-1.571),v(0.033,0.014,0.033),c.stripe,21.0)
+            s.beam(top.p,end.p,0.011,c.shirt,M_ROD,20.0)
+            s.draw(M_ROD,end,v(0.016,0.034,0.016),c.stripe,21.0)
+        }
+    }else{
+        let track=c.cut==3
+        let size=v(broad*(if track { 0.962 } else { 1.05 }),1.0,broad*1.056)
+        s.draw(M_VARSITY,body,size,c.jacket,20.0,1.0,1.0,back)
+        s.draw(M_PIT,body,size,if bomber { PAPER } else { c.stripe },20.0)
+        if bomber {
+            s.draw(M_BASEBALL,body,scale,c.jacket,20.0,1.0,1.0,139.0)
+            s.draw(M_CAN,body.shift(0.0,0.048,0.0),v(0.374*broad,0.067,0.308*broad),c.jacket,20.0)
+            s.draw(M_CAN,body.shift(0.0,0.053,0.0),v(0.375*broad,0.019,0.31*broad),PAPER,20.0)
+        }else if track {
+            let wide=if c.person==4 { 1.061f32 } else { 0.89f32 }
+            s.draw(M_WINDCOLLAR,body,v(broad*wide,1.0,broad*wide),c.jacket,20.0,1.0,1.0,if c.person==4 { 140.0 } else { 141.0 })
+            let latch=body.shift(0.0,0.485,-0.13*broad*wide)
+            s.draw(M_SOFT,latch,v(0.042,0.062,0.018),0xebe3db,21.0)
+            s.draw(M_SOFT,latch.shift(0.0,-0.009,-0.009),v(0.019,0.023,0.007),JET,20.0)
+        }else{
+            s.draw(M_BASEBALL,body,scale,c.stripe,20.0,1.0,1.0,139.0)
+        }
+        for side in [-1.0f32,1.0f32] {
+            let snap=body.shift(0.018,0.139+0.182*(side+1.0),-0.157*broad)
+            if bomber {
+                for i in 0..3 {
+                    let button=snap.shift(0.0,-0.09+i.to_f32()*0.064,-0.032)
+                    if button.p.minus(body.p).mag()<0.498 {
+                        s.draw(M_CAN,button.pitch(1.57),v(0.023,0.012,0.023),PAPER,21.0)
+                    }
+                }
+            }
+            let pocket=body.shift(0.153*side*broad,0.181,-0.134*broad).yaw(-0.861*side).roll(side*0.546)
+            s.draw(M_SOFT,pocket,v(0.039,0.169,0.015),c.stripe,20.0)
+            s.draw(M_SOFT,pocket.shift(0.0,0.0,-0.006),v(0.018,0.147,0.014),JET,20.0)
+        }
+        let brand=body.shift(-0.099*broad,0.369,-0.178*broad).yaw(0.317)
+        if bomber{
+            s.draw(M_STARS,brand.roll(-0.143),v(0.128,0.125,0.020),PAPER,20.0)
+            s.draw(M_STARS,brand.shift(0.0,0.0,-0.010).roll(-0.143),v(0.096,0.094,0.017),c.stripe,20.0)
+        }else{
+            s.draw(M_SOFT,brand,v(0.102,0.038,0.012),c.stripe,20.0)
+            s.draw(M_SOFT,brand.shift(0.0,0.003,-0.006),v(0.081,0.014,0.009),c.shirt,20.0)
+        }
+    }
+    if c.person==10 {
+        s.draw(M_COLLAR,body.shift(0.0,0.544,0.017),v(0.421,0.082,0.346),JET,20.0)
+        for side in [-1.0f32,1.0f32] {
+            let ear=body.shift(side*0.107,0.493,-0.152).yaw(-0.446*side).pitch(1.58)
+            s.draw(M_CAN,ear,v(0.156,0.106,0.156),JET,20.0)
+            s.draw(M_CAN,ear.shift(0.0,-0.043,0.0),v(0.165,0.052,0.165),c.phones,20.0)
+            s.draw(M_CAN,ear.shift(0.0,-0.067,0.0),v(0.141,0.016,0.141),JET,20.0)
+            s.draw(M_CAN,ear.shift(0.0,-0.078,0.0),v(0.121,0.012,0.121),c.phones,20.0)
+        }
+    }
+}

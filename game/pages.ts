@@ -42,11 +42,16 @@ export function jobs(player:Profile,zone:number,chap:number,side:boolean){
    <span class="description">${objective(a)}</span><b>${old?'★ '+time(old.time):!side&&a.index>player.stage?'Locked':'Open ↗'}</b></button>`
  }).join('')}</div>`;
 }
-export function gear(player:Profile,index:number){
+export function gear(player:Profile,index:number,view:number){
  const who=player.active,c=crew[who],slot=closet[index][0],on=player.data.outfits[who]?.[slot];
  const stats=['Push','Turn','Lift','Glide','Style','Balance'];
  return `<div class="gear-page">
-  <div class="turntable"><div id="model" aria-label="3D outfit preview"></div><div class="row">${b('left',icon('left'))}<span>Rotate</span>${b('right',icon('right'))}</div></div>
+  <div class="turntable"><div id="model" role="group" tabindex="0" aria-label="3D outfit preview. Drag or use the arrow keys to rotate."></div>
+   <div class="row fitting">
+   <button data-act="left" aria-label="Rotate left">${icon('left')}</button>
+   ${['Full','Face','Fit','Skates'].map((name,i)=>`<button data-act="focus-${i}" aria-pressed="${i===view}">${name}</button>`).join('')}
+   <button data-act="right" aria-label="Rotate right">${icon('right')}</button>
+   </div></div>
   <div class="rack"><div class="row person"><h2>${c.name}</h2><span>${c.role}   /   ${player.rep} rep</span></div>
    <p>“${c.line}”</p>
    <div class="faces">${crew.map((a,i)=>`<button data-act="skater-${i}" aria-pressed="${who===i}" aria-label="${a.name}" title="${a.name}"><img src="${portrait(i)}" alt=""></button>`).join('')}</div>

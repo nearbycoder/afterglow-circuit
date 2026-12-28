@@ -26,7 +26,7 @@ export class Menu {
  tab:Page='Ride';
  open=false;
  zone=0;chapter=0;side=false;slot=0;
- angle=2.62;
+ angle=2.85; elevation=.045; zoom=0;
  busy=false;
  event?:Activity;result?:Result;
  confirmation='';
@@ -73,7 +73,12 @@ export class Menu {
   const stage=this.hud.input.canvas;
   if(this.isCrew){
    const rect=this.box.querySelector('#model')?.getBoundingClientRect();
-   if(rect&&rect.width&&rect.height)stage.style.cssText=`top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;z-index:4;pointer-events:none;clip-path:polygon(4% 0%,100% 1%,96% 99%,0% 100%);`;
+   if(rect&&rect.width&&rect.height){
+    const bounds=this.box.querySelector('.menu-body')!.getBoundingClientRect();
+    const top=Math.max(0,bounds.top-rect.top);
+    const bottom=rect.height-Math.max(0,rect.bottom-bounds.bottom);
+    stage.style.cssText=`top:${rect.top}px;left:${rect.left}px;width:${rect.width}px;height:${rect.height}px;z-index:4;pointer-events:none;clip-path:polygon(4% ${top}px,100% ${top}px,96% ${Math.max(top,bottom)}px,0% ${Math.max(top,bottom)}px);`;
+   }
   }else if(stage.hasAttribute('style'))stage.removeAttribute('style');
  }
  show(tab:Page,keep=false){
@@ -94,7 +99,7 @@ export class Menu {
    case 'Ride':body=ride(this.hud,this.playerZone);break;
    case 'Map':body=cityPage(this.hud,this.zone);break;
    case 'Jobs':body=jobs(p,this.zone,this.chapter,this.side);break;
-   case 'Crew':body=gear(p,this.slot);break;
+   case 'Crew':body=gear(p,this.slot,this.zoom);break;
    case 'Studio':body=heads('Remix studio',this.markers.near>=0?'Wall '+(this.markers.near+1)+'   /   '+districts[this.playerZone].name:'Sketchbook   /   '+p.data.designs.length+' of 12')+'<div id="ink-panel"></div>';break;
    case 'Routes':body=lines(this.hud);break;
    case 'Records':body=collection(p);break;
@@ -111,6 +116,30 @@ export class Menu {
   q('.menu-body').scrollTop=y;
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   if(tab==='Map')this.map();
+  if(tab==='Crew'){
+   const pad=q('#model');
+   let drag:number|undefined,lastX=0,lastY=0;
+   pad.onpointerdown=e=>{
+    if(drag!==undefined||e.button!==0)return;
+    drag=e.pointerId;pad.setPointerCapture(drag);
+    lastX=e.clientX;lastY=e.clientY;
+   };
+   pad.onpointermove=e=>{
+    if(drag!==e.pointerId)return;
+    this.angle-=(e.clientX-lastX)*Math.PI*1.8/pad.clientWidth;
+    this.elevation=Math.min(.53,Math.max(-.24,this.elevation+(e.clientY-lastY)*.006));
+    lastX=e.clientX;lastY=e.clientY;
+   };
+   pad.onlostpointercapture=()=>{drag=undefined};
+   pad.onkeydown=e=>{
+    if(!e.code.startsWith('Arrow'))return;
+    e.preventDefault();e.stopPropagation();
+    if(e.code==='ArrowLeft')this.angle-=.17;
+    if(e.code==='ArrowRight')this.angle+=.17;
+    if(e.code==='ArrowUp')this.elevation=Math.min(.53,this.elevation+.045);
+    if(e.code==='ArrowDown')this.elevation=Math.max(-.24,this.elevation-.045);
+   };
+  }
   if(tab==='Studio'){
    const index=this.markers.near;
    const d=p.data.murals[index]||p.data.designs.at(-1)||fresh(this.playerZone);
@@ -142,7 +171,14 @@ export class Menu {
   const s=this.player.settings;
   if(action==='chapter'){this.chapter=n;this.show('Jobs')}
   if(action==='events'){this.zone=n;this.show('Jobs')}
-  if(action==='slot'){this.slot=n;this.show('Crew',true)}
+  if(action==='slot'){
+   this.slot=n;
+   const item=closet[n][0];
+   this.zoom=['skin','hair','style','eyes','hat','phones','gear','expression'].includes(item)?1:
+    ['stripe','jacket','shirt','bag','graphic','cut','pins','gloves'].includes(item)?2:['boots','wheels'].includes(item)?3:0;
+   this.angle=['graphic','bag'].includes(item)?.2:2.85;this.elevation=this.zoom===3?.195:.045;
+   this.show('Crew',true);
+  }
   if(action==='radio'){this.hud.radio.manual=true;this.hud.radio.tune(n);this.show('Settings',true)}
   if(action==='kind')this.box.querySelector<HTMLElement>('#target-pref')!.hidden=n!==1;
   if(action==='renderer'){s.renderer=(['auto','webgpu','webgl'] as const)[n];this.box.querySelector<HTMLElement>('#reload-hint')!.hidden=false;this.host.set()}
@@ -207,14 +243,19 @@ export class Menu {
    case 'zone':this.zone=n;this.show('Map',true);break;
    case 'story':case 'side':this.side=cmd==='side';this.show('Jobs');break;
    case 'pin':m.pin=walls[this.zone][n];this.close();h.notice('Remix wall pinned  /  '+districts[this.zone].name);break;
-   case 'left':case 'right':this.angle+=cmd==='left'?-1.08:1.08;break;
+   case 'focus':{
+    this.zoom=n;this.elevation=n===3?.196:.045;
+    this.box.querySelectorAll<HTMLButtonElement>('.fitting [aria-pressed]').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
+    break;
+   }
+   case 'left':case 'right':this.angle+=cmd==='left'?-.55:.55;break;
    case 'patch':case 'skater':case 'wear':case 'factory':{
-    if(cmd==='skater'){d.skater=n;this.angle=2.62}
+    if(cmd==='skater'){d.skater=n;this.angle=2.85}
     const look=d.outfits[p.active]??={};
     if(cmd==='factory')d.outfits[p.active]={};
     if(cmd==='patch'){
      if(!d.designs.length){this.show('Studio');return}
-     look.graphic=15;this.angle=.21;
+     look.graphic=15;this.angle=.21;this.zoom=2;
     }
     if(cmd==='wear'){
      const slot=closet[this.slot][0];

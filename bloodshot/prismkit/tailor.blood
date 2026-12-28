@@ -1,0 +1,193 @@
+/// Pattern drafting. Cross-sections describe the centre of each hem, outside
+/// radii, distance from the spine and seam opening. Folds share vertices across
+/// the panels, keeping the silhouette intact as the rig changes pose.
+namespace bloodshot.prismkit
+
+@derive(Copy)
+pub struct Dart {
+    pub y:f32,pub x:f32,pub z:f32,pub offset:f32
+    pub split:f32, pub slant:f32,pub kick:f32,pub pinch:f32,pub phase:f32
+}
+priv fn row(y:f32,x:f32,z:f32,offset:f32=0.0,split:f32=0.0,slant:f32=0.0,kick:f32=0.0,pinch:f32=0.0,phase:f32=0.0) -> Dart {
+    Dart { y,x,z,offset,split,slant,kick,pinch,phase }
+}
+pub fn Dart.at(d:Dart,u:f32) -> bloodshot.V3 {
+    let a=d.split+(std.f32.TAU-2.0*d.split)*u
+    let crease=(a*5.0+d.phase).sin()*0.67+(a*8.0-d.phase*0.29).cos()*0.33
+    let loose=d.pinch*crease
+    let lift=d.kick*((a*3.0+d.phase).sin()*0.72+(a*1.11-d.phase).sin()*0.28)
+    v((d.x+loose)*a.sin(),d.y+d.slant*a.cos()+lift,d.offset-(d.z+loose)*a.cos())
+}
+priv fn cut_panel(mut m:bloodshot.Mesh3D,rows:[Dart],seg:u64) {
+    let start=m.positions.len()
+    let last=rows.len()-1
+    let h=(rows[last].y-rows[0].y).abs().max(0.001)
+    for j in 0..rows.len() {
+        let line=rows[j]
+        let low=rows[if j==0 { j } else { j-1 }]
+        let high=rows[if j==last { j } else { j+1 }]
+        for i in 0..(seg+1) {
+            let u=i.to_f32()/seg.to_f32()
+            let p=line.at(u)
+            let n=shape_normal(low.at(u),high.at(u),line.at(u-0.006),line.at(u+0.006))
+            let vertical=1.0-(line.y-rows[0].y)/h
+            m.vertex(p.mul(0.001),n,u,vertical)
+            if j<last && i<seg { patch(mut m,start+j*(seg+1)+i,seg) }
+        }
+    }
+}
+priv fn pattern(rows:[Dart],seg:u64=32) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    cut_panel(mut m,rows,seg)
+    m
+}
+
+priv fn anatomy() -> bloodshot.Mesh3D {
+    pattern([
+        row(-27.0,155.0,112.0,10.0),row(25.0,171.0,118.0,7.0),row(78.0,147.0,101.0,6.0),
+        row(118.0,133.0,96.0,2.0),row(166.0,135.0,98.0,-3.0),row(232.0,149.0,113.0,0.0),
+        row(314.0,162.0,122.0,-4.0),row(363.0,174.0,135.0,-6.0),row(391.0,179.0,136.0,-6.0),
+        row(423.0,182.0,121.0,-1.0),row(461.0,199.0,111.0,4.0),
+        row(484.0,214.0,96.0,7.0),row(502.0,211.0,84.0,9.0),
+        row(520.0,163.0,81.0,11.0),row(539.0,100.0,73.0,9.0),
+        row(554.0,73.0,68.0,9.0),row(584.0,61.0,63.0,9.0),
+        row(635.0,58.0,64.0,4.0),row(670.0,63.0,69.0,-2.0),row(714.0,74.0,75.0,-10.0)
+    ],40)
+}
+
+priv fn crop() -> bloodshot.Mesh3D {
+    let m=pattern([
+        row(198.0,140.0,106.0),row(204.0,150.0,117.0),row(212.0,151.0,118.0),
+        row(236.0,157.0,121.0),row(248.0,154.0,119.0),row(272.0,168.0,137.0,-10.0),
+        row(303.0,176.0,149.0,-19.0),row(337.0,182.0,155.0,-21.0),
+        row(367.0,184.0,144.0,-15.0),row(391.0,183.0,142.0,-11.0),
+        row(424.0,190.0,139.0,-9.0,0.56,-37.0),row(443.0,180.0,134.0,-2.0,0.63,-27.0),
+        row(488.0,170.0,128.0,2.0,0.62,-22.0),row(531.0,144.0,85.0,8.0,0.70,-1.0),
+        row(540.0,92.0,71.0,12.0,0.93)
+    ],40)
+    for side in [-1.0f32,1.0f32] {
+        brush(mut m,Stroke {a:v(0.0,369.0,-159.0),b:v(side*46.0,369.0,-170.0),c:v(side*88.0,387.0,-124.0),d:v(side*121.0,442.0,-100.0),
+            normal:v(0.0,0.0,-1.0),width:11.0,depth:5.0,start:0.74,end:1.0,steps:12,edges:7})
+    }
+    m
+}
+
+priv fn track_vest() -> bloodshot.Mesh3D {
+    pattern([
+        row(-17.0,183.0,132.0),row(-9.0,188.0,131.0),row(39.0,190.0,141.0,0.0,0.0,0.0,9.0,9.0),
+        row(78.0,203.0,150.0,5.0,0.0,0.0,25.0,11.0,0.6),row(106.0,168.0,118.0,1.0,0.0,2.0,33.0,8.0,1.0),
+        row(138.0,181.0,131.0,0.0,0.0,-4.0,20.0,14.0,1.2),row(208.0,163.0,122.0,9.0,0.0,0.0,12.0,9.0,3.0),
+        row(298.0,184.0,136.0,-5.0,0.0,0.0,11.0,7.0,3.0),row(362.0,202.0,151.0,-5.0),
+        row(391.0,207.0,151.0),row(428.0,204.0,141.0),row(463.0,196.0,126.0,0.0,0.58,-17.0),
+        row(497.0,190.0,115.0,6.0,0.66,-12.0),row(531.0,166.0,85.0,7.0,0.54),row(544.0,128.0,73.0,10.0,0.74)
+    ])
+}
+
+priv fn shell_rows() -> Vec<Dart> {
+    let list:Vec<Dart>=[
+        row(41.0,183.0,135.0,9.0,0.45,16.0,6.0,4.0,0.63),
+        row(43.0,198.0,150.0,8.0,0.44,17.0,6.0,5.0,0.63),
+        row(67.0,211.0,158.0,8.0,0.39,22.0,6.0,7.0,0.59),
+        row(74.0,208.0,154.0,8.0,0.40,21.0,6.0,6.0,0.60),
+        row(92.0,233.0,175.0,7.0,0.36,29.0,14.0,9.0,0.73),
+        row(136.0,206.0,167.0,6.0,0.39,42.0,12.0,13.0,1.54),
+        row(186.0,209.0,178.0,6.0,0.41,26.0,21.0,9.0,2.04),
+        row(239.0,196.0,189.0,5.0,0.49,8.0,17.0,9.0,1.95),
+        row(294.0,205.0,195.0,2.0,0.52,12.0,17.0,11.0,2.93),
+        row(336.0,226.0,195.0,2.0,0.56,11.0,12.0,11.0,3.47),
+        row(374.0,240.0,194.0,2.0,0.69,14.0,9.0,7.0,2.39),
+        row(432.0,234.0,172.0,5.0,0.70,1.0,8.0,7.0,1.52),
+        row(482.0,255.0,157.0,7.0,0.61,-7.0,7.0,9.0,0.84),
+        row(510.0,245.0,130.0,8.0,0.53,-13.0,12.0,6.0,1.77),
+        row(535.0,199.0,114.0,15.0,0.61,-12.0,12.0,4.0,1.75),
+        row(547.0,154.0,106.0,21.0,0.76,-11.0,9.0,3.0,1.26)
+    ]
+    list
+}
+priv fn open_coat() -> bloodshot.Mesh3D {
+    let rows=shell_rows()
+    pattern(rows[0..rows.len()],38)
+}
+
+// Grosgrain with contrasting teeth. The zipper is sewn into both open edges.
+priv fn placket(teeth:bool) -> bloodshot.Mesh3D {
+    let rows=shell_rows()
+    let m=bloodshot.Mesh3D {}
+    for side in [0.0f32,1.0f32] {
+        let out=if side==0.0 { -1.0f32 } else { 1.0f32 }
+        let normal=v(-out*0.38,0.0,-1.0)
+        for i in 1..rows.len() {
+            let a=rows[i-1].at(side)
+            let b=rows[i].at(side)
+            let delta=b.sub(a)
+            if !teeth {
+                brush(mut m,Stroke { a,b:a.lerp(b,0.3),c:a.lerp(b,0.7),d:b,normal,width:15.5,depth:8.4,start:1.0,end:1.0,edges:8,steps:1 })
+                let off=v(out*15.0,0.0,-3.0)
+                m.push_tube(a.add(off).mul(0.001),b.add(off).mul(0.001),bloodshot.TubeOptions {r0:0.0036,r1:0.0036,segments:6})
+            }else{
+                let count=(delta.length()/10.0).round().max(1.0).to_u64()
+                for k in 0..count {
+                    let p=a.lerp(b,(k.to_f32()+0.5)/count.to_f32()).add(v(out*8.0,0.0,-7.0))
+                    let end=p.add(v(out*10.0,0.0,3.0))
+                    m.push_tube(p.mul(0.001),end.mul(0.001),bloodshot.TubeOptions { r0:0.003,r1:0.0028,segments:5 })
+                }
+            }
+        }
+    }
+    m
+}
+
+/// The collar curls away from the neck. Expose the orange lining in the
+/// V of the open front. Two folded wings rest over the back of the shell.
+priv fn hood_rows() -> Vec<Dart> {
+    let list:Vec<Dart>=[
+        row(399.0,202.0,201.0,28.0,0.68,12.0,26.0,10.0,0.10),
+        row(416.0,241.0,238.0,43.0,0.72,13.0,19.0,11.0,0.81),
+        row(450.0,240.0,244.0,46.0,0.71,14.0,22.0,13.0,1.21),
+        row(478.0,210.0,212.0,33.0,0.66,4.0,35.0,5.0,1.6),
+        row(506.0,207.0,179.0,14.0,0.67,-18.0,19.0,11.0,1.58),
+        row(523.0,205.0,167.0,18.0,0.67,-47.0,17.0,11.0,1.63),
+        row(591.0,200.0,160.0,11.0,0.76,-71.0,19.0,8.0,1.71),
+        row(607.0,213.0,173.0,7.0,0.78,-75.0,19.0,10.0,1.75)
+    ]
+    list
+}
+priv fn storm_hood() -> bloodshot.Mesh3D {
+    let rows=hood_rows()
+    pattern(rows[0..rows.len()],40)
+}
+priv fn hood_rim() -> bloodshot.Mesh3D {
+    let rows=hood_rows()
+    let m=bloodshot.Mesh3D {}
+    for i in 0..40 {
+        let a=rows[7].at(i.to_f32()/40.0).mul(0.001)
+        let b=rows[7].at((i+1).to_f32()/40.0).mul(0.001)
+        m.push_tube(a,b,bloodshot.TubeOptions { r0:0.0055,r1:0.0055,segments:6 })
+    }
+    for side in [0.0f32,1.0f32] {
+        for i in 3..8 {
+            let a=rows[i-1].at(side).mul(0.001)
+            let b=rows[i].at(side).mul(0.001)
+            m.push_tube(a,b,bloodshot.TubeOptions { r0:0.006,r1:0.006,segments:6 })
+        }
+    }
+    m
+}
+priv fn rolled() -> bloodshot.Mesh3D {
+    pattern([
+        row(-284.0,74.0,77.0),row(-278.0,99.0,98.0,4.0,0.0,1.0,4.0,7.0),
+        row(-258.0,104.0,104.0,2.0,0.0,1.0,6.0,8.0),row(-251.0,89.0,90.0,1.0,0.0,0.0,7.0,9.0),
+        row(-242.0,131.0,133.0,4.0,0.0,3.0,9.0,11.0,1.1),
+        row(-227.0,140.0,144.0,9.0,0.0,7.0,11.0,10.0,1.4),
+        row(-209.0,113.0,122.0,9.0,0.0,14.0,15.0,11.0,1.71),
+        row(-170.0,134.0,136.0,5.0,0.0,9.0,23.0,17.0,2.71),
+        row(-152.0,111.0,116.0,-1.0,0.0,-6.0,21.0,18.0,3.46),
+        row(-106.0,128.0,126.0,3.0,0.0,-12.0,17.0,9.0,4.01),
+        row(-71.0,132.0,144.0,9.0,0.0,-6.0,19.0,7.0,4.41),
+        row(-14.0,127.0,143.0,6.0,0.0,-8.0,14.0,6.0,4.54),
+        row(37.0,113.0,130.0,5.0,0.0,4.0,12.0,5.0,4.99),
+        row(81.0,79.0,103.0,2.0,0.0,-2.0,9.0,5.0,5.23),
+        row(103.0,49.0,66.0,2.0,0.0,-3.0,2.0,2.0),
+        row(110.0,2.0,2.0)
+    ])
+}

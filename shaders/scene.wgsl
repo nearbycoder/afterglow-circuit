@@ -34,7 +34,7 @@ fn objectVertex(v:Input)->Vertex {
     let a=v.bx.xyz;let b=v.by.xyz;let c=v.bz.xyz;
     let p=position(v);
     o.p=p.xyz;
-    o.n=normalize(a*(v.normal.x/dot(a,a))+b*(v.normal.y/dot(b,b))+c*(v.normal.z/dot(c,c)));
+    o.n=sign(dot(cross(a,b),c))*normalize(a*(v.normal.x/dot(a,a))+b*(v.normal.y/dot(b,b))+c*(v.normal.z/dot(c,c)));
     o.clip=depthScale(cam.vp*p);o.sun=cam.light*p;
     o.uv=v.uv*v.detail.xy;o.paint=v.paint;o.detail=v.detail;
     return o;
@@ -45,6 +45,8 @@ fn atlasAt(p:vec2f,layer:i32)->vec4f {return textureSample(atlas,inkSampler,p,la
 fn mirrorAt(p:vec2f)->vec4f {return textureSampleLevel(bay,flatSampler,vec2f(p.x,1.-p.y),0.);}
 fn shadowAt(p:vec2f,d:f32)->f32 {return textureSampleCompareLevel(shadows,shadowSampler,vec2f(p.x,1.-p.y),d);}
 // @include kit.shared.wgsl
+// @include sun.shared.wgsl
+// @include cast.shared.wgsl
 // @include finish.shared.wgsl
 @fragment fn meshColor(v:Vertex,@builtin(front_facing) front:bool)->@location(0) vec4f {
     return cityColor(v.p,normalize(select(-v.n,v.n,front)),v.uv,v.paint,v.detail,v.sun,v.clip.xy,false);

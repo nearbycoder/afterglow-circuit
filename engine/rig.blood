@@ -62,11 +62,13 @@ pub fn Scene.rider(mut s:Scene,p:Rider,c:Look,detail:bool) {
     let chest=pose.chest
     let look=if pose.rail { -0.35 } else if pose.slide { 0.31 } else { -0.302*pose.pump-0.328*p.lean }
     let idle_glance=pose.rest*((p.age*1.42+c.person.to_f32()).sin()*0.142-0.215*pose.sign)
-    let neck=chest.shift(0.0,0.775,-0.025).pitch(0.09+pose.run*0.42-0.075*pose.rest)
+    let neck=chest.shift(0.0,0.754,-0.051).pitch(0.09+pose.run*0.42-0.075*pose.rest)
                  .yaw(look+idle_glance).roll(-pose.rest*0.076*pose.sign+0.14*p.balance)
     suit(mut s,chest,c,detail)
-    face(mut s,neck,c,p.age,pose.run,detail)
-    s.draw(M_BALL,hip,v(0.437,0.249,0.334),c.pants)
+    if detail { new_face(mut s,neck,c,p.age,pose.run) }
+    else { face(mut s,neck,c,p.age,pose.run,false) }
+    if detail { hip_wrap(mut s,hip,c) }
+    else { s.draw(M_BALL,hip,v(0.437,0.249,0.334),c.pants) }
     for side in [-1.0f32,1.0f32] {
         let boot=if pose.air { air_boot(pose,p,side) } else { planted_boot(pose,p,side) }
         let mid=hip.shift(side*0.116,0.0,0.0)
@@ -74,16 +76,22 @@ pub fn Scene.rider(mut s:Scene,p:Rider,c:Look,detail:bool) {
         let pole=hip.x.mul(side*spread).minus(hip.z)
         // Feet stay planted during compression. Extend the baggy hems into
         // the boot when the nominal reach is temporarily exceeded on a push.
-        let leg=solve(mid.p,boot.p,pole,0.426+pose.tall*0.5,0.429+pose.tall*0.5)
+        let leg=solve(mid.p,boot.p,pole,0.452+pose.tall*0.5,0.455+pose.tall*0.5)
         let len=leg.end.p.minus(boot.p).mag()
         let shin=leg.end.shift(0.0,-len*0.5,0.0)
-        trousers(mut s,c,side,leg.start,shin,len)
-        skate(mut s,boot,c,detail)
-        let shoulder=chest.apply(v(side*(0.212+0.012*c.build.to_f32()),0.422,0.0))
+        if detail {
+            tailoring(mut s,c,side,leg.start,leg.end,len,pose.tall)
+            blades(mut s,boot,c,side)
+        }else{
+            trousers(mut s,c,side,leg.start,shin,len)
+            skate(mut s,boot,c,false)
+        }
+        let shoulder=chest.apply(v(side*(0.212+0.012*c.build.to_f32()),0.448,0.0))
         let target=wrist(pose,p,side,boot,c.person)
         let bias=chest.z.mul(0.79).plus(chest.x.mul(side*0.86)).minus(chest.y.mul(0.19))
         let arm=solve(shoulder,target,bias,0.283,0.362)
-        sleeve(mut s,c,side,arm.start,arm.end)
+        if detail { hands(mut s,c,pose,side,arm.start,arm.end) }
+        else { sleeve(mut s,c,side,arm.start,arm.end) }
     }
 }
 

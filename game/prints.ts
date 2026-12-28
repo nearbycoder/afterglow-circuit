@@ -1,3 +1,5 @@
+import {fabric} from './fabric';
+import {blankPlate, portraits} from './faces';
 import {posters} from "./posters";
 import {asset} from './kernel';
 const palette=['#ffe515','#ff4e29','#5141f7','#05dab2','#ff3972','#056dd6','#ecff55','#7246ed'];
@@ -56,5 +58,8 @@ export async function prints(){
   sheets.push(tile);
  }
  sheets.push(...posters());
+ if(sheets.length!==portraits)throw Error("Unexpected portrait offset");
+ for(let i=0;i<4;i++)sheets.push(blankPlate());
+ sheets.push(...fabric());
  return sheets;
 }

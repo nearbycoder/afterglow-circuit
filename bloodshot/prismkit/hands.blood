@@ -1,0 +1,65 @@
+/// Rig-local Y descends along the arm. Palm opening is modelled per pose
+/// so the tips arc towards the grip. The thumb has its own opposed arc.
+namespace bloodshot.prismkit
+
+priv fn tricep() -> bloodshot.Mesh3D {
+    pattern([row(-317.0,2.0,1.0),row(-302.0,52.0,51.0,-1.0),
+        row(-266.0,61.0,68.0),row(-201.0,67.0,78.0,4.0),
+        row(-132.0,74.0,87.0,7.0),row(-80.0,76.0,86.0,3.0),
+        row(-51.0,84.0,97.0,0.0),row(2.0,85.0,95.0,-3.0),
+        row(44.0,81.0,74.0),row(71.0,55.0,49.0),row(85.0,2.0,1.0)],20)
+}
+priv fn radius_bone() -> bloodshot.Mesh3D {
+    pattern([row(-291.0,41.0,37.0),row(-232.0,41.0,38.0),
+        row(-182.0,43.0,42.0,3.0),row(-128.0,52.0,54.0,8.0),
+        row(-97.0,61.0,65.0,10.0),row(-43.0,68.0,69.0,3.0),
+        row(-12.0,65.0,66.0,-3.0),row(23.0,56.0,57.0,-4.0),
+        row(47.0,39.0,41.0,-2.0),row(64.0,2.0,2.0)],24)
+}
+priv fn wrap_grip() -> bloodshot.Mesh3D {
+    pattern([row(-282.0,47.0,41.0),row(-275.0,54.0,47.0),
+        row(-254.0,58.0,49.0),row(-250.0,53.0,48.0),
+        row(-240.0,50.0,47.0),row(-228.0,55.0,51.0),
+        row(-220.0,51.0,47.0),row(-206.0,54.0,49.0),
+        row(-192.0,58.0,56.0,1.0),row(-184.0,49.0,48.0,3.0)],24)
+}
+
+priv fn half_glove() -> bloodshot.Mesh3D {
+    let m=pattern([row(-365.0,49.0,20.0,3.0),row(-353.0,57.0,24.0),
+        row(-330.0,56.0,29.0,-4.0),row(-314.0,57.0,32.0,-1.0),
+        row(-286.0,51.0,35.0,1.0),row(-251.0,44.0,32.0),row(-213.0,41.0,31.0)],20)
+    let n=v(0.0,0.0,-1.0)
+    brush(mut m,Stroke {a:v(18.0,-262.0,2.0),b:v(49.0,-290.0,11.0),c:v(71.0,-299.0,24.0),d:v(78.0,-318.0,38.0),
+        normal:n,width:20.4,depth:18.6,start:0.77,end:0.82,steps:8 })
+    for i in 0..4 {
+        let x=40.0-26.0*i.to_f32()
+        let r=if i==3 { 12.2f32 } else { 14.2f32 }
+        brush(mut m,Stroke {a:v(x*0.94,-323.0,-6.0),b:v(x,-344.0,-11.0),c:v(1.09*x,-353.0,-9.0),d:v(x*1.14,-371.0+i.to_f32()*3.0,3.0),
+            normal:n,width:r,depth:r*1.33,start:0.91,end:0.94,steps:5 })
+    }
+    m
+}
+
+priv fn hand_sign(pose:u32) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let open=pose==1
+    let n=v(0.0,0.0,-1.0)
+    for i in 0..4 {
+        let x=(40.0-26.0*i.to_f32())*1.10
+        let r=if i==3 { 10.1f32 } else { 12.1f32 }
+        let height=match i { 1=>87.0f32,0=>78.0f32,2=>80.0f32,_=>66.0f32 }
+        let y= -361.0+i.to_f32()*2.5
+        let extend=open||pose==2&&i<2
+        let curl=if pose==2 { 0.24f32 } else if open { 0.35f32 } else if pose==0 { 0.72f32 } else { 1.2f32 }
+        let spread=if pose==2 && i==1 { -17.0 } else if extend { x*0.58 } else { x*0.063 }
+        let b=v(x+spread*0.45,y-height*0.36,2.0+curl*7.6)
+        let c=v(x+spread*0.84,y-height*(1.03-0.23*curl),9.0+38.0*curl)
+        let d=if extend { v(x+spread,y-height,11.0+23.0*curl) } else if pose==0 { v(x+spread,y-height*0.85,38.0+i.to_f32()*7.0) }
+            else { v(x*0.85,y+7.0,52.0+i.to_f32()*2.0) }
+        brush(mut m,Stroke {a:v(x*0.97,y+10.0,-2.0),b,c,d,normal:n,width:r,depth:r*1.06,start:0.91,end:0.11,bend:-0.79,steps:10 })
+    }
+    let d=if open { v(103.0,-351.0,67.0) } else if pose==3 { v(17.0,-350.0,73.0) } else { v(62.0,-364.0,79.0) }
+    brush(mut m,Stroke {a:v(65.0,-306.0,25.0),b:v(79.0,-316.0,37.0),c:v(94.0,-342.0,56.0),d,normal:n,
+        width:14.5,depth:13.3,start:1.0,end:0.15,bend:-0.74,steps:11})
+    m
+}

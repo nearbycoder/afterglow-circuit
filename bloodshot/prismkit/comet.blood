@@ -1,0 +1,126 @@
+/// Juno's side part, looped crown and high comet tail. Separate the loose
+/// locks from the gathered roots so the binding stays still during a turn.
+namespace bloodshot.prismkit
+
+priv fn roots_at(a:f32,t:f32,style:u32) -> bloodshot.V3 {
+    let c=a.cos()
+    let fade=(1.0-c).clamp(0.0,1.0)
+    let line=if style==2 { 80.0-89.0*fade+14.0*(a*5.0).cos() }
+        else if style==1 { 68.0-92.0*fade+4.0*(a*6.0).cos() }
+        else { 71.0-67.0*fade+11.0*(a*5.0).cos()+5.0*(a*4.0).sin() }
+    let root=(line+65.0*c.min(0.0)-18.0)/151.0
+    let angle=root.clamp(-0.94,0.83).asin()
+    let r=angle+(std.f32.HALF_PI-angle)*t
+    let radius=r.cos()
+    let w=if style==1 { 116.0f32 } else { 126.0f32 }
+    v(w*radius*a.sin(),18.0+151.0*r.sin(),11.0-148.0*c*radius)
+}
+
+priv fn scalp(style:u32) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for j in 0..17 {
+        let t=0.996*j.to_f32()/16.0
+        for i in 0..49 {
+            let a=std.f32.TAU*i.to_f32()/48.0
+            let p=roots_at(a,t,style)
+            let n=shape_normal(roots_at(a,t-0.008,style),roots_at(a,t+0.008,style),roots_at(a-0.01,t,style),roots_at(a+0.01,t,style))
+            m.vertex(p.mul(0.001),n,3.0*a/6.2832,1.0-t)
+            if i<48 && j<16 { patch(mut m,j*49+i,48) }
+        }
+    }
+    m
+}
+
+priv fn upsweep() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let front=v(0.0,0.0,-1.0)
+    for side in [-1.0f32,1.0f32] {
+        let n=v(side,0.18,-0.36)
+        // Hairline pulls back in arcs. The right sweep parts higher.
+        for i in 0..10 {
+            let t=i.to_f32()/9.0
+            let a=side*(0.09+t*2.71)
+            let base=roots_at(a,-0.021+0.018*(a*21.5).cos(),0)
+            let b=v(161.0*a.sin()+11.0,base.y+85.0,6.0-176.0*a.cos())
+            let c=v(127.0*a.sin()+18.0,214.0-101.0*t,54.0-139.0*a.cos())
+            let d=v(18.0+side*7.0,164.0,99.0)
+            let guide=v(a.sin(),0.58,-a.cos())
+            let width=27.0+4.8*(a*9.0).sin()
+            brush(mut m,Stroke {a:base,b,c,d,normal:guide,width,depth:19.0,start:0.46,end:0.23,bend:0.56,turn:side*0.49})
+            let off=v(side*9.0,14.0,-13.0)
+            blade(mut m,base,b.add(off),c.add(off),d,guide,9.1)
+        }
+        tuft(mut m,v(111.0*side,65.0,-48.0),v(side*159.0,36.0,-57.0),v(side*103.0,-17.0,-85.0),v(side*94.0,-63.0,-85.0),n,18.0)
+        blade(mut m,v(side*110.0,74.0,-55.0),v(side*153.0,63.0,-36.0),v(side*130.0,-2.0,-62.0),v(side*100.0,-53.0,-58.0),n,11.0)
+        filament(mut m,v(side*105.0,77.0,-68.0),v(side*151.0,24.0,-90.0),v(side*72.0,-26.0,-102.0),v(side*118.0,-76.0,-96.0),2.5)
+        tuft(mut m,v(side*82.0,31.0,88.0),v(side*111.0,9.0,118.0),v(side*98.0,-88.0,82.0),v(side*52.0,-116.0,72.0),n,23.0)
+    }
+    // Pointed fringe, with narrow flyaways breaking the outer silhouette.
+    let p=v(11.0,75.0,-112.0)
+    tuft(mut m,p,v(37.0,146.0,-175.0),v(108.0,53.0,-146.0),v(149.0,51.0,-108.0),front,26.0)
+    tuft(mut m,p,v(42.0,127.0,-177.0),v(113.0,39.0,-151.0),v(177.0,89.0,-124.0),front,19.0)
+    tuft(mut m,p,v(36.0,124.0,-161.0),v(171.0,129.0,-90.0),v(174.0,40.0,-71.0),front,23.0)
+    tuft(mut m,p,v(65.0,114.0,-162.0),v(126.0,36.0,-126.0),v(215.0,8.0,-118.0),front,23.0)
+    tuft(mut m,p,v(59.0,100.0,-173.0),v(111.0,39.0,-149.0),v(170.0,-20.0,-159.0),front,20.0)
+    blade(mut m,p,v(36.0,82.0,-162.0),v(102.0,34.0,-138.0),v(170.0,20.0,-132.0),front,11.0)
+    filament(mut m,p,v(59.0,126.0,-187.0),v(89.0,17.0,-145.0),v(183.0,-4.0,-139.0),2.6)
+    blade(mut m,v(65.0,81.0,-122.0),v(194.0,57.0,-87.0),v(125.0,3.0,-110.0),v(175.0,-102.0,-130.0),v(0.83,0.0,-1.0),12.0)
+    filament(mut m,v(88.0,58.0,-121.0),v(177.0,18.0,-90.0),v(134.0,-49.0,-151.0),v(196.0,-54.0,-133.0),2.3)
+    tuft(mut m,p,v(31.0,142.0,-155.0),v(-78.0,78.0,-118.0),v(-112.0,40.0,-64.0),front,24.5)
+    blade(mut m,p,v(21.0,127.0,-169.0),v(-86.0,61.0,-119.0),v(-107.0,-9.0,-94.0),front,12.0)
+    filament(mut m,p,v(-18.0,113.0,-177.0),v(-71.0,6.0,-132.0),v(-115.0,11.0,-122.0),2.1)
+    blade(mut m,p,v(8.0,110.0,-154.0),v(-16.0,131.0,-223.0),v(-31.0,48.0,-158.0),front,10.5)
+    filament(mut m,p,v(47.0,116.0,-156.0),v(-64.0,131.0,-176.0),v(-59.0,41.0,-138.0),2.1)
+    m
+}
+
+priv fn comet(layer:u32) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let root=v(0.0,0.0,0.0)
+    let n=v(0.87,0.0,-0.65)
+    let across=v(0.0,0.31,-1.0)
+    let small=layer==1
+    for i in 0..12 {
+        let a=i.to_f32()*2.39996+layer.to_f32()*1.17
+        let r=(0.13+0.87*i.to_f32()/12.0).sqrt()
+        let x=a.cos()*r
+        let y=a.sin()*r
+        let f=(i.to_f32()*3.31).sin()
+        let p=v(x*31.0,11.0*y,-12.0*y)
+        let b=v(x*203.0+18.0,173.0+y*134.0,37.0-y*55.0)
+        let c=v(x*207.0+12.0,48.0+y*221.0+f*76.0,318.0-f*65.0)
+        let d=v(x*208.0+33.0,-195.0+210.0*y+38.0*f,334.0+y*106.0+x*137.0)
+        let guide=v(x+0.38,y,-0.35)
+        let width=if small { 14.0+3.0*y } else { 53.0+11.0*x }
+        brush(mut m,Stroke {a:p,b,c,d,normal:guide,width,depth:width*0.69,start:0.56,bend:0.58,turn:1.3*x,steps:18,edges:9})
+        if small {
+            let ext=v(x*58.0,y*52.0,32.0)
+            filament(mut m,p,b.add(ext),c.add(ext),d.add(v(27.0*x,-55.0,32.0)),3.4)
+        }
+    }
+    if !small {
+        tuft(mut m,root,v(91.0,170.0,-91.0),v(92.0,255.0,142.0),v(124.0,136.0,267.0),n,45.0)
+        tuft(mut m,root,v(228.0,152.0,51.0),v(218.0,-137.0,212.0),v(287.0,-213.0,170.0),n,39.0)
+        tuft(mut m,root,v(177.0,207.0,-73.0),v(264.0,167.0,112.0),v(264.0,166.0,175.0),n,33.0)
+        tuft(mut m,root,v(-166.0,177.0,0.0),v(-94.0,178.0,169.0),v(-199.0,85.0,136.0),across,35.0)
+        tuft(mut m,root,v(22.0,172.0,176.0),v(67.0,-101.0,143.0),v(66.0,-325.0,241.0),n,45.0)
+        tuft(mut m,root,v(-190.0,171.0,75.0),v(-210.0,-121.0,229.0),v(-167.0,-218.0,127.0),across,37.0)
+    }else{
+        blade(mut m,root,v(131.0,207.0,-119.0),v(58.0,271.0,149.0),v(162.0,206.0,216.0),n,13.0)
+        blade(mut m,root,v(116.0,283.0,-30.0),v(189.0,152.0,46.0),v(257.0,262.0,177.0),n,17.0)
+        blade(mut m,root,v(-176.0,198.0,61.0),v(-145.0,249.0,174.0),v(-230.0,218.0,94.0),n,14.0)
+        blade(mut m,root,v(80.0,261.0,-142.0),v(142.0,122.0,-129.0),v(196.0,191.0,-87.0),n,12.0)
+        filament(mut m,root,v(212.0,341.0,-146.0),v(152.0,-19.0,241.0),v(403.0,168.0,199.0),3.5)
+        filament(mut m,root,v(-60.0,363.0,126.0),v(311.0,266.0,201.0),v(345.0,170.0,314.0),3.4)
+    }
+    m
+}
+
+priv fn headset() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for side in [-1.0f32,1.0f32] {
+        brush(mut m,Stroke { a:v(0.0,199.0,-12.0),b:v(110.0*side,197.0,-13.0),c:v(side*161.0,120.0,-1.0),d:v(side*154.0,-3.0,2.0),
+            normal:v(0.0,0.0,1.0),width:11.0,depth:22.0,start:0.95,end:1.0,edges:12,steps:18 })
+    }
+    m
+}

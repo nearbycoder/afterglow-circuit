@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs";
+const pieces=JSON.parse(readFileSync("assets/generated/meshes.json","utf8")) as {name:string,triangles:number}[];
 import assert from 'node:assert/strict';
 import {Bench,engine} from './bench';
 import {campaign} from '../worlds/courses';
@@ -12,7 +14,7 @@ function inspect(){
  const draw=k.figure();
  assert.ok(draw.length>=20*60&&draw.length<20*384&&draw.every(Number.isFinite));
  for(let i=0;i<draw.length;i+=20){
-  assert.ok(draw[i+19]>=0&&draw[i+19]<44&&Number.isInteger(draw[i+19]));
+  assert.ok(draw[i+19]>=0&&draw[i+19]<pieces.length&&Number.isInteger(draw[i+19]));
   for(const a of [0,4,8])assert.ok(Math.hypot(draw[i+a],draw[i+a+1],draw[i+a+2])>.00001);
  }
  largest=Math.max(largest,draw.length/20);poses++;

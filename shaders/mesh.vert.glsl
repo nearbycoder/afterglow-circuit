@@ -18,7 +18,7 @@ out vec4 sunClip;
 void main(){
     vec3 a=colX.xyz,b=colY.xyz,c=colZ.xyz;
     P=mat3(a,b,c)*vertex+vec3(colX.w,colY.w,colZ.w);
-    N=normalize(a*(normal.x/dot(a,a))+b*(normal.y/dot(b,b))+c*(normal.z/dot(c,c)));
+    N=sign(dot(cross(a,b),c))*normalize(a*(normal.x/dot(a,a))+b*(normal.y/dot(b,b))+c*(normal.z/dot(c,c)));
     if(params.w==20.0) P.x+=vertex.z*.12*sin(eye.w*2.1+P.x*.2);
     st=uv*params.xy;
     paint=ink;
