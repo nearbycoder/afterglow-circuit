@@ -10,7 +10,7 @@ Afterglow Circuit is an open-source, single-player 3D inline skating game. Start
 
 ## First ride
 
-Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The yellow ramp at the end of the lane feeds a grind rail. Jump at the lip, spin and catch the rail on the way down. Try a manual when you roll off the far end. Press **Enter**, **D-pad down** or the **job card** to hear Val’s first call.
+Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The orange ramp in the center of the lane feeds a grind rail. Jump at the lip, spin and catch the rail on the way down. Try a manual when you roll off the far end. Press **Enter**, **D-pad down** or the **job card** to hear Val’s first call.
 
 | Move | Keyboard and mouse | Xbox layout | Touch |
 | --- | --- | --- | --- |

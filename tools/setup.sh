@@ -13,6 +13,7 @@ if [[ ! -d "$BLOODSHOT_HOME/.git" ]]; then
 fi
 [[ $(git -C "$BLOODSHOT_HOME" rev-parse HEAD) == "$shot" ]]
 [[ $(cat "$BLOODSHOT_HOME/scripts/BLOOD_SHA") == "$compiler" ]]
+if [[ -z "${WASM_SDK:-}" ]]; then bash tools/wasm-toolchain.sh; fi
 if [[ ${1:-} == "--engine-only" ]]; then
     "$BLOODSHOT_HOME/scripts/install-toolchain.sh" --no-pkg
     blood --version

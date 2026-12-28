@@ -1,6 +1,6 @@
 // The exact same generator is callable in the native build. Cache validated zone buffers for streaming.
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
-import {gzipSync} from 'node:zlib';
+import {gzipSync} from 'fflate';
 import assert from 'node:assert/strict';
 import {validate,encode} from './drafts.ts';
 const additions=validate(JSON.parse(readFileSync('worlds/additions.json','utf8')),JSON.parse(readFileSync('assets/generated/meshes.json','utf8')).length);
@@ -24,7 +24,7 @@ for(let zone=0;zone<7;zone++){
   assert.ok(collision.every(Number.isFinite));
   const header=new Uint32Array([0x54434741,1,n,bodies]);
   const bytes=Buffer.concat([Buffer.from(header.buffer),Buffer.from(coords.buffer,coords.byteOffset,coords.byteLength),Buffer.from(collision.buffer,collision.byteOffset,collision.byteLength)]);
-  writeFileSync(dir+'/city/'+zone+'.bin',gzipSync(bytes,{level:9}));
+  writeFileSync(dir+'/city/'+zone+'.bin',gzipSync(bytes,{level:9,mtime:0}));
   console.log('Zone',zone,'·',amount,'draws,',bodies,'colliders and markers');
 }
 const sources=readFileSync('engine/contracts.blood','utf8')+'\n'+readFileSync('engine/motion.blood','utf8')+'\n'+readFileSync('engine/rig.blood','utf8');

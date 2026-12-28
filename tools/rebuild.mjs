@@ -32,7 +32,7 @@ function build(name,deps,outputs,command){
 const blood=['tools/setup.sh','tools/env.sh'];
 const kit=['assets/generated/prismkit.glb','assets/generated/meshes.json','engine/meshes.blood','website/public/game/prismkit.bin'];
 build('Prism kit',[...blood,'bloodshot/prismkit/*.blood','tools/kit.sh','tools/mesh-index.mjs','tools/mesh-pack.mjs'],kit,['bash','tools/kit.sh']);
-build('Simulation and city',[...blood,'engine/*.blood','tools/drafts.ts','worlds/additions.json','assets/generated/meshes.json','tools/engine.sh','tools/levels.mjs','tools/audit-zones.mjs','tools/surfaces.mjs'],[
+build('Simulation and city',[...blood,'engine/*.blood','tools/wasm-toolchain.sh','tools/drafts.ts','worlds/additions.json','assets/generated/meshes.json','tools/engine.sh','tools/levels.mjs','tools/audit-zones.mjs','tools/surfaces.mjs'],[
  'game/schema.ts','worlds/landmarks.json','website/public/game/circuit.wasm','website/public/game/finish.png',
  ...Array.from({length:7},(_,i)=>'website/public/game/city/'+i+'.bin')],['bash','tools/engine.sh']);
 build('Printed art',['assets/source/art/*.png','tools/images.sh'],['website/public/icon*.png','website/public/art/*.webp'],['bash','tools/images.sh']);

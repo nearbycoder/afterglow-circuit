@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {MeshoptSimplifier as S} from 'meshoptimizer';
-import {gzipSync} from 'node:zlib';
+import {gzipSync} from 'fflate';
 
 await S.ready;
 const channels=8;
@@ -74,7 +74,7 @@ export function packBank(){
    const head=Buffer.alloc(8);
    head.write('ACK2',0,'ascii');
    head.writeUInt32LE(fields.length/2,4);
-   const packed=gzipSync(Buffer.concat([head,...fields]),{level:9});
+   const packed=gzipSync(Buffer.concat([head,...fields]),{level:9,mtime:0});
    console.log('Draw bank ·',packed.length,'bytes,',sum/3,'full and',low/3,'distant triangles');
    return packed;
   }
