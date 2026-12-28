@@ -119,6 +119,9 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${check('Control hints','hints')}
  ${check('Touch controls','touch')}
  ${check('Touch auto-push','autoPush')}
+ ${check('Right-hand joystick','stickRight')}
+ ${range('Touch size (%)','touchScale',85,115,5)}
+ ${range('Touch opacity (%)','touchOpacity',35,100,5)}
  ${range('Steering response','steering',.4,1.6,.05)}
  ${range('Camera sensitivity','sensitivity',.3,2.5,.1)}
  ${range('Stick dead zone (%)','deadzone',4,38)}

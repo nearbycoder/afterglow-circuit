@@ -138,11 +138,24 @@ export async function start(root:HTMLElement){
  input.tracing=()=>markers.tracing;
  input.unlock=()=>radio.unlock(!input.gamepad);
  radio.blocked=()=>hud.notice('Tap the street or press a key to enable sound',6);
+ // The pause menu hides the HUD. Keep device status above either layer.
+ const status=document.createElement('div');
+ status.className='device-notice';status.hidden=true;status.setAttribute('role','status');
+ ui.append(status);
+ let dismiss=0;
+ const announce=(message:string)=>{
+  clearTimeout(dismiss);status.textContent=message;status.hidden=false;
+  dismiss=window.setTimeout(()=>{status.hidden=true},4200);
+ };
+ events.signal.addEventListener('abort',()=>{clearTimeout(dismiss);status.remove()});
  input.disconnected=()=>{
   if(!menu.open&&!photo.active)menu.show('Ride');
-  hud.notice('Controller disconnected. Reconnect or use another input.');
+  announce('Controller disconnected. Reconnect or use another input.');
  };
- input.deviceChange=mode=>{hud.settings();menu.mode(mode);photo.controls()};
+ input.deviceChange=mode=>{
+  if(mode==='xbox'&&!status.hidden)announce('Controller connected');
+  hud.settings();menu.mode(mode);photo.controls();
+ };
  input.navigate=s=>photo.active?photo.navigate(s):menu.navigate(s);
  city.fault=message=>hud.notice(message);
  const pause=()=>{

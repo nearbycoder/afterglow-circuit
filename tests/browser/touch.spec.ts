@@ -35,7 +35,19 @@ test('phone and landscape HUD, touch camera and simultaneous thumb transitions',
  }
  await page.setViewportSize({width:844,height:390});
  await page.locator('#btn-pause').tap();await page.locator('[data-act=tab-Settings]').tap();
- await page.locator('[data-set=autoPush]').tap();await page.locator('.close-game').tap();
+ await page.locator('[data-set=autoPush]').tap();
+ await page.locator('[data-set=stickRight]').tap();
+ const adjust=async(name:string,value:string)=>page.locator('[data-set='+name+']').evaluate((e:HTMLInputElement,v)=>{e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))},value);
+ await adjust('touchScale','115');await adjust('touchOpacity','65');
+ await page.locator('.close-game').tap();
+ await expect(hud).toHaveClass(/alternate-hands/);
+ await expect(page.locator('#stick')).toHaveCSS('opacity','0.65');
+ for(const [width,height] of [[390,844],[320,568],[568,320],[844,390],[1024,768]]){
+  await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(requestAnimationFrame));
+  expect((await target(page,1,'#stick')).x).toBeGreaterThan(width*.66);
+  await captures('southpaw-'+width);expect(await missing(),width+' alternate layout').toEqual([]);
+ }
+ await page.setViewportSize({width:844,height:390});
  const jump='[data-move=jump]';
  if(browserName==='chromium'){
   const driver=await context.newCDPSession(page);

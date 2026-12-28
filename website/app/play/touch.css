@@ -1,6 +1,6 @@
 /* Leave the middle of the screen open for the skater and for a camera swipe.
    The jump button is the centre of a four-way trick gesture. */
-#hud.touch {--u:clamp(46px,min(14.1vw,13.4dvh),74px);--face:clamp(13px,min(3.9vw,3.55dvh),21px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--foot:max(var(--bottom),env(safe-area-inset-bottom));--safe:max(var(--top),env(safe-area-inset-top))}
+#hud.touch {--u:clamp(44px,calc(min(14.1vw,13.4dvh) * var(--pad-scale,1)),min(82px,15.3vw,14.18dvh));--face:clamp(12px,calc(var(--u)*.276),23px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--foot:max(var(--bottom),env(safe-area-inset-bottom));--safe:max(var(--top),env(safe-area-inset-top))}
 #pad {position:absolute;inset:0;font-size:var(--face)}
 #pad button,#stick {pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #stick {position:absolute;left:calc(var(--left) + var(--u)*.16);bottom:calc(var(--foot) + var(--u)*.47);width:calc(var(--u)*2.28);aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(closest-side,#1316314d 66%,#0c0a22a6 68% 97%,transparent 98%);border:2px solid #fffffff2;border-radius:50%;box-shadow:0 0 0 3px #070c21aa}
@@ -79,3 +79,24 @@
  .touch .tach,.touch #hint {display:none}
  .touch #notice {top:25%;max-width:66vw}
 }
+
+/* Handedness swaps the thumb zones. Keep the physical direction of drag,
+   all labels and the four trick neighbours around Jump unchanged. */
+#pad button:not(.held),#stick:not(.engaged) {opacity:var(--pad-alpha,1)}
+.alternate-hands #stick {left:auto;right:calc(var(--right) + var(--u)*.16)}
+.alternate-hands .touch-actions {right:auto;left:var(--left)}
+.alternate-hands #pad #touch-reset {left:auto;right:calc(var(--right) + var(--u)*.82)}
+.alternate-hands #pad #touch-e,.alternate-hands #pad #touch-p {left:var(--left);right:auto}
+.alternate-hands #pad #touch-p {left:calc(var(--left) + 5em)}
+.alternate-hands #pad #touch-e[hidden]+#touch-p {left:var(--left)}
+.touch.alternate-hands .local {left:auto;right:var(--right)}
+.touch.alternate-hands .tach {right:auto;left:var(--left)}
+@media(max-height:600px) and (orientation:landscape) {
+ .alternate-hands #pad #touch-reset {right:calc(var(--right) + var(--u)*2.77)}
+ .touch.alternate-hands .tach {left:calc(var(--left) + var(--u)*3.85)}
+}
+@media(max-height:379px) {
+ .touch.alternate-hands .local {right:calc(var(--right) + var(--u)*2.77)}
+ .alternate-hands #pad #touch-e,.alternate-hands #pad #touch-p,.alternate-hands #pad #touch-e[hidden]+#touch-p {left:calc(var(--left) + var(--u)*3.53)}
+}
+.device-notice {position:absolute;inset-inline:0;margin-inline:auto;bottom:max(9vh,env(safe-area-inset-bottom));width:max-content;max-width:83vw;padding:.65em 1em;background:var(--ac);color:var(--base);box-shadow:.22em .22em var(--base);border:2px solid var(--base);font:var(--display);font-size:clamp(14px,1.4vw,24px);text-transform:uppercase;transform:skew(-5deg);z-index:70;pointer-events:none}

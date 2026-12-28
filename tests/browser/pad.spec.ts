@@ -85,6 +85,8 @@ test('Xbox input, focus, right stick, map, studio, chapter, safe unplug and hand
  await page.evaluate(()=>{window.testPad.connected=false});
  await pane('Ride');
  await expect(hud).toHaveAttribute('data-device','keyboard');
+ await expect(page.locator('.device-notice')).toBeVisible();
+ await expect(page.locator('.device-notice')).toContainText('disconnected');
  await page.keyboard.press('Escape');await expect(pause).toBeHidden();
  await page.keyboard.press('KeyR');await expect(page.locator('#task')).toContainText('Ready');
  await page.evaluate(()=>{window.testPad.connected=true});

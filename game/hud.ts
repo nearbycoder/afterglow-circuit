@@ -86,6 +86,9 @@ export class HUD{
   this.fields['btn-pause'].innerHTML=device==='xbox'?glyph(Button.Menu):icon('pause');
   this.el.classList.toggle('touch',this.touch);
   this.fields.pad.hidden=!this.touch;
+  this.el.classList.toggle('alternate-hands',s.stickRight);
+  this.el.style.setProperty('--pad-scale',String(Math.max(.85,Math.min(1.15,s.touchScale/100))));
+  this.el.style.setProperty('--pad-alpha',String(Math.max(.35,Math.min(1,s.touchOpacity/100))));
   (this.fields.avatar as HTMLImageElement).src=portrait(player.active);
   this.host.classList.toggle('contrast',s.contrast);
   this.host.classList.toggle('reduce',s.reduced);
