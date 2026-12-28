@@ -42,6 +42,7 @@ const style=await build({
 const css=style.outputFiles[0].contents,cssFile='static/screen-'+digest(css)+'.css';
 write(cssFile,css);
 const shells=[cssFile,'icon.png'];
+const included=new Set(['tailwindcss','tw-animate-css']);
 for(const path of ['','play/']){
  const common={
   absWorkingDir:site,bundle:true,write:false,jsx:'automatic',target:'es2022',
@@ -55,7 +56,7 @@ for(const path of ['','play/']){
  `),platform:'node',format:'cjs'});
  const exp={exports:{}};
  new Function('module','exports','require',ssr.text)(exp,exp.exports,require);
- const {outputFiles:[client]}=await build({...common,stdin:input(`
+ const {outputFiles:[client],metafile}=await build({...common,metafile:true,stdin:input(`
   import {hydrateRoot} from 'react-dom/client';
   hydrateRoot(document.getElementById('root')!,<App/>);
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
@@ -63,6 +64,12 @@ for(const path of ['','play/']){
     navigator.serviceWorker.register(root+'sw.js',{scope:root,updateViaCache:'none'}).catch(()=>{});
   }
  `),platform:'browser',format:'esm'});
+ for(const file of Object.keys(metafile.inputs)){
+  const pkg=file.split('node_modules/').at(-1);
+  if(pkg===file)continue;
+  const segments=pkg.split('/');
+  included.add(segments.slice(0,pkg.startsWith('@')?2:1).join('/'));
+ }
  const name='static/'+(path?'play':'site')+'-'+digest(client.contents)+'.js';
  const title=path?'Play Afterglow Circuit':'Afterglow Circuit — Skate Prism Bay';
  const desc='A free open-world inline skating adventure. Chain tricks, paint murals and throw a festival across Prism Bay. Play in your browser.';
@@ -86,6 +93,15 @@ write('404.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><me
 const icons=[192,512].map(n=>({src:origin+'icon-'+n+'.png',sizes:n+'x'+n,type:'image/png'}));
 write('manifest.webmanifest',JSON.stringify({name:'Afterglow Circuit',short_name:'Afterglow',start_url:origin+'play/',scope:origin,display:'standalone',background_color:'#104ee7',theme_color:'#0a0a0e',icons}));
 write('.nojekyll','');
+for(const name of ['LICENSE','ASSETS.md','licenses/Blood.txt','licenses/Bloodshot.txt','licenses/Blood-notices.md']){
+ write(name.startsWith('licenses/')?name:'licenses/'+name+'.txt',readFileSync(name));
+}
+for(const name of [...included].sort()){
+ const folder=join(site,'node_modules',name);
+ const path=readdirSync(folder).find(file=>/^licen[sc]e(?:[. -].*)?$/i.test(file));
+ if(!path)throw Error('Check licensing for bundled package '+name);
+ write('licenses/'+name.replace('/','-')+'.txt',readFileSync(join(folder,path)));
+}
 const files=readdirSync(release,{recursive:true,withFileTypes:true}).filter(e=>e.isFile())
  .map(e=>relative(release,join(e.parentPath,e.name))).sort();
 const listing=Object.fromEntries(files.map(file=>[file,digest(readFileSync(join(release,file)))]));

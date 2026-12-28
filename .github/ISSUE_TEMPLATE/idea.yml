@@ -1,0 +1,21 @@
+name: Suggest a change
+description: Propose a route, accessibility improvement, tool or creative contribution.
+title: "[Idea] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do in Prism Bay?
+      description: Describe a specific moment where the change would help.
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: How should it work with different controls?
+      description: Think about keyboard, mouse, touch and gamepad where relevant.
+  - type: textarea
+    id: content
+    attributes:
+      label: Original artwork or recordings
+      description: If you propose bringing in new media, describe the source and redistribution rights.

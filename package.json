@@ -22,7 +22,8 @@
     "desktop": "bash tools/desktop.sh",
     "catalog": "bash -c \"source tools/env.sh && node tools/catalog.mjs\"",
     "test:browser": "playwright test --project=chromium",
-    "test:roster": "STORY=1 LIVE=1 ROSTER=1 node tools/node.mjs tests/lines.ts"
+    "test:roster": "STORY=1 LIVE=1 ROSTER=1 node tools/node.mjs tests/lines.ts",
+    "test:static": "node tools/test-static.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

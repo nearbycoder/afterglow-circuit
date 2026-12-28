@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Routes and street art
+    url: https://github.com/nearbycoder/afterglow-circuit/discussions
+    about: Share a route or art code with the community.

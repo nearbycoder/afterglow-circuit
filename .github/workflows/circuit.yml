@@ -1,0 +1,92 @@
+name: Circuit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: circuit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Blood, assets and all 1,884 rides
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+      - run: npm ci && npm --prefix website ci
+      - run: npm run setup -- --engine-only
+      - run: node tools/mesh-index.mjs && npm run engine && npm run bundle
+      - name: Check generated files against source
+        run: git diff --exit-code --stat
+      - run: npm test
+        env:
+          ROSTER: '1'
+      - run: node tools/workshop.mjs --build-only
+
+  browser:
+    name: Browser and release files
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      AC_BASE: /afterglow-circuit/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            website/package-lock.json
+      - run: npm ci && npm --prefix website ci
+      - name: Build site for the repository path
+        run: npm run build
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:static
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-diagnostics
+          path: test-results/
+          retention-days: 5
+          if-no-files-found: ignore
+      - name: Package the tested release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'nearbycoder/afterglow-circuit'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/afterglow-circuit/
+          include-hidden-files: true
+
+  publish:
+    name: Publish to Pages
+    needs: [verify, browser]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'nearbycoder/afterglow-circuit'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - id: release
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

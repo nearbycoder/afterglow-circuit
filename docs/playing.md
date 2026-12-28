@@ -1,0 +1,66 @@
+# Skating Prism Bay
+
+## A line you can learn in a minute
+
+1. Start in the Old Quarter and skate straight up the center of the market road. Let the first kicker launch you.
+2. Tap Spin in the air. Release the direction control for a neutral rotor, or keep pushing and turn for another variation.
+3. Aim down the length of the yellow rail. Standard assist helps you lock on while descending. Hold Grind for a more deliberate catch.
+4. Keep the balance indicator near center. A small correction toward the opposite side is usually enough. Jump off near the end, then hold Manual as you land.
+5. Release Manual and roll cleanly to bank the chain. Spend Flow on Boost before the next ramp.
+
+A red balance warning is a good time to jump out. Repeating the same trick pays less. Different moves, speed, height, close passes, clean landings and new routes all feed Flow. High Flow extends wall time and helps with jumps and direction changes. A fall costs the current chain. The points you already banked stay yours.
+
+## Controls
+
+The prompts follow the active input. Press a controller button after connecting it so the browser can expose the gamepad. The on-screen layout uses standard Xbox-style letters, shoulder names and stick icons. Vibration depends on the browser and hardware.
+
+| Action | Keyboard / mouse | Xbox layout | Touch |
+| --- | --- | --- | --- |
+| Skate and steer | WASD or arrows, drag left mouse to aim | Left stick | Stick |
+| Orbit and tilt | Right drag | Right stick | Drag the street |
+| Change distance | Wheel | Use field of view in Settings | Use field of view in Settings |
+| Jump, double jump, wall kick | Space or middle button | A | Jump |
+| Grab | J, Z or 1 | X | Grab |
+| Spin | K, X or 2 | B | Spin |
+| Flip | L, C or 3 | Y | Flip |
+| Special | I, V or 4 | RB | Pro |
+| Slide or drift | Q | LB | Slide |
+| Manual | F | LT | Manual |
+| Boost | Shift | RT | Boost |
+| Rail assist | Hold G | Hold LS click | Grind |
+| Switchback | Brake + Q | Left stick back + LB | Stick down + Slide |
+| Remix / sketchbook | E | D-pad up | Remix |
+| Next call | Enter | D-pad down | Job card |
+| Place a gate while recording | P | D-pad down | + Gate |
+| Map | M | View | Minimap |
+| Reset / retry | R | RS click | Reset |
+| Music | [ and ] to change, N to mute | D-pad left / right | Radio in Settings |
+| Menu | Esc or Tab | Menu | Menu |
+
+**Keyboard shortcuts** include T for Jobs, U for Routes, H for Help, B for a clean screen, O for Photo mode, F3 for local telemetry and F11 for fullscreen where supported. Press Escape to leave a panel. The mouse wheel zooms only while riding.
+
+**Gamepad menus** use the D-pad or left stick to move focus, A to choose, B to return and the bumpers to cycle pages. Right stick aims on the map and in the art editor. RT draws a mark, LT slows the cursor, X undoes and Y saves. Photo mode uses RS to orbit, the triggers for the lens, X to capture and Y to hide controls. Use a keyboard or the operating system’s picker for external files.
+
+**Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
+
+## Getting around
+
+Every district is connected on footways or bridges. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.
+
+Drift into a corner with Slide. At speed, press brake and Slide together for a tight half-turn. A wall ride begins when you skim a wall in the air, and another jump kicks you away. Leave the ground just before short obstacles for a vault. Use the directional control when doing tricks. The four air families each respond to neutral, left, right, forward, back, forward-left, forward-right and a backward diagonal. The same trick buttons do different moves on a rail.
+
+## Your city
+
+- **Jobs** opens Night Shift’s next story call and the neighborhood events. Your first run sets a record. Try Ghost on a timed route after finishing it. The replay and gate splits follow your best time.
+- **Remix** opens the sketchbook. In a mint circle you can also install your design. The three panels in a district power different pieces of the route. Find them on the map. Installing a new print at a lit site replaces its artwork.
+- **Crew** lets you rotate the live rider and inspect their head, outfit and skates. Change riders or individual pieces. Rep comes from chips, installations and completed events. Try the personal print in the back graphics.
+- **Routes** records the current start point. Add gates at least three metres apart. Choose rules and a time, give the route a name and save it. A line can have up to 42 points including the start. Import and export codes directly from Routes or the studio. Sharing a code is your choice.
+- **Photo mode** freezes the current frame and gives you an orbit camera, lens, exposure and composition controls. Hide the controls before framing if needed.
+
+## Comfort, performance and saves
+
+Start with Arcade and Standard assist. Easy gives more time and room for landings. Wide assist and automatic balance can be selected independently. Settings also provides steering response, controller dead zone, camera sensitivity, inverted tilt, rumble, contrast and reduced motion. Switch to Low if the GPU struggles. A renderer change needs a reload. High refresh displays can run uncapped.
+
+Progress lives in this browser on this site. Open **Settings → Export save** before clearing data or changing devices. Import the JSON on the other device. Preview the number of calls, chips and murals before confirming replacement. This transfers settings, rider looks, art, routes, records and splits. Large ghost recordings stay in the original browser’s IndexedDB. Session-only mode means the browser could not write local storage.
+
+The static release offers **Download city + radio** in Settings on browsers with service workers. Wait for the completion message before going offline. Bookmark the play route. The city and tracks use about 40 MB and the trailer remains online. Removing the download keeps your save. The browser can evict cached data, so keep an exported backup.

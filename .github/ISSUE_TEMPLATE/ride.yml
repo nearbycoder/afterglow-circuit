@@ -1,0 +1,33 @@
+name: Report a problem
+description: Tell us what went wrong on the street, in a menu or on the website.
+title: "[Ride] "
+body:
+  - type: input
+    id: location
+    attributes:
+      label: District, event or page
+      placeholder: Old Quarter, first ramp north of the start
+    validations:
+      required: true
+  - type: dropdown
+    id: control
+    attributes:
+      label: Input
+      multiple: true
+      options:
+        - Keyboard and mouse
+        - Gamepad
+        - Touch
+        - Other
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce it?
+      description: Include the move, expected result and what actually happened. A short route code helps. Leave personal data and your save out.
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Device and settings
+      description: Include your browser, operating system and controller model. Telemetry in Settings shows the renderer and frame rate.

@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0 · First broadcast
+
+### On the street
+
+- Seven districts, 12 playable riders, 52 Night Shift calls and 105 optional events.
+- Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
+- 126 discoverable chips, 21 persistent installations, a layered print editor, player routes and animated local ghost races with splits.
+- An adaptive 21-track radio, procedural wheel and impact sounds, a live city clock, weather and a photo camera.
+
+### Controls and access
+
+- Keyboard and mouse, standard gamepads with Xbox-style prompts, and a multi-touch layout with adjustable size, opacity and handedness.
+- Separate difficulty, assist, balance, steering, camera, vibration, contrast, reduced motion, quality and effect settings.
+- Local saves with validated export and import. An optional offline download stores the city and radio.
+
+### Engine and tools
+
+- Pinned Blood and Bloodshot builds, WebAssembly and native Linux simulation, WebGPU and WebGL 2 rendering.
+- Articulated skating poses, individually sculpted hair and streetwear pieces, painted facial details and an outfit turntable.
+- A 126-part GLB kit, compressed level-of-detail bank, generated material maps, district compiler and local Workshop.
+- Static website with a gallery, live crew viewer, radio previews, captioned trailer and a dedicated play route.
+- Automated movement, asset, route, input, save, offline and cross-browser tests. See [testing](docs/testing.md) for hardware coverage and [the roadmap](docs/roadmap.md) for remaining goals.

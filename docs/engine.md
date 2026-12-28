@@ -1,0 +1,70 @@
+# Engine architecture and API
+
+[Blood](https://blood-lang.org/) owns the skating simulation, contact resolution, movement events, combo economy, contract progression, pose rig, world constructors, resident paths, camera matrices and surface baking. Its exports are the boundary between the browser and native builds. See [the pinned FFI guide](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/ffi.md).
+
+The project uses two platform hosts. The browser loads a self-contained Wasm module and TypeScript game client. Linux links the native static library to a WebKit web process extension. Both use the same TypeScript input, gameplay presentation, rendering, storage and audio code. Bloodshot is an offline asset tool.
+
+## A frame on the street
+
+1. [Input](../game/input.ts) gathers keyboard and pointer events and polls standard gamepads. A bounded [action queue](../game/intent.ts) carries presses and their directions until a simulation tick consumes them. Press edges and held masks are separate. A menu clears held controls and suppresses the button that opened it.
+2. [The main loop](../game/index.ts) accumulates elapsed time in seconds. A frame contributes at most 125 ms. A hidden tab or menu clears the debt. Graphics caps govern drawing, while input and simulation still advance on display callbacks.
+3. [The city](../game/space.ts) streams district buffers near the rider. Each district indexes render clusters and overlapping collision shapes in 24 m cells. Moving objects append their current transforms and contact shapes. A pending district at a boundary stalls the step instead of letting the rider fall into an unloaded area.
+4. [Motion](../engine/motion.blood) advances at 120 Hz. [Contact](../engine/contact.blood) resolves curbs, banking, roof edges, rails and walls. [Flow](../engine/flow.blood) awards points and applies balance and variety rules. [Contracts](../engine/contracts.blood) advance once per tick of an active event. The host collects UI notices, replay samples and sound cues.
+5. [Playback](../game/playback.ts) interpolates positions and short angular arcs. It never interpolates IDs or a teleport. [Blend](../engine/blend.blood) handles changes of stance. [The pose rig](../engine/rig.blood) emits an articulated hierarchy of rigid parts using the rider’s active look.
+6. [The render queue](../game/mesh.ts) groups transforms by mesh ID. The [WebGPU](../game/webgpu.ts) or [WebGL 2](../game/webgl.ts) backend uploads the view and used instance ranges, then draws the scene and post processing. The interface lives in the document, separate from the GPU canvas.
+
+## Coordinates and records
+
+Distances are metres. The origin is the center of the Old Quarter, +X points east, +Y is up, and north is −Z. Yaw zero faces north and positive yaw turns right. Angles use radians. The rider position is the skate contact point. A district is 288 m across. [The catalog](../website/lib/catalog.ts) and `center` in [city.blood](../engine/city.blood) agree on district IDs and offsets.
+
+| Record | Representation |
+| --- | --- |
+| `Rider` | Contiguous float32 values. [Generated indices and defaults](../game/schema.ts) are `R` and `R0`. |
+| `Look` | Contiguous uint32 values, palette colors as packed RGB. `L` and `L0` define the indices and defaults. |
+| `Contract` | Float32 objective, timer, pursuit and result fields. `C` and `C0` are the generated bindings. |
+| `Stamp` | 20 float32 values. Three local axis vectors with translation in the fourth component, RGB and material, UV repeats, texture layer and mesh index. |
+| `Shape` | Eight float32 values in the order kind, x, y, z, width, height, depth, tag. The last three dimensions of a rail are the second endpoint. |
+| `Gate` | Five floats for position, radius and installation reference. |
+| `V` | Three float32 coordinates. |
+
+Shapes include solid boxes (1), ramps (2), rail segments (3), curved banks (4), springs (5), lifts (6), obstacles (7), installations (10) and two classes of collectible (11 and 12). Ramp tag modulo four gives the rise direction, clockwise from north. Adding four gives the ramp a launch lip. All scene writers use [scene.blood](../engine/scene.blood).
+
+## ABI reference
+
+Use [Kernel](../game/kernel.ts) as the calling example. The browser instantiates Wasm, runs `__wasm_call_ctors` once, and reserves aligned memory via `blood_alloc(bytes,16)`. A Blood slice crosses this ABI as an address and an element count. A struct argument is an address. Treat counts as records, except for arrays of scalar values. Reacquire views after operations that may grow memory.
+
+| Export | Inputs and result |
+| --- | --- |
+| `ac_step` | Rider, shapes, push axis, turn axis, held mask, pressed mask, yaw delta. Advances one 1/120 second tick. |
+| `ac_reward` · `ac_bank` | Credit a move ID and base amount, or close the rider’s current combo. |
+| `ac_contract` | Contract, rider, gates and local light mask. Updates progress and outcome in the contract. |
+| `ac_view` | 52-float view block, eye XYZ, yaw, pitch, aspect, vertical field of view and shadow span. Writes view and sun matrices and camera fields. |
+| `ac_pose` | Rider, look, output stamps and detail flag. Returns written stamp count. The host reserves 384 stamps per full rig. |
+| `ac_district` | Zone, stamps, shapes and two uint32 counts. Builds the authored district. |
+| `ac_layout` | Zone, ten-float addition records as one float slice, stamps, shapes and counts. The editor and city baker both call this entry. |
+| `ac_live` | Rider, zone, clock, local light mask, output stamps and shapes, output counts. Generates moving traffic and interactive structures. |
+| `ac_walks` · `ac_neighbors` | Sample eight resident path positions by zone and phase, or emit the twelve resident looks into a caller-owned array. |
+| `ac_harbor` | Fills backdrop stamps. The game shares these across streamed districts. |
+| `ac_finish` | Material index, square edge in pixels and output byte slice. Returns bytes of RGBA surface data. |
+
+Bits 1, 2, 4, 8, 16, 32, 64, 128 and 256 represent Jump, Boost, Slide, Manual, Grind, Grab, Spin, Flip and Special. Directional axes are clamped to ±1. Only the first tick of a press receives its edge. Other ticks receive the held mask. Compare [bindings.ts](../game/bindings.ts) to the Blood constants when adding a move.
+
+The Linux [bridge](../desktop/bridge.c) checks alignment and ranges before invoking the native subset of exports. Build tools still use Wasm for offline city and surface generation. [native.ts](../game/native.ts) adapts the native buffer to the same platform interface. Rebuild both targets after changing ABI records. Never hand-edit the schema.
+
+## Rendering
+
+The model bank stores attribute planes as quantized 16-bit values and delta-coded indices. Each mesh has its own quantization scales and a measured error for its optional reduced index set. Instancing batches select the finer mesh whenever any projected instance exceeds the error budget. Packed files use gzip. [The loader](../game/mesh.ts) validates counts, indices, finite bounds and exact stream length before allocating GPU buffers.
+
+[Shared WGSL](../shaders) contains the lighting, material and post-processing functions. [The build translator](../tools/glsl.mjs) handles the subset used by these functions. The vertex and fragment entry points for each API supply their own bindings. The twelve switches and quality flags are in [effects.ts](../game/effects.ts). Low detail skips screen-space occlusion and haze, reflection and bloom. The reflected scene is culled when water is outside the view. Photo mode renders only when its view changes.
+
+The city stream begins with four little-endian uint32 values, magic `0x54434741`, format 1, stamp count and shape count. Uncompressed stamps and shapes follow. The packer validates capacity and finite data. [The marker audit](../tools/audit-zones.mjs) regenerates the route lookup table and rejects buried or unsupported targets.
+
+## Storage and audio
+
+[Profile](../game/save.ts) stores a versioned JSON document in `afterglow-circuit:1` on the current origin. Saves filter invalid local entries. Imported files are validated before an explicit replacement. [Ghost](../game/ghost.ts) stores the best recording in the `tapes` object store of `afterglow-runs`. Samples use 20 Hz, quantized pose channels and an independent outfit. The collision body stays live only for the actual player.
+
+[Radio](../game/audio.ts) owns the Web Audio graph and two streaming decks. A user gesture unlocks playback. Track selection follows the district or the player’s manual choice. Movement, surface and event signals modulate the mix and original synthesized effects. Backgrounding suspends sound. The release worker can store the full music library on request and handles byte-range seeks from local data.
+
+## Determinism and profiling
+
+Compare the same inputs at tick boundaries. The simulation tests use fixed inputs and controlled traffic time. Real input arrival, frame timing, storage, music and GPU output vary by platform. Telemetry is local. Press F3 for renderer, FPS, instance count, streamed zones and rider state. [The test guide](testing.md) describes route traces, hardware benchmarking and browser test configurations.

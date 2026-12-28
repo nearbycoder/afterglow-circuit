@@ -1,0 +1,69 @@
+# Test the street
+
+Install the two dependency trees as described in [building.md](building.md). Use `npm run setup -- --engine-only` for the Blood unit tests. Run all commands in the repository root.
+
+```sh
+npm test
+npm run test:roster
+```
+
+The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, replay tests, cable rides, pedestrian sampling and all 157 activities with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+
+## Reproducing a ride
+
+[The pilot](../tests/lines.ts) supplies a virtual analog stick and button inputs to the actual kernel. [Approach waypoints](../tests/rides.ts) let the pilot take a ramp or route around a block. The pilot gets no position corrections, skipped gates or time extensions. Its success shows that an objective is reachable under those inputs. It does not establish that a first-time player will find the route, or that a campaign takes a particular number of hours.
+
+```sh
+LIVE=1 SKATER=3 FILTER='^chapter-0-4$' TRACE=1 node tools/node.mjs tests/lines.ts
+node tools/node.mjs tests/assets.ts
+node tools/node.mjs tests/control.ts
+node tools/node.mjs tests/rig.ts
+node tools/node.mjs tests/ghost.ts
+node tools/node.mjs tests/cables.ts
+node tools/node.mjs tests/residents.ts
+node tools/node.mjs tests/profile.ts
+```
+
+`LIVE=1` includes moving objects. `STORY=1` preserves progression between calls. `ALL=1` reports every finish. `SECONDS_PER` changes the pilot’s maximum observation time for a long course. Test an edited landing by hand as well.
+
+## Browser tests
+
+```sh
+npx playwright install --with-deps chromium firefox webkit
+npm run build
+npm run test:static
+npm run test:static -- --project=firefox --project=webkit
+```
+
+The static test command starts its own loopback host on port 4174 and closes it at the end. Pass the same `AC_BASE` to the build and test commands for a subpath. `npm run test:browser` uses the Vinext dev server and skips the static-only service worker check. To use a running release, set `AC_URL` to its full root URL with the trailing slash when invoking Playwright directly.
+
+| Project | Purpose |
+| --- | --- |
+| `chromium` | WebGL 2 on SwiftShader, including a low-frame-rate stress case |
+| `firefox` | Firefox with WebGL 2 enabled |
+| `webkit` | WebKit. `AC_WEBKIT` can specify a compatible installed runner. |
+| `vulkan` | Chromium WebGPU on a GPU with native Vulkan support |
+| `dawn` | Chromium WebGPU via software Vulkan where available |
+
+The browser suite exercises first launch, movement, Xbox prompts, menus, hot swap and disconnect, a recorded ghost, mouse controls, touch chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
+
+To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
+
+## Profiling
+
+Use an active Vinext server on port 3000, or set `AC_URL`. Run a hardware probe with a full Chromium install.
+
+```sh
+SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gpu.json
+AC_GL=1 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gl.json
+```
+
+Pairs are district and rider IDs. Set `LEVEL` to 1–4 and `TIMING` to sample seconds per probe. Record the driver, adapter, viewport, graphics level and FPS cap with results. A desktop probe measures that configuration only. Recheck after a cold load and after visiting adjacent districts.
+
+## Hands-on checklist
+
+- Connect a standard Xbox controller after loading the game. Drive, open a menu, switch tabs, disconnect while pushing and return with the keyboard. Confirm there is no stuck input.
+- Try a second controller, small stick movements and a worn center. Tune dead zone until the rider coasts straight. Check rumble on actual supported hardware.
+- Try a phone in both orientations. Test thumb reach on both joystick sides, sliding between buttons, multiple fingers and interruption by the operating system. Inspect the device’s safe area.
+- In all three control schemes, jump between rails, turn back near a wall, recover from a fall, retry a job, record a route and paint a wall. Check a backup on another device.
+- Leave a district via a bridge, return after dark, then open and close Photo mode. Check that time, music, the camera and the last chain resume correctly.
