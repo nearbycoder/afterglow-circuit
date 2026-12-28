@@ -3,7 +3,7 @@ import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
 import {campaign,activities,customEvent,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
 import {districts} from '../website/lib/catalog';
-import {type Profile,closet,defaults,requirement} from './save';
+import {type Profile,type Save,readSave,closet,defaults,requirement} from './save';
 import {type Result} from './mission';
 import {icon,type HUD} from './hud';
 import {studio,fresh,type Design} from './studio';
@@ -32,6 +32,7 @@ export class Menu {
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
  private board=new PadKeyboard();
+ private incoming?:Save;
  private mapPin?:ReturnType<typeof pointCursor>;
  private painting?:ReturnType<typeof studio>;
  event?:Activity;result?:Result;
@@ -100,6 +101,7 @@ export class Menu {
   if(!keep)this.confirmation='';
   const prev=this.box.querySelector('.menu-body');
   const focus=prev&&keep?Array.from(prev.querySelectorAll('button,input,select,textarea')).indexOf(document.activeElement as Element):-1;
+  this.incoming=undefined;
   this.tab=tab;this.mapPin=this.painting=undefined;
   const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
   const p=this.player;
@@ -340,6 +342,35 @@ export class Menu {
    case 'backup':{
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));
     a.download='prism-bay-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);break;
+   }
+   case 'restore':{
+    const file=q<HTMLInputElement>('#save-file'),note=q('#setting-note'),panel=q('#save-check');
+    this.incoming=undefined;panel.hidden=true;file.value='';
+    file.onchange=async()=>{
+     const pick=file.files?.[0];if(!pick)return;
+     try{
+      if(pick.size>6*1024*1024)throw Error();
+      const incoming=readSave(await pick.text(),true);
+      if(!file.isConnected||pick!==file.files?.[0])return;
+      this.incoming=incoming;
+      const n=campaign.filter(a=>incoming.records[a.id]).length;
+      q('#save-info').textContent=n+' story calls, '+incoming.chips.length+' chips and '+Object.keys(incoming.murals).length+' murals. Export the current save first if you want to keep it.';
+      note.textContent='';panel.hidden=false;aim(panel.querySelector('button'));
+     }catch{note.textContent='That file is incomplete or incompatible. Your current save is unchanged.'}
+    };
+    file.click();break;
+   }
+   case 'restoreCancel':{
+    this.incoming=undefined;q('#save-check').hidden=true;aim(q('[data-act=restore]'));break;
+   }
+   case 'restoreApply':{
+    if(!this.incoming)break;
+    try{p.restore(this.incoming)}
+    catch{q('#setting-note').textContent='Could not store this save. Check the space available on this device.';break}
+    this.busy=true;
+    // A character or district link should not overwrite the imported location.
+    if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+    location.reload();break;
    }
    case 'defaults':d.settings={...defaults};this.host.set();this.show('Settings',true);break;
    case 'reload':p.save();location.reload();break;

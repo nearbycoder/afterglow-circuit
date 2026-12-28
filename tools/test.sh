@@ -11,7 +11,7 @@ if [[ ${AC_SKIP_BLOOD:-0} != 1 ]]; then
  fi
  (cd engine && blood test)
 fi
-for name in assets rig control ghost cables residents; do
+for name in profile assets rig control ghost cables residents; do
  node tools/node.mjs "tests/$name.ts"
 done
 STORY=1 LIVE=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/lines.ts

@@ -150,7 +150,11 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  <div class="row">${b('previous',icon('back'))}${b('mute',icon(radio.muted?'mute':'sound'))}${b('skip',icon('next'))}${b('auto','Auto DJ')}</div></div></div>
  ${range('Music','volume',0,100)}${range('Sound effects','fx',0,100)}
  ${select('Track',tracks.map(x=>x.title),radio.index,'radio')}
- <h3>Tools</h3><div class="row">${b('fullscreen','Fullscreen')}${b('profiler','Telemetry')}${b('backup','Export save')}${b('defaults','Defaults')}</div>
+ <h3>Tools</h3><div class="row">${b('fullscreen','Fullscreen')}${b('profiler','Telemetry')}${b('backup','Export save')}${b('restore','Import save')}${b('defaults','Defaults')}</div>
+ <input id="save-file" type="file" hidden accept=".json,application/json" aria-label="Choose an Afterglow save">
+ <p>Back up progress, artwork, routes, records and controls. Ghost recordings stay on this device.</p>
+ <div id="save-check" hidden><h3>Replace this save?</h3><p id="save-info"></p>
+ <div class="row">${b('restoreCancel','Keep current save')}${b('restoreApply','Replace & reload')}</div></div>
  <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p></div>
  </div>`;
 }

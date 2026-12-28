@@ -1,6 +1,6 @@
-import { crew } from '../website/lib/catalog';
+import { crew,tracks,districts } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
-import { campaign, safeCourse, type Course } from '../worlds/courses';
+import { activities,campaign, safeCourse, type Course } from '../worlds/courses';
 import { type Design, safeDesign } from './studio';
 export type RecordRun={time:number,score:number,chain:number,skater:number,splits?:number[]};
 export type Settings={
@@ -53,7 +53,86 @@ export function emptySave():Save {
   settings:{...defaults},total:0,best:0,far:0,latestZone:0,seen:[],minutes:0,story:false,lastTrack:0};
 }
 const key='afterglow-circuit:1';
-const dict=(v:unknown)=>typeof v==='object'&&v!==null&&!Array.isArray(v);
+const dict=(v:unknown):v is Record<string,unknown>=>typeof v==='object'&&v!==null&&!Array.isArray(v);
+const index=(n:unknown,size:number):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<size;
+const amount=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=Number.MAX_SAFE_INTEGER;
+const bounds:Partial<Record<keyof Settings,[number,number,boolean?]>>={
+ difficulty:[0,2],assist:[0,2],quality:[0,4],volume:[0,100],fx:[0,100],fov:[52,92],
+ sensitivity:[.3,2.5,true],cap:[0,3],weather:[0,3],effects:[0,4095],exposure:[52,156],
+ deadzone:[4,38],steering:[.4,1.6,true],touchScale:[85,115],touchOpacity:[35,100]
+};
+function validSetting(key:keyof Settings,v:unknown){
+ if(key==='renderer')return v==='webgl'||v==='auto'||v==='webgpu';
+ const limits=bounds[key];
+ if(!limits)return typeof v==='boolean';
+ const [min,max,continuous]=limits;
+ return typeof v==='number'&&(continuous||Number.isInteger(v))&&v>=min&&v<=max;
+}
+const activityNames=new Set(activities.map(a=>a.id));
+function record(id:string,r:unknown):r is RecordRun{
+ if(!activityNames.has(id)&&!/^custom-\d{1,10}$/.test(id))return false;
+ if(!dict(r)||!amount(r.score)||!amount(r.time)||!amount(r.chain)||!index(r.skater,crew.length))return false;
+ const splits=r.splits;
+ return splits===undefined||Array.isArray(splits)&&splits.length<=96&&
+  splits.every((n,i)=>amount(n)&&(!i||n>=splits[i-1])&&n<=(r.time as number)+.05);
+}
+
+// Validate the complete file before replacing a save. Locally stored profiles
+// from earlier builds can omit new fields and keep their uncorrupted entries.
+export function readSave(raw:string,strict=false):Save{
+ const parsed:unknown=JSON.parse(raw);
+ if(!dict(parsed)||parsed.v!==1)throw Error('Unknown save format');
+ const o=parsed,d=emptySave();
+ const valid=(ok:unknown)=>{
+  if(!ok&&strict)throw Error('Incomplete or damaged save');
+  return !!ok;
+ };
+ for(const k of ['skater','total','best','far','minutes','latestZone','lastTrack'] as const){
+  const n=o[k],size=k==='skater'?crew.length:k==='latestZone'?districts.length:k==='lastTrack'?tracks.length:0;
+  if(valid(size?index(n,size):amount(n)))d[k]=n as number;
+ }
+ function list<T>(name:string,length:number,accept:(value:unknown)=>boolean):T[]{
+  const a=o[name];if(!Array.isArray(a)){valid(false);return []}
+  const items=a.filter(accept);valid(items.length===a.length&&items.length<=length);
+  return items.slice(-length) as T[];
+ }
+ d.chips=[...new Set(list<number>('chips',126,n=>index(n,126)))];
+ d.visits=[...new Set(list<number>('visits',7,n=>index(n,7)))];
+ d.seen=[...new Set(list<string>('seen',7,s=>typeof s==='string'&&/^district-[0-6]$/.test(s)))];
+ d.courses=list<Course>('courses',16,safeCourse);
+ d.designs=list<Design>('designs',12,safeDesign);
+ function entries(name:string){
+  const v=o[name];
+  if(!dict(v)){valid(false);return []}
+  return Object.entries(v);
+ }
+ for(const [id,value] of entries('murals')){
+  if(String(+id)===id&&index(+id,21)&&safeDesign(value))d.murals[id]=value;
+  else valid(false);
+ }
+ for(const [id,value] of entries('outfits')){
+  if(String(+id)!==id||!index(+id,crew.length)||!dict(value)){valid(false);continue}
+  const copy:Record<string,number>={};
+  for(const [slot] of closet)if(Object.hasOwn(value,slot)){
+   const n=value[slot];if(index(n,options(slot).length))copy[slot]=n;else valid(false);
+  }
+  valid(Object.keys(value).length===Object.keys(copy).length);
+  d.outfits[id]=copy;
+ }
+ for(const [id,value] of entries('records')){
+  if(record(id,value)){
+   const {time,score,chain,skater,splits}=value;
+   d.records[id]={time,score,chain,skater,...(splits?{splits}:{})};
+  }else valid(false);
+ }
+ if(dict(o.settings)){
+  for(const k of Object.keys(defaults) as (keyof Settings)[]){
+   if(Object.hasOwn(o.settings,k)&&valid(validSetting(k,o.settings[k])))Object.assign(d.settings,{[k]:o.settings[k]});
+  }
+ }else valid(false);
+ if(valid(typeof o.story==='boolean'))d.story=o.story===true;
+ return d;
+}
 export class Profile {
  data=emptySave();
  available=true;
@@ -66,27 +145,7 @@ export class Profile {
     this.data.settings.reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
     return;
    }
-   const o=JSON.parse(raw);
-   if(o.v!==1)throw Error('This save was written by a different version.');
-   const d=emptySave();
-   for(const field of ['skater','total','best','far','minutes','latestZone','lastTrack'] as const){
-    if(Number.isFinite(o[field])&&o[field]>=0)d[field]=o[field]
-   }
-   if(!crew[d.skater])d.skater=0;
-   if(d.latestZone>6||!Number.isInteger(d.latestZone))d.latestZone=0;
-   if(Array.isArray(o.chips))d.chips=Array.from(new Set<number>(o.chips.filter((n:number)=>Number.isInteger(n)&&n>=0&&n<126)));
-   if(Array.isArray(o.visits))d.visits=o.visits.filter((n:number)=>Number.isInteger(n)&&n>=0&&n<7);
-   if(Array.isArray(o.seen))d.seen=o.seen.filter((s:unknown)=>typeof s==='string');
-   if(Array.isArray(o.courses))d.courses=o.courses.filter(safeCourse).slice(-16);
-   if(Array.isArray(o.designs))d.designs=o.designs.filter(safeDesign).slice(-12);
-   if(dict(o.murals))d.murals=Object.fromEntries(Object.entries(o.murals as Record<string,Design>).filter(([k,v])=>Number.isInteger(+k)&&+k>=0&&+k<21&&safeDesign(v)));
-   if(dict(o.outfits))d.outfits=o.outfits;
-   if(dict(o.records))d.records=o.records;
-   if(dict(o.settings))for(const k of Object.keys(defaults) as (keyof Settings)[]){
-    const v=o.settings[k];
-    if(typeof defaults[k]===typeof v&&(typeof v!=='number'||Number.isFinite(v)))Object.assign(d.settings,{[k]:v});
-   }
-   d.story=!!o.story;this.data=d;
+   this.data=readSave(raw);
   }catch{
    this.error='Local save could not be read. Playing in memory.';this.available=false;
   }
@@ -96,6 +155,14 @@ export class Profile {
   if(!this.available||!this.storage)return;
   try{this.storage.setItem(key,JSON.stringify(this.data))}
   catch{this.error='Storage is full. Progress is kept for this session.';this.available=false}
+ }
+ restore(checked:Save){
+  // A failed setItem leaves the prior on-disk and in-memory saves intact.
+  if(!this.storage)throw Error('This browser has disabled local saves.');
+  const json=JSON.stringify(checked);
+  const next=readSave(json,true);
+  this.storage.setItem(key,json);
+  this.data=next;this.available=true;this.error='';
  }
  get settings(){return this.data.settings}
  get rep(){return this.data.chips.length+Object.keys(this.data.murals).length*3+Object.keys(this.data.records).length*2}
