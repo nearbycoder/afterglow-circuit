@@ -199,8 +199,8 @@ export async function start(root:HTMLElement){
    q.part(0,0,2,-2.9,12,7,.1,0x0f53e5,12);
    q.part(7,0,.006,0,2.04,.4,2.04,0x201933);
    q.part(21,-.2,1.38,-2.4,3.28,3.28,.07,0xffea1b,12,0,0,.29);
-   const range=Math.max(2.97,1.7*h/w);
-   view=k.frame(0,1.25,range,0,.065,w/h,.81,4);
+   const range=Math.max(3.22,1.78*h/w);
+   view=k.frame(0,1.25,range,0,.061,w/h,.81,4);
    view[40]=view[41]=view[42]=0;
   }else{
    worldTime+=dt;data.minutes+=dt/60;debt+=dt;

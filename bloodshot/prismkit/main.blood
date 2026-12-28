@@ -49,6 +49,18 @@ priv fn build(mut g: bloodshot.Geometry3D) -> Kit {
     part(mut g, mut k, "crown", crown())
     part(mut g, mut k, "leaf", bloodshot.Mesh3D.icosphere(0.50, 0))
     part(mut g, mut k, "collar", collar())
+    part(mut g, mut k, "shell", windbreaker(false))
+    part(mut g, mut k, "zip", windbreaker(true))
+    part(mut g, mut k, "jersey", jersey())
+    part(mut g, mut k, "vest", vest())
+    part(mut g, mut k, "jogger", jogger())
+    part(mut g, mut k, "cuff", cuff())
+    part(mut g, mut k, "shield", shield())
+    part(mut g, mut k, "bob", bob())
+    part(mut g, mut k, "locs", locs())
+    part(mut g, mut k, "thumb", thumb())
+    part(mut g, mut k, "chain", chain())
+    part(mut g, mut k, "eye", eye())
     k
 }
 
@@ -56,11 +68,11 @@ impl bloodshot.Painter for Kit {
     fn draw(k: Kit, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
         view.stack("Prism Bay", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
             let t = bloodshot.secs(sample.t_ns)
-            let c = bloodshot.Camera3D.photograph(v(3.0*(t*0.7).sin(), 2.0, 10.0), v(0.0,0.0,0.0), 10.0, 0.024, 0.033, 0.0)
+            let c = bloodshot.Camera3D.photograph(v(3.0*(t*0.7).sin(), 1.0, 12.1), v(0.0,0.0,0.0), 10.0, 0.024, 0.033, 0.0)
             stage.scene3d.begin(c, bloodshot.Trace3D { environment: v(0.74,0.87,1.0), spp: 8, bounces: 3 })
             for i in 0..k.ids.len() {
                 let x = ((i%8).to_f32()-3.5)*1.63
-                let y = (1.5-(i/8).to_f32())*1.63
+                let y = (2.5-(i/8).to_f32())*1.50
                 let tint = match i%5 {
                     0 => v(1.0,0.66,0.003)
                     1 => v(0.002,0.07,0.92)

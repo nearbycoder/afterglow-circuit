@@ -1,0 +1,172 @@
+/// The wardrobe uses rigid attachments. Graphics stay on the outside of a
+/// courier bag so the rider's current print is readable from the chase camera.
+namespace circuit
+
+priv fn badge(mut s:Scene,body:Frame,c:Look,side:f32) {
+    let frame=body.shift(0.116*side,0.354,-0.149).yaw(-0.54*side).roll(0.18*side)
+    s.draw(M_BALL,frame,v(0.088,0.088,0.024),c.stripe)
+    s.draw(M_STARS,frame.shift(0.0,0.0,-0.014),v(0.069,0.069,0.036),GOLD,5.0)
+}
+
+priv fn suit(mut s:Scene,body:Frame,c:Look,detail:bool) {
+    let wide=0.512+0.031*(c.build%4).to_f32()
+    let broad=wide*1.05
+    let jersey=c.cut==1
+    let vest=c.cut==5
+    let hood=c.cut==4
+    let open=c.cut==0 || c.cut==2
+    let high=c.cut==2
+    let length=if jersey || hood { 0.657f32 } else if high { 0.394f32 } else { 0.532f32 }
+    let loose=c.cut==6 || c.cut==7
+    let shoulder=body.shift(0.0,0.54-length*0.5,0.0)
+    let scale=v(if loose { broad } else { wide },length,if hood||loose { 0.401 } else { 0.369 })
+    s.draw(M_PIPE,body.shift(0.0,0.589,0.006),v(0.168,0.243,0.157),c.skin,13.0)
+    if open {
+        let centre=body.shift(0.0,0.253,0.0)
+        s.draw(M_VEST,centre,v(0.392,0.546,0.289),c.shirt)
+        s.draw(M_SHELL,shoulder,scale,c.jacket)
+        s.draw(M_ZIP,shoulder,scale,c.stripe)
+        for side in [-1.0f32,1.0f32] {
+            let flap=body.shift(side*0.135,0.405,-0.14).yaw(-side*0.49).roll(-side*0.22)
+            s.draw(M_SOFT,flap,v(0.058,0.157,0.055),c.jacket)
+        }
+        s.draw(M_PIPE,body.shift(0.0,0.044,0.0),v(0.411,0.065,0.303),c.stripe)
+        s.draw(M_BOX,body.shift(0.0,0.04,-0.155),v(0.099,0.056,0.027),STEEL)
+        if high {
+            s.draw(M_COLLAR,body.shift(0.0,0.539,0.017),v(0.446,0.153,0.367),c.jacket)
+            s.draw(M_PIPE,body.shift(0.0,0.151,0.0),v(0.446,0.045,0.349),c.stripe)
+        } else {
+            let collar=body.shift(0.0,0.53,0.088).pitch(0.195)
+            s.draw(M_COLLAR,collar,v(0.45,0.149,0.357),c.jacket)
+            s.draw(M_COLLAR,collar.shift(0.0,0.039,0.0),v(0.456,0.032,0.367),c.stripe)
+        }
+        if detail { s.draw(M_STARS,body.shift(0.0,0.352,-0.151).roll(0.26),v(0.112,0.112,0.026),PAPER) }
+    } else if jersey || vest {
+        s.draw(if jersey { M_JERSEY } else { M_VEST },shoulder,scale,c.jacket)
+        s.draw(M_COLLAR,body.shift(0.0,0.501,0.0),v(0.263,0.075,0.272),c.stripe)
+        s.draw(M_PIPE,shoulder.shift(0.0,-length*0.43,0.0),v(wide*0.968,0.038,0.359),c.stripe)
+        s.draw(M_BOX,body.shift(0.0,0.314,-0.182),v(0.242,0.189,0.014),PAPER,7.0,1.0,1.0,32.0+c.graphic.to_f32())
+        for side in [-1.0f32,1.0f32] {
+            s.draw(M_SOFT,shoulder.shift(side*wide*0.37,-0.035,-0.09).yaw(-side*0.92),v(0.059,length*0.66,0.063),c.stripe)
+        }
+    } else {
+        s.draw(if hood { M_JERSEY } else { M_JACKET },shoulder,scale,c.jacket)
+        let trim=body.shift(0.0,0.54-length,0.0)
+        s.draw(M_PIPE,trim.shift(0.0,0.015,0.0),v(wide*0.84,0.04,0.328),c.stripe)
+        s.draw(M_PIPE,trim.shift(0.0,0.05,0.0),v(wide*0.946,0.057,0.356),c.stripe)
+        s.draw(M_COLLAR,body.shift(0.0,0.522,0.013),v(0.423,if c.cut==7 { 0.196 } else { 0.113 },0.386),c.jacket)
+        s.draw(M_COLLAR,body.shift(0.0,0.55,0.015),v(0.426,0.029,0.39),c.stripe)
+        if detail {
+            if !hood {
+                s.draw(M_BOX,shoulder.shift(0.0,0.004,-0.189),v(0.021,length,0.023),c.stripe)
+                s.draw(M_SOFT,body.shift(0.137,0.354,-0.16).yaw(-0.43),v(0.109,0.053,0.036),c.stripe)
+                s.draw(M_SOFT,body.shift(0.128,0.361,-0.179).yaw(-0.43),v(0.082,0.015,0.007),c.shirt)
+            } else {
+                s.draw(M_SOFT,body.shift(0.0,0.108,-0.147),v(0.352,0.155,0.083),c.stripe)
+                s.draw(M_SOFT,body.shift(0.0,0.106,-0.154),v(0.324,0.128,0.092),c.jacket)
+                for side in [-1.0f32,1.0f32] {
+                    s.draw(M_ROD,body.shift(0.062*side,0.415,-0.183),v(0.015,0.244,0.015),c.shirt)
+                }
+            }
+        }
+    }
+    if c.person==10 {
+        s.draw(M_COLLAR,body.shift(0.0,0.556,0.046),v(0.411,0.088,0.313),JET)
+        for side in [-1.0f32,1.0f32] {
+            let ear=body.shift(side*0.135,0.488,-0.151).pitch(1.58)
+            s.draw(M_PIPE,ear,v(0.174,0.084,0.167),JET)
+            s.draw(M_PIPE,ear.shift(0.0,-0.051,0.0),v(0.136,0.039,0.136),c.phones)
+        }
+    }
+    if detail {
+        if c.pins==1 { badge(mut s,body,c,-1.0) }
+        if c.pins==2 {
+            s.draw(M_CHAIN,body.shift(0.0,0.495,-0.195).pitch(-0.19),v(0.266,0.396,0.244),GOLD)
+            s.draw(M_STARS,body.shift(0.0,0.363,-0.221),v(0.085,0.085,0.041),GOLD)
+        }
+        if c.pins==3 {
+            let pack=body.shift(-0.137,0.058,-0.142).yaw(0.46).roll(-0.265)
+            s.draw(M_SOFT,pack,v(0.311,0.172,0.134),c.stripe)
+            s.draw(M_SOFT,pack.shift(0.0,0.028,-0.062),v(0.248,0.044,0.019),c.shirt)
+            s.draw(M_BOX,pack.shift(0.038,-0.023,-0.076),v(0.062,0.033,0.012),c.wheels)
+        }
+        if c.pins==4 { s.draw(M_SPRAY,body.shift(-0.222,0.062,0.122).roll(-0.245),v(0.077,0.237,0.077),c.wheels) }
+        if c.pins==5 {
+            s.draw(M_CHAIN,body.shift(-0.215,0.039,0.024).yaw(1.571),v(0.24,0.49,0.205),PAPER)
+            s.draw(M_LOOP,body.shift(-0.23,-0.114,0.101).pitch(1.571),v(0.105,0.101,0.111),c.wheels)
+        }
+    }
+    let back=body.shift(0.0,if high { 0.359 } else { 0.303 },if loose { 0.203 } else { 0.197 })
+    let print=32.0+c.graphic.to_f32()
+    if c.bag>0 {
+        for side in [-1.0f32,1.0f32] {
+            s.draw(M_SOFT,body.shift(side*0.15,0.355,0.0).roll(-0.11*side),v(0.064,0.395,0.369),JET)
+            s.draw(M_BOX,body.shift(side*0.144,0.317,-0.185),v(0.067,0.061,0.029),STEEL)
+        }
+        s.draw(M_SOFT,back,v(0.368,0.433,0.228),c.stripe)
+        s.draw(M_SOFT,back.shift(0.0,-0.117,0.106),v(0.303,0.133,0.107),c.jacket)
+        s.draw(M_BOX,back.shift(0.0,0.066,0.118),v(0.248,0.224,0.014),PAPER,7.0,1.0,1.0,print)
+        s.draw(M_SPRAY,back.shift(-0.212,-0.051,0.034),v(0.089,0.232,0.089),c.wheels)
+    } else {
+        let size=if high { 0.258f32 } else { 0.318f32 }
+        s.draw(M_BOX,back,v(size,size*0.95,0.013),PAPER,7.0,1.0,1.0,print)
+    }
+}
+
+priv fn trousers(mut s:Scene,c:Look,side:f32,hip:Frame,shin:Frame,len:f32) {
+    let short=c.hem==2 || c.hem==4
+    let denim=c.hem==3
+    let slim=c.hem==1 || denim
+    let w=if slim { 0.239f32 } else if short { 0.279f32 } else { 0.303f32 }
+    let leg=hip.shift(0.0,-0.192,0.0)
+    s.draw(if slim { M_JOGGER } else { M_CARGO },leg,v(w,if short { 0.458 } else { 0.543 },w*1.14),c.pants)
+    if short {
+        s.draw(M_PIPE,hip.shift(0.0,-0.35,0.0),v(w*0.97,0.043,w*1.04),c.stripe)
+        let bare=c.hem==2
+        let color=if bare { c.skin } else { c.stripe }
+        let mat=if bare { 13.0f32 } else { 0.0f32 }
+        s.draw(M_BALL,shin.shift(0.0,len*0.5,0.0),v(0.204,0.215,0.222),color,mat)
+        s.draw(M_JOGGER,shin,v(0.209,len+0.152,0.211),color,mat)
+        s.draw(M_PIPE,shin.shift(0.0,-len*0.297,0.0),v(0.169,len*0.53,0.174),c.shirt)
+        s.draw(M_PIPE,shin.shift(0.0,-len*0.094,0.0),v(0.181,0.026,0.185),c.jacket)
+        if c.hem==4 && side<0.0 { s.draw(M_PIPE,shin.shift(0.0,len*0.175,0.0),v(0.209,0.046,0.214),c.jacket) }
+    } else {
+        let tight=if slim { 0.221f32 } else { 0.296f32 }
+        s.draw(if slim { M_JOGGER } else { M_CARGO },shin,v(tight,len+0.15,tight*1.02),c.pants)
+        if !slim || side>0.0 {
+            s.draw(M_SOFT,hip.shift(w*0.441*side,-0.209,0.0),v(0.067,0.213,0.221),c.stripe)
+            s.draw(M_SOFT,hip.shift(w*0.532*side,-0.16,0.0),v(0.025,0.071,0.216),c.pants)
+        }
+        s.draw(M_PIPE,shin.shift(0.0,-len*0.33,0.0),v(tight,0.076,tight),if denim { c.shirt } else { c.stripe })
+        s.draw(M_PIPE,shin.shift(0.0,-len*0.29,0.0),v(tight*1.011,0.02,tight*1.012),c.jacket)
+        if c.hem==5 {
+            for i in 0..2 { s.draw(M_PIPE,shin.shift(0.0,(0.064+i.to_f32()*0.127)*len,0.0),v(tight,0.028,tight),c.stripe) }
+        }
+    }
+}
+
+priv fn sleeve(mut s:Scene,c:Look,side:f32,shoulder:Frame,arm:Frame) {
+    let vest=c.cut==5
+    let rolled=c.cut==1 || c.cut==7 || c.cut==5
+    if rolled {
+        let skin=c.skin
+        s.draw(M_TRUNK,arm.shift(0.0,-0.142,0.0),v(0.119,0.317,0.123),skin,13.0)
+        s.draw(M_BALL,arm.shift(0.0,-0.041,0.0),v(0.143,0.194,0.148),skin,13.0)
+        if vest {
+            s.draw(M_BALL,shoulder.shift(0.0,-0.097,0.0),v(0.199,0.391,0.216),skin,13.0)
+            s.draw(M_PIPE,shoulder.shift(0.0,-0.198,0.0),v(0.158,0.044,0.166),c.stripe)
+        } else {
+            s.draw(M_SLEEVE,shoulder.shift(0.0,-0.099,0.0),v(0.298,0.369,0.277),c.jacket)
+            s.draw(M_PIPE,shoulder.shift(0.0,-0.226,0.0),v(0.244,0.068,0.244),c.stripe)
+        }
+    } else {
+        let w=if c.cut==6 { 0.302f32 } else if c.cut==3 { 0.209f32 } else { 0.241f32 }
+        s.draw(M_SLEEVE,shoulder.shift(0.0,-0.112,0.0),v(w,0.412,w),c.jacket)
+        s.draw(M_PIPE,shoulder.shift(0.0,-0.144,0.0),v(w*1.037,0.072,w*1.024),c.stripe)
+        s.draw(M_SLEEVE,arm.shift(0.0,-0.099,0.0),v(w*0.855,0.326,w*0.88),c.jacket)
+    }
+    s.draw(M_PIPE,arm.shift(0.0,-0.23,0.0),v(0.14,0.086,0.14),c.stripe)
+    s.draw(M_SOFT,arm.shift(0.0,-0.309,0.0),v(0.137,0.18,0.15),c.gloves)
+    s.draw(M_BALL,arm.shift(-0.061*side,-0.302,-0.041),v(0.085,0.117,0.085),c.gloves)
+    s.draw(M_THUMB,arm.shift(0.0,-0.391,-0.007),v(0.133,0.089,0.14),c.skin,13.0)
+}

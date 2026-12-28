@@ -19,12 +19,16 @@ export const defaults:Settings={difficulty:1,assist:1,autoBalance:false,reduced:
 export const colors=[0x121126,0xfff6e4,0x474d75,0xe02b3f,0x60e8ff,0xffec17,0x04d49a,0xff6927,0xab6dff,0x0063f2,0xf2298b,0xa0ef3b,0x633954,0xf5b2c2,0x57a19a,0x743cf9,0xd26b3f,0xa9bed2,0x6029b0,0x34bbc0,0xb13d29,0xdef38a,0x214aa7,0xffb90c];
 export const swatches=['Ink','Rice','Slate','Hot sauce','Glacier','Volt','Cactus','Clementine','Wisteria','Lagoon','Punch','Lime','Plum','Sakura','Jade','Ultraviolet','Cinnamon','Chrome','Grape','Pool','Paprika','Pear','Denim','Honey'];
 export const closet=[
- ['jacket','Jacket'],['graphic','Back print'],['pants','Trousers'],['boots','Skates'],['wheels','Wheels'],
+ ['jacket','Jacket'],['cut','Jacket cut'],['hem','Legwear'],['graphic','Back print'],['pants','Trousers'],['boots','Skates'],['wheels','Wheels'],
  ['stripe','Trim'],['shirt','Shirt'],['gloves','Gloves'],['trail','Trail'],['phones','Headphones'],['hair','Hair dye'],
- ['style','Hairstyle'],['eyes','Eye color'],['hat','Headwear'],['bag','Backpack'],['gear','Eyewear'],['skin','Skin tone']
+ ['style','Hairstyle'],['eyes','Eye color'],['hat','Headwear'],['bag','Backpack'],['gear','Eyewear'],['skin','Skin tone'],['expression','Expression'],['pins','Accessories']
 ] as const;
 export type Slot=typeof closet[number][0];
 const styles:Partial<Record<Slot,string[]>>={
+ cut:['Open shell','Jersey','Crop jacket','Track top','Long hoodie','Tank top','Bomber','Windshirt'],
+ hem:['Parachute','Joggers','Running shorts','Cuffed denim','Shorts over tights','Utility'],
+ expression:['Grin','Relaxed','Wink','Focused','Steady','Smirk'],
+ pins:['None','Star pin','Chain','Belt pouch','Canister','Key ring'],
  style:['Comet','Twists','Bob','Buzz','Mohawk','Puffs','Long','Wrap','Spikes','Curls','Turban','Braids'],
  graphic:['AC','Sunskip','Pixel Punch','Chain Wake','Terrarium','Underflow','Last Train','Vapour Trail','48','47','46','45','44','43','42','Your print'],
  hat:['Off','Beanie','Cap','Bucket'],bag:['Off','Courier'],gear:['Off','Visor','Sunglasses','Goggles'],
@@ -40,7 +44,7 @@ export function color(slot:Slot,idx:number){
  return colors[idx];
 }
 export function requirement(slot:Slot,i:number){
- if(slot==='skin'||slot==='eyes'||slot==='style'||i<3||(slot==='graphic'&&i===15))return 0;
+ if(slot==='skin'||slot==='expression'||slot==='eyes'||slot==='style'||i<3||(slot==='graphic'&&i===15))return 0;
  const group=closet.findIndex(([name])=>name===slot);
  return Math.max(1,Math.round((i-2)*(.89+(group%5)*.27)+(group%3)));
 }
@@ -103,6 +107,12 @@ export class Profile {
   for(const [i,key] of (['skin','hair','jacket','pants','boots','wheels','stripe','phones'] as const).entries())v[L[key]]=palette[i];
   v[L.style]=person.fit[0];v[L.hat]=person.fit[1];v[L.bag]=person.fit[2];v[L.build]=person.fit[3];
   v[L.graphic]=this.active%8;v[L.trail]=palette[5];v[L.gloves]=palette[6];
+  const [cut,hem,expression,pins]=[
+   [0,0,0,5],[1,1,1,3],[2,4,2,1],[3,5,3,4],[7,3,5,2],[0,2,0,3],
+   [6,5,5,4],[4,1,1,1],[5,2,0,2],[6,4,0,5],[7,0,4,2],[2,3,5,1]
+  ][this.active];
+  v[L.person]=this.active;v[L.cut]=cut;v[L.hem]=hem;v[L.expression]=expression;v[L.pins]=pins;
+  if(this.active===0||this.active===5)v[L.shirt]=0x161530;
   if(this.active===3)v[L.gear]=3;
   for(const [slot] of closet){
    const idx=this.data.outfits[this.active]?.[slot];

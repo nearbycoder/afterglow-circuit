@@ -117,8 +117,8 @@ priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
         let complexion=skin[key%5]
         let hair=heads[(key*7)%6]
         if skating && d2<260.0 {
-            let npc=Rider { x:position,y:height,z:pos,yaw: -yaw,speed:9.0,age:t,stride:t*7.41+i.to_f32() }
-            let look=Look { skin:complexion,hair,jacket:top,pants:trouser,style:(key%12).to_u32(),graphic:(key%8).to_u32() }
+            let npc=Rider { x:position,y:height,z:pos,yaw: -yaw,speed:9.0,effort:0.93,age:t,stride:t*7.41+i.to_f32() }
+            let look=Look { skin:complexion,hair,jacket:top,pants:trouser,person:(key%12).to_u32(),cut:(key%8).to_u32(),hem:(key%6).to_u32(),style:(key%12).to_u32(),graphic:(key%8).to_u32() }
             s.rider(npc,look,false)
             continue
         }

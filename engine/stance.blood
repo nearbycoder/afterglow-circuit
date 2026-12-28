@@ -1,0 +1,248 @@
+/// Closed-form two-joint chains. The pole is a world-space direction.
+/// Propagate foot contact up to the knee and hand targets back to the elbow.
+namespace circuit
+
+@derive(Copy)
+pub struct Joints { pub start:Frame,pub end:Frame,pub tip:V }
+
+priv fn bone(start:V,tip:V,pole:V) -> Frame {
+    let y=start.minus(tip).norm()
+    let x=pole.cross(y).norm()
+    let z=x.cross(y).norm()
+    Frame {p:start,x,y,z}
+}
+priv fn solve(start:V,target:V,pole:V,one:f32,two:f32) -> Joints {
+    let aim=target.minus(start)
+    let d=aim.mag().clamp((one-two).abs()+0.021,one+two-0.001)
+    let dir=if aim.mag()<0.00001 { v(0.0,-1.0,0.0) } else { aim.norm() }
+    let point=start.plus(dir.mul(d))
+    let split=(one*one-two*two+d*d)/(2.0*d)
+    let bend=(one*one-split*split).max(0.0).sqrt()
+    let off=pole.minus(dir.mul(pole.dot(dir)))
+    let ref=if off.mag()>0.0001 { off.norm() } else if dir.z.abs()>0.7 { dir.cross(v(0.0,1.0,0.0)).norm() }
+            else { dir.cross(v(0.0,0.0,1.0)).norm() }
+    let joint=start.plus(dir.mul(split)).plus(ref.mul(bend))
+    let first=bone(start,joint,ref)
+    let second=bone(joint,point,ref)
+    Joints { start:first, end:second, tip:point }
+}
+
+@derive(Copy)
+priv struct Pose {
+    pub ground:Frame, pub hip:Frame, pub chest:Frame
+    pub run:f32, pub rest:f32, pub pump:f32, pub tuck:f32
+    pub flair:f32, pub sign:f32, pub slot:u32, pub family:u32, pub tall:f32
+    pub air:bool, pub rail:bool, pub slide:bool, pub manual:bool, pub wall:bool
+}
+
+priv fn stance(p:Rider,c:Look) -> Pose {
+    let t=p.age
+    let run=(p.speed.abs()/13.0).clamp(0.0,1.0)
+    let air=p.mode==AIR
+    let wall=p.mode==WALL || p.mode==HANG
+    let rail=p.mode==RAIL
+    let slide=p.mode==DRIFT
+    let manual=p.mode==WHEELIE
+    let rest=if ground_mode(p.mode) { (1.0-p.speed/4.2).clamp(0.0,1.0) } else { 0.0 }
+    let sign=if c.person%3==1 { -1.0f32 } else { 1.0f32 }
+    let tall=c.build.to_f32()*0.019
+    let kick=p.stride.sin()
+    let pump=if p.mode==0.0 { kick*run*(0.23+0.77*p.effort) } else { 0.0 }
+    let drift=t*1.81+c.person.to_f32()*4.17
+    let sway=drift.sin()*0.35+sign*0.65
+    let amt=(p.trick_left.min(p.pose_time-p.trick_left)/0.098).clamp(0.0,1.0)
+    let amount=amt*amt*(3.0-2.0*amt)
+    let active=p.trick.to_u32()
+    let slot=if active>0 { (active-1)%8 } else { 0 }
+    let family=if active>0 { (active-1)/8 } else { 0 }
+    let tilt:[f32;8]=[0.08,-0.45,0.45,0.0,0.24,-0.49,0.58,-0.37]
+    let axis=if air { amount*tilt[slot.to_u64()] } else { 0.0 }
+    let compress=0.47*p.squash+0.52*p.bail
+    let tuck=if air { 0.39+0.38*amount } else if rail { 0.66+0.25*amount } else if slide { 0.98 }
+        else if wall { 0.29 } else if manual { 0.37 } else { 0.12+0.23*run+0.17*p.boosted+compress }
+    let spin=if rail { 1.21-0.51*amount } else if slide { -1.04 } else { p.spin }
+    let offset=if manual { 0.04 } else if rail { -0.09 } else { 0.0 }
+    let height=0.989+tall-0.246*tuck-0.052*pump.abs()+0.012*(4.0*t).sin()+offset
+    let floor=Frame {p:v(p.x,p.y,p.z)}.yaw(-p.yaw)
+    let roll=if wall {
+        -0.81*(floor.x.x*p.nx+floor.x.z*p.nz)
+    } else if slide { 0.29+0.12*p.lean }
+    else { -0.183*p.lean+0.32*p.balance-0.068*rest*sway+axis }
+    let shift=if rail { -0.035*p.balance } else if wall { 0.0 }
+            else { rest*0.084*sway-0.108*pump+0.094*p.lean }
+    let pivot=if wall { floor.shift(0.0,0.463,0.0).roll(roll).shift(0.0,0.523,0.0) }
+              else { floor.shift(shift,height,0.0).yaw(spin+0.209*rest*sway).roll(roll).pitch(p.flip) }
+    let lean=if wall { -0.208 } else if manual { -0.039 } else if rail { -0.477-0.15*amount }
+        else if slide { -0.493 } else { -0.114-0.374*run-0.253*tuck-0.131*p.boosted+0.11*rest }
+    let twist=if rail { -0.81+0.27*amount } else if slide { 0.73 }
+        else { 0.36*pump+0.146*rest*sway+0.47*axis-0.148*p.lean }
+    let chest=pivot.pitch(lean).yaw(twist).roll(0.092*rest*sway+0.086*pump)
+    Pose {ground:floor,hip:pivot,chest,run,rest,pump,tuck,flair:amount,sign,slot,family,tall,air,rail,slide,manual,wall}
+}
+
+priv fn air_boot(a:Pose,p:Rider,side:f32) -> Frame {
+    let tip=a.flair
+    let left=if a.slot==1 || a.slot==5 || a.slot==7 { -1.0f32 } else { 1.0f32 }
+    let chosen=if side==left { 1.0f32 } else { 0.0f32 }
+    let grab=tip*chosen
+    let rear=tip*(1.0-chosen)
+    let pop=(p.vy*0.025).clamp(-0.28,0.23)
+    let x=side*(0.204+0.091*tip)
+    let y= -0.521-0.16*side*a.sign+pop*0.32
+    let z=0.058-0.132*side*a.sign+pop*0.81
+    let cant=side*0.211
+    let pitch= -0.19-pop
+    let turn= -side*0.23
+    match a.slot {
+        0 => { y+=0.19*grab; z+= -0.26*grab+0.138*rear; cant+=0.37*grab }
+        1 | 2 => { y+=grab*0.422; z+=grab*0.366-rear*0.433; x+=left*grab*0.136; pitch-=grab*0.76 }
+        3 => { y+=tip*0.304; z-=tip*0.401; x-=tip*0.094*side; pitch+=tip*0.55 }
+        4 => { y+=tip*0.378; z+=tip*0.467; turn+=0.88*tip; cant+=0.33*side*tip }
+        5 => { y+=tip*0.395; z-=tip*0.557; x-=tip*0.431*side; pitch+=0.54*tip }
+        6 => { y+=0.188*grab+0.214*rear; x+=side*0.285*tip; z+= -0.38*rear+0.31*grab; turn-=side*0.63*tip }
+        _ => { y+=0.453*grab; x+=side*0.042*tip; z+=0.276*tip; pitch-=0.635*grab }
+    }
+    if a.family==1 { z*=1.0-0.46*tip; x*=1.0-0.29*tip }
+    if a.family==2 && a.slot==3 { y-=0.21*tip; z+=1.1*tip; pitch-=1.17*tip }
+    if a.family==3 && a.slot==0 { x+=0.333*tip*side; y+=0.17*tip }
+    a.hip.shift(x,y,z).roll(cant).pitch(pitch).yaw(turn)
+}
+priv fn planted_boot(a:Pose,p:Rider,side:f32) -> Frame {
+    let foot=a.ground
+    let stride=p.stride
+    let push=(a.pump*side).max(0.0)
+    let front=side*a.sign
+    let lift=(stride.cos()*side).min(0.0)* -push
+    let x=side*(0.155+0.383*push+0.09*a.rest+0.121*p.squash)
+    let y=0.23+0.254*lift+0.061*push
+    let z=0.142*a.pump*side+0.261*push+0.104*front+0.063*front*a.rest
+    let yaw= -side*(0.108+0.617*push+0.246*a.rest)
+    let pitch= -0.37*lift
+    let roll=0.1*push*side+0.081*p.lean
+    if a.rail {
+        x=side*0.027
+        z=side*0.257
+        roll=0.134+0.17*p.balance
+        yaw=1.47
+        if p.trick==43.0 && side>0.0 { x+=a.flair*0.27;y+=0.4*a.flair;z-=0.449*a.flair;pitch-=0.551*a.flair }
+        if p.trick==44.0 { roll+=0.58*a.flair; z+=0.035*a.flair*side }
+        if p.trick==45.0 { z-=0.499*a.flair*side; y+=0.127*a.flair; roll-=0.149*a.flair }
+        if p.trick==46.0 { roll-=0.69*a.flair*side; yaw-=side*0.532*a.flair }
+    }
+    if a.slide {
+        x=side*0.315+0.243
+        z= -0.362*side-0.103
+        yaw= -1.32+side*0.12
+        roll= -0.42
+    }
+    if a.manual {
+        x=0.107*side
+        y=if side>0.0 { 0.424 } else { 0.262 }
+        z=side* -0.294
+        pitch=if side>0.0 { 0.285 } else { -0.254 }
+        yaw= -side*0.079
+    }
+    if a.wall {
+        let normal=v(p.nx,0.0,p.nz)
+        let kick=if p.trick==49.0 { front*a.flair*0.273 } else if p.trick==48.0 { -a.flair*front*0.247 } else { 0.0 }
+        let pos=v(p.x,p.y+0.246+front*0.133+kick,p.z).plus(normal.mul(-0.067)).plus(foot.z.mul(front*0.336-kick))
+        let cross=normal.cross(foot.z)
+        return Frame {p:pos,x:cross,y:normal,z:foot.z}
+    }
+    // Each boot carries four wheels on a rigid plate. Raise it by the
+    // forward wheel's extra reach when a planted heel is tipped up.
+    let contact=0.049+0.181*pitch.cos().abs()+0.155*pitch.sin().abs()
+    foot.shift(x,y.max(contact),z).yaw(yaw).pitch(pitch).roll(roll)
+}
+priv fn wrist(a:Pose,p:Rider,side:f32,shoe:Frame,person:u32) -> V {
+    let phase=a.pump*side
+    let scuff=if side==a.sign { 1.0f32 } else { 0.0f32 }
+    let lift=0.066*(p.age*2.4).sin()*a.rest
+    let hand_x=side*(0.38+0.14*a.run+0.098*phase.abs())
+    let hand_y= -0.143+0.261*phase.abs()+0.139*a.run
+    let hand_z= -0.15-0.536*phase-0.163*a.run
+    let pose=(a.rest*scuff).clamp(0.0,1.0)
+    let idle_x:f32=if person%3==1 { 0.035 } else { 0.293 }
+    hand_x+=(side*idle_x-hand_x)*pose
+    hand_y+=(0.055+lift-hand_y)*pose
+    hand_z+=(-0.167-hand_z)*pose
+    if a.rest>0.0 {
+        let up=if person%4==1 || person==9 { 0.29f32 } else { 0.0f32 }
+        let wave=if person%4==3 { (p.age*0.79).cos()*0.5+0.5 } else { 0.0 }
+        hand_y+=a.rest*(up+scuff*wave*0.69)
+        hand_z-=a.rest*(up+scuff*wave*0.27)
+        hand_x+=a.rest*(scuff*side*wave*0.074-up*side*0.58)
+    }
+    if a.rail||a.slide||a.manual {
+        hand_x=side*(0.774+0.087*p.balance)
+        hand_y=0.28+side*( -0.38*p.balance+0.143)+0.12*(p.age*4.27).sin()
+        hand_z= -0.09-0.372*side
+        if a.slide { hand_x-=0.27; hand_y=0.22+side*0.355;hand_z=0.173-0.43*side }
+        if a.rail { hand_y+=a.flair*0.293*side;hand_z+=0.334*a.flair*side }
+    }
+    if a.wall {
+        let near=side*a.ground.x.dot(v(p.nx,0.0,p.nz))<0.0
+        let far=if near { 0.0f32 } else { 1.0f32 }
+        hand_x=side*(0.489+far*0.362)
+        hand_y=0.197+far*0.47
+        hand_z= -0.328*side
+        if p.mode==HANG {
+            return v(p.x,p.ledge+0.051,p.z).minus(v(p.nx,0.0,p.nz).mul(0.412)).plus(a.ground.x.mul(side*0.217))
+        }
+        if p.trick==47.0 { hand_y-=a.flair*0.35;hand_z-=a.flair*0.28 }
+        if p.trick==48.0 { hand_x*=1.0-a.flair*0.53;hand_z+=a.flair*0.76*side }
+        if p.trick==49.0 { hand_y+=a.flair*0.454;hand_z*=1.0-a.flair }
+        if p.trick==50.0 && near {
+            let wall=v(p.x,p.y+0.693,p.z).minus(v(p.nx,0.0,p.nz).mul(0.225))
+            return a.hip.apply(v(hand_x,hand_y,hand_z)).mul(1.0-a.flair).plus(wall.mul(a.flair))
+        }
+    }
+    if a.air {
+        let sign=if a.slot==1 || a.slot==5 || a.slot==7 { -1.0f32 } else { 1.0f32 }
+        hand_x=side*(0.758+0.06*(p.age*5.7).cos())
+        hand_y=0.225+0.324*side*a.sign+0.11*(p.age*4.12).sin()
+        hand_z= -0.441*side
+        if a.family==1 {
+            hand_x*=1.0-a.flair*(0.41+0.41*side*sign)
+            hand_z-=0.29*a.flair
+            hand_y+=a.flair*(0.10+0.17*side*sign)
+        } else if a.family==2 {
+            hand_x*=1.0-a.flair*0.58
+            hand_z-=0.325*a.flair
+            hand_y+=a.flair*(if a.slot==3 { 0.48 } else { 0.137 })
+        } else if a.family==3 {
+            hand_y+=a.flair*(0.376+0.363*sign*side)
+            hand_x+=side*0.199*a.flair
+        }
+        let grip=a.family==0 && (side==sign || a.slot==3 || a.slot==5) ||
+           a.family==2 && a.slot!=3 && side==sign || a.family==3 && side!=sign && a.slot%2!=0
+        if a.flair>0.0 && grip {
+            let base=a.hip.apply(v(hand_x,hand_y,hand_z))
+            return base.plus(shoe.p.minus(base).mul(a.flair))
+        }
+        if a.family==0 { hand_y+=a.flair*0.57;hand_z+=a.flair*0.235 }
+    }
+    if p.bail>0.0 { hand_y-=0.206;hand_z-=0.416 }
+    a.hip.apply(v(hand_x,hand_y,hand_z))
+}
+
+test "closed chain preserves both bone lengths at full reach and tuck" {
+    for i in 0..45 {
+        let x=i.to_f32()*0.075
+        let foot=v(0.3*x,-x*0.17,0.495*x)
+        let k=solve(v(0.0,0.0,0.0),foot,v(0.39,0.0,-1.0),0.426,0.429)
+        assert (k.start.p.minus(k.end.p).mag()-0.426).abs()<0.0002
+        assert (k.end.p.minus(k.tip).mag()-0.429).abs()<0.0002
+        assert k.start.x.mag()>0.999 && k.end.z.mag()>0.999
+    }
+}
+
+test "both grinds keep wheel frames above a flat rail" {
+    let p=Rider {x:4.0,y:3.0,z:11.0,yaw:1.34,mode:RAIL,speed:18.0}
+    let a=stance(p,Look {})
+    for s in [-1.0f32,1.0f32] {
+        let b=planted_boot(a,p,s)
+        assert (b.p.y-3.23).abs()<0.001
+        assert (b.p.minus(a.ground.p).dot(a.ground.x)).abs()<0.03
+    }
+}

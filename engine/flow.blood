@@ -101,6 +101,11 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         credit(mut p,43+key,141.0+key.to_f32()*38.0)
     } else if p.mode==WALL {
         p.trick_cd=0.53
+        p.trick_left=0.443
+        p.pose_time=0.443
+        p.trick=47.0+key.to_f32()
+        p.spin_total=0.0
+        p.flip_total=0.0
         p.vy=2.6
         credit(mut p,47+key,202.0)
     }

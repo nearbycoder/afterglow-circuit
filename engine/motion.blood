@@ -108,6 +108,7 @@ pub struct Rider {
     pub surefoot: f32 = 1.0
     pub gravity: f32 = 1.0
     pub grip: f32 = 1.0
+    pub effort: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -131,7 +132,7 @@ priv fn advance(mut p: Rider) {
     let d=p.speed*DT
     p.distance+=d
     p.max_speed=p.max_speed.max(p.speed)
-    p.stride=(p.stride+(0.35+p.speed*0.74)*DT).rem_euclid(std.f32.TAU)
+    p.stride=(p.stride+(0.35+(p.speed*0.46).min(9.5))*DT).rem_euclid(std.f32.TAU)
     if p.trick_left>0.0 {
         let progress=1.0-p.trick_left/p.pose_time.max(0.001)
         let u=progress*progress*(3.0-2.0*progress)
@@ -167,6 +168,7 @@ priv fn advance(mut p: Rider) {
 priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     let hot=p.high_flow>0.0
     let grounded=ground_mode(p.mode)
+    p.effort=ease(p.effort,gas.max(0.0),6.2)
     let skate=grounded || p.mode==AIR
     let assisted=p.mode==WHEELIE || p.mode==RAIL
     let drift=p.mode==DRIFT

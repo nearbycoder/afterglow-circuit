@@ -1,0 +1,130 @@
+/// The liner, folded hem and two open edges are built from the same sleeve
+/// section. Wear a contrasting vest behind the opening for a readable silhouette.
+namespace bloodshot.prismkit
+
+priv fn shell_at(row:u64, col:u64) -> bloodshot.V3 {
+    let radii:[f32;9]=[0.411,0.47,0.505,0.454,0.49,0.53,0.46,0.28,0.185]
+    let heights:[f32;9]=[ -0.50,-0.459,-0.382,-0.167,0.04,0.305,0.417,0.48,0.50 ]
+    let open:[f32;9]=[0.41,0.40,0.39,0.32,0.34,0.43,0.57,0.70,0.74]
+    let u=col.to_f32()/16.0
+    let a=open[row]+(std.f32.TAU-open[row]*2.0)*u
+    let r=radii[row]
+    v(r*a.sin(),heights[row]+0.024*(a*4.0).sin(),-r*a.cos())
+}
+
+priv fn windbreaker(trim:bool) -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for j in 0..8 {
+        if !trim {
+            for i in 0..16 {
+                let a=shell_at(j,i)
+                let b=shell_at(j+1,i)
+                let c=shell_at(j+1,i+1)
+                let d=shell_at(j,i+1)
+                quad(mut m,a,b,c,d)
+                if j==0 { quad(mut m,d,a,v(a.x*0.42,a.y+0.017,a.z*0.55),v(d.x*0.42,d.y+0.017,d.z*0.55)) }
+            }
+        } else {
+            for i in [0u64,16u64] {
+                let a=shell_at(j,i)
+                let b=shell_at(j+1,i)
+                m.push_tube(a,b,bloodshot.TubeOptions { r0:0.022,r1:0.022,segments:5 })
+            }
+        }
+    }
+    m
+}
+priv fn jersey() -> bloodshot.Mesh3D {
+    turn([point(0.0,-0.49),point(0.42,-0.486),point(0.454,-0.472),
+          point(0.48,-0.424),point(0.45,-0.34),point(0.48,-0.263),
+          point(0.41,-0.064),point(0.475,0.18),point(0.499,0.353),
+          point(0.417,0.41),point(0.221,0.49),point(0.0,0.49)])
+}
+priv fn vest() -> bloodshot.Mesh3D {
+    turn([point(0.02,-0.5),point(0.445,-0.5),point(0.45,-0.45),point(0.387,-0.21),
+          point(0.41,0.011),point(0.501,0.18),point(0.482,0.375),point(0.3,0.456),point(0.194,0.49)])
+}
+priv fn jogger() -> bloodshot.Mesh3D {
+    turn([point(0.0,-0.50),point(0.281,-0.50),point(0.296,-0.438),point(0.45,-0.414),
+          point(0.401,-0.368),point(0.433,-0.335),point(0.401,-0.29),point(0.375,-0.14),
+          point(0.455,0.285),point(0.456,0.404),point(0.303,0.475),point(0.0,0.5)])
+}
+priv fn cuff() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..15 {
+        let a=i.to_f32()*0.21
+        let b=a+0.21
+        let r0=0.49-0.017*(a*4.0).cos()
+        let r1=0.49-0.017*(b*4.0).cos()
+        m.push_tube(v(a.cos()*r0,a.sin()*r0,0.0),v(b.cos()*r1,b.sin()*r1,0.0),bloodshot.TubeOptions { r0:0.047,r1:0.047,segments:6 })
+    }
+    m
+}
+priv fn shield() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..14 {
+        let a=i.to_f32()/7.0-1.0
+        let b=a+1.0/7.0
+        let y0= -0.47+0.3*(1.0-5.5*a.abs()).max(0.0)
+        let y1= -0.47+0.3*(1.0-5.5*b.abs()).max(0.0)
+        let z0=0.5*a*a-0.5
+        let z1=0.5*b*b-0.5
+        quad(mut m,v(a*0.5,y0,z0),v(a*0.5,0.5,z0),v(b*0.5,0.5,z1),v(b*0.5,y1,z1))
+    }
+    m
+}
+priv fn bob() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..19 {
+        let a=i.to_f32()*0.236+0.99
+        let x=a.sin()
+        let z= -a.cos()
+        let length=0.46+(i.to_f32()*1.6).sin()*0.048
+        lock(mut m,v(0.0,0.4,0.0),v(0.41*x,0.222,0.46*z),v(0.44*x,-0.33,0.475*z),v(x*0.39,-length,z*0.436-0.054),0.117)
+    }
+    m
+}
+priv fn locs() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    for i in 0..33 {
+        let a=i.to_f32()*2.40
+        let r=(i.to_f32()/32.0).sqrt()
+        let x=a.sin()*r
+        let z=a.cos()*r
+        let bend=0.11*(a*0.62).sin()
+        let h=0.56-r*r*0.381+bend*0.45
+        let p=v(0.29*x,0.126,0.29*z)
+        let q=v(0.45*x+0.071,0.77*h,0.45*z)
+        let u=v(0.476*x+bend,h-0.043,0.46*z-0.11)
+        let w=v(0.49*x+bend,h-0.227,0.51*z-0.08)
+        m.push_tube(p,q,bloodshot.TubeOptions { r0:0.066,r1:0.09,segments:6 })
+        m.push_tube(q,u,bloodshot.TubeOptions { r0:0.094,r1:0.077,segments:6 })
+        m.push_tube(u,w,bloodshot.TubeOptions { r0:0.077,r1:0.055,segments:6 })
+    }
+    m
+}
+priv fn thumb() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    m.push_beveled_aabb(v(-0.46,-0.2,-0.42),v(0.46,0.49,0.43),0.17,1)
+    for j in 0..4 {
+        let x=j.to_f32()*0.222-0.335
+        m.push_beveled_aabb(v(x-0.105,-0.5,-0.43),v(x+0.105,-0.08,0.295),0.031,1)
+    }
+    m
+}
+priv fn chain() -> bloodshot.Mesh3D {
+    let m=bloodshot.Mesh3D {}
+    let ring=bloodshot.Mesh3D.lathe_profile([point(0.044,-0.014),point(0.072,-0.014),point(0.072,0.014),
+             point(0.044,0.014),point(0.044,-0.014)],bloodshot.LatheOptions {segments:9,crease_deg:48.0})
+    for i in 0..12 {
+        let t=i.to_f32()/11.0
+        let p=v(t-0.5,1.03*(t*t-t),0.08*(t*3.14).sin())
+        m.push_mesh(ring,bloodshot.Transform3D.at(p).pitch(if i%2==0 { 1.23 } else { 0.0 }))
+    }
+    m
+}
+priv fn eye() -> bloodshot.Mesh3D {
+    let contour=[bloodshot.pt2(-0.50,-0.105),bloodshot.pt2(-0.33,-0.41),bloodshot.pt2(0.14,-0.474),bloodshot.pt2(0.409,-0.22),
+                 bloodshot.pt2(0.50,0.391),bloodshot.pt2(0.10,0.49),bloodshot.pt2(-0.28,0.29)]
+    bloodshot.Mesh3D.extrude_polygon(contour,[],bloodshot.ExtrudeOptions { depth:0.16,bevel:0.051,bevel_segments:1 })
+}
