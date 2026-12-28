@@ -1,0 +1,26 @@
+#photo {position:absolute;inset:0;text-transform:uppercase;font:700 clamp(14px,1.1vw,22px)/1.25 var(--head);color:var(--paper)}
+#photo button,#photo select {text-transform:uppercase;padding:.5em .95em;color:var(--paper);cursor:pointer;letter-spacing:.025em;font:inherit;background:var(--base);border:0}
+#photo button:hover,#photo button:focus-visible,#photo.with-lens [data-photo=lens],#photo [data-photo=capture] {background:var(--ac);color:var(--base)}
+#photo [data-photo=close] {font-size:1.6em;line-height:1.36;padding:.062em .51em}
+#photo .snap-strip,#photo .shutter {display:flex;align-items:center;position:absolute;gap:.22em;inset:var(--top) var(--pad) auto;filter:drop-shadow(.12em .16em 0 var(--base))}
+#photo .snap-strip strong {font:italic 800 1.32em/1 var(--head);background:var(--ac);color:var(--base);padding:.34em .8em;clip-path:var(--slab)}
+#photo .snap-strip b {margin-right:auto;padding:0 1em;text-shadow:1px 1px 2px #000}
+#photo .shutter {inset:auto var(--pad) var(--bottom);gap:.39em}
+#photo .shutter span {padding:.3em .8em;background:#080816cc;font-size:.92em;line-height:1.4;letter-spacing:.024em}
+#photo .shutter [data-photo=capture] {font-weight:800;font-style:italic;font-size:1.18em;clip-path:var(--slab)}
+#photo .lens {display:none;pointer-events:auto;position:absolute;top:calc(var(--top) + 3em);right:var(--pad);padding:1.1em;background:#0c0b16f4;max-height:calc(100% - var(--top) - var(--bottom) - 7em);overflow-y:auto;width:min(22em,86vw);touch-action:pan-y;border-bottom:3px solid var(--ac)}
+#photo.with-lens .lens {display:block}
+#photo label {display:flex;align-items:center;justify-content:space-between;gap:.65em;min-height:2.45em;cursor:pointer}
+#photo label input {accent-color:var(--ac);margin-left:auto}
+#photo label input[type=range] {width:39%}
+#photo label input[type=checkbox] {width:1.15em;height:1.15em}
+#photo output {width:3.7em;text-align:right;font-variant-numeric:tabular-nums;color:var(--ac)}
+#photo select {background:#35334b}
+#photo summary {border-top:1px solid #5e5d71;padding:.85em 0 .45em;cursor:pointer;color:var(--sea)}
+#photo.thirds .grid-lines {position:absolute;inset:0;background-image:linear-gradient(to right,#fffa 1px,transparent 1px),linear-gradient(to bottom,#fffa 1px,transparent 1px);background-size:calc(100%/3) calc(100%/3)}
+@media(max-width:640px) {
+ #photo .snap-strip b, #photo .shutter span,#photo [data-photo=hide]{display:none}
+ #photo .snap-strip strong {margin-right:auto;font-size:1.16em}
+ #photo .shutter {justify-content:center}
+}
+

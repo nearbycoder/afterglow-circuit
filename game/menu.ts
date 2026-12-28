@@ -15,6 +15,7 @@ export interface Host {
  set:()=>void;
  print:(d:Design,wall:number)=>void;
  fullscreen:()=>void;
+ photo:()=>void;
  renderer:()=>string;
 }
 const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
@@ -226,6 +227,7 @@ export class Menu {
    case 'auto':radio.follow(this.playerZone,!!r.event,true);this.show('Settings',true);break;
    case 'previous':case 'skip':radio.next(cmd==='previous'?-1:1);this.show('Settings',true);break;
    case 'mute':radio.toggle();h.settings();this.show('Settings',true);break;
+   case 'photo':this.close();this.host.photo();break;
    case 'fullscreen':this.host.fullscreen();break;
    case 'profiler':h.profile=!h.profile;q('#setting-note').textContent='Telemetry '+(h.profile?'on':'off')+'   /   F3';break;
    case 'backup':{
@@ -263,6 +265,7 @@ export class Menu {
    case 'KeyH':this.show('Help');break;
    case 'KeyE':if(this.markers.near<0)h.notice('Sketchbook  /  Pin a wall on the map to install');this.show('Studio');break;
    case 'KeyP':this.markers.add(r.k.rider);break;
+   case 'KeyO':this.host.photo();break;
    case 'KeyB':h.hide=!h.hide;h.el.hidden=h.hide;break;
    case 'Enter':if(r.event)this.show('Ride');else if(this.markers.tracing)this.show('Routes');else this.next();break;
    case 'KeyR':this.host.go(r.event?.zone??this.playerZone,r.event,r.replay);break;

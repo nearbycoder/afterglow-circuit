@@ -13,6 +13,7 @@ import { Profile } from './save';
 import { Run } from './mission';
 import { Atlas } from './map';
 import { Radio } from './audio';
+import { Photo } from './photo';
 import { Menu } from './menu';
 import { Markers } from './marks';
 import { HUD } from './hud';
@@ -120,15 +121,16 @@ export async function start(root:HTMLElement){
   if(done&&!run.event)radio.follow(here,false,true);
   player.save();
  };
- const menu=new Menu(hud,{go,set,fullscreen,print,renderer:()=>gfx.name});
+ const photo=new Photo(hud,camera,events.signal);
+ const menu=new Menu(hud,{go,set,fullscreen,print,photo:()=>photo.open(),renderer:()=>gfx.name});
  reset(initial,undefined,false,true,pierStart);set();
  if(player.error)hud.notice(player.error,8);
- input.isMenu=()=>menu.open||menu.busy;
- input.command=key=>menu.command(key);
+ input.isMenu=()=>menu.open||menu.busy||photo.active;
+ input.command=key=>photo.active?photo.key(key):menu.command(key);
  input.unlock=()=>radio.unlock();
  city.fault=message=>hud.notice(message);
  const pause=()=>{
-  if(!menu.open&&!menu.busy&&k.rider[R.distance]>1)menu.show('Ride');
+  if(!photo.active&&!menu.open&&!menu.busy&&k.rider[R.distance]>1)menu.show('Ride');
   player.save();input.clear();
  };
  const opts={signal:events.signal};
@@ -153,7 +155,10 @@ export async function start(root:HTMLElement){
   if(cap&&now-last+.6<1000/cap&&now>last)return;
   const dt=Math.max(0,Math.min(.125,(now-last)/1000));
   input.poll(dt);
-  if(menu.open||menu.busy||document.hidden){
+  if(photo.active){
+   debt=0;last=now;
+   if(!photo.dirty||document.hidden)return;
+  }else if(menu.open||menu.busy||document.hidden){
    debt=0;last=now;
    if(!menu.isCrew||document.hidden)return;
    if(now-lastCrew<33)return;
@@ -171,7 +176,7 @@ export async function start(root:HTMLElement){
     }
    }
   }
-  const quality=settings.quality||rollingQuality;
+  const quality=photo.active?Math.max(settings.quality,soft?2:3):settings.quality||rollingQuality;
   const px=canvas.clientWidth||1,py=canvas.clientHeight||1;
   const scale=Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,soft?880:1040,1480,2272,3240][quality]/Math.max(px,py));
   const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
@@ -179,7 +184,14 @@ export async function start(root:HTMLElement){
   q.clear();
   let view:Float32Array;
   let p=k.rider;
-  if(menu.isCrew){
+  if(photo.active){
+   const limit=[0,141,192,247,315][quality];
+   living.sample(city,q,worldTime,lights,limit);
+   if(photo.subject)q.add(k.figure());
+   view=photo.view(k,w/h,day,rain);
+   city.draw(q,view,limit);
+   if(photo.subject)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
+  }else if(menu.isCrew){
    const hold=p.slice();
    p.set(R0);p[R.yaw]=menu.angle;p[R.age]=settings.reduced?0:now*.001;
    q.add(k.figure());k.rider.set(hold);
@@ -240,8 +252,9 @@ export async function start(root:HTMLElement){
   }
   view[35]=worldTime;
   view[44]=w;view[45]=h;view[46]=[0,512,1024,2048,3072][quality];view[47]=[0,.78,.94,1,1.25][quality];
-  configure(view,settings,quality,menu.isCrew);
+  configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.isCrew);
   gfx.draw(view,q);
+  if(photo.active)photo.rendered();
  };
  const dispose=()=>{
   stopped=true;cancelAnimationFrame(handle);player.save();events.abort();radio.close();gfx.dispose();

@@ -60,6 +60,7 @@ export const controlsList=[
  ['[ / ] / N','D-pad ← →','Previous, next, toggle sound'],
  ['P / U','Routes menu','Place a checkpoint / edit route'],
  ['H / Esc','D-pad down / Menu','Controls / pause'],
+ ['O','Ride menu','Photo mode • drag to orbit, Enter saves'],
  ['B / F3','Settings','Hide HUD / telemetry'],
 ];
 export function instructions(){
