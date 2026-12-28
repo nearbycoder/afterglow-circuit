@@ -6,7 +6,7 @@ export const damp=(x:number,y:number,k:number,dt:number)=>x+(y-x)*(1-Math.exp(-k
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
 
 export class Chase {
- yaw=0; y=0; arm=4.85; boost=0;
+ yaw=0; y=0; arm=4.85; boost=0; grade=0;
  first=true;
  fov=66;
  reduced=false;
@@ -22,7 +22,9 @@ export class Chase {
   this.boost=damp(this.boost,p[R.boosted],7,dt);
   const range=4.85+input.zoom+speed*.035+this.boost*.36+(aspect<1?1.19:0);
   const ax=-Math.sin(yaw),az=Math.cos(yaw);
-  const ay=0.209+input.tilt;
+  const rise=p[R.mode]===1||p[R.mode]===3||this.reduced?0:clamp(-ax*p[R.grade_x]-az*p[R.grade_z],-.5,.5);
+  this.grade=snap?rise:damp(this.grade,rise,7,dt);
+  const ay=0.209+input.tilt-this.grade*.255;
   const cx=p[R.x]+p[R.recoil_x],cz=p[R.z]+p[R.recoil_z],cy=this.y+1.26;
   // Slab ray from shoulders through the chase arm, including shop overhangs.
   let distance=range;

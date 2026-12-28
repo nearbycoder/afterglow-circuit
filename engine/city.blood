@@ -125,7 +125,9 @@ pub fn Scene.plaza(mut s: Scene,p: V, tall:f32,hue:u32) {
     s.solid(base,v(26.0,tall,24.0),hue,4.0)
     s.block(p.plus(v(0.0,tall+0.014,0.0)),v(26.2,0.033,24.2),DECK,2.0)
     s.stairs(p.plus(v(-5.0,0.0,25.0)),9.0,16,tall/16.0,0.8125)
-    s.kicker(base.plus(v(5.0,0.0,18.5)),6.8,tall,13.0,0.0,hue,false)
+    // Meet the east edge of the stairs. A transfer down the centre must
+    // never send the skater through a narrow slot into the plaza wall.
+    s.kicker(base.plus(v(3.95,0.0,18.5)),8.9,tall,13.0,0.0,hue,false)
     s.rail(p.plus(v(12.58,tall+0.91,11.7)),p.plus(v(12.58,tall+0.91,-11.7)))
     s.rail(p.plus(v(-12.58,tall+0.91,11.7)),p.plus(v(-12.58,tall+0.91,-11.7)))
     s.rail(p.plus(v(-11.6,tall+0.91,-11.7)),p.plus(v(11.6,tall+0.91,-11.7)))

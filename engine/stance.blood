@@ -109,6 +109,12 @@ priv fn air_boot(a:Pose,p:Rider,side:f32) -> Frame {
 }
 priv fn planted_boot(a:Pose,p:Rider,side:f32) -> Frame {
     let foot=a.ground
+    if !a.wall && (p.grade_x!=0.0 || p.grade_z!=0.0) {
+        let up=v(-p.grade_x,1.0,-p.grade_z).norm()
+        let tangent=v(foot.z.x,p.grade_x*foot.z.x+p.grade_z*foot.z.z,foot.z.z).norm()
+        let across=up.cross(tangent).norm()
+        foot=Frame {p:foot.p,x:across,y:up,z:tangent}
+    }
     let stride=p.stride
     let push=(a.pump*side).max(0.0)
     let front=side*a.sign
@@ -244,5 +250,21 @@ test "both grinds keep wheel frames above a flat rail" {
         let b=planted_boot(a,p,s)
         assert (b.p.y-3.23).abs()<0.001
         assert (b.p.minus(a.ground.p).dot(a.ground.x)).abs()<0.03
+    }
+}
+
+test "wheel bases sit on the tangent plane in all four ramp directions" {
+    for i in 0..4 {
+        let ramp=Shape {kind:2.0,y:1.0,h:2.0,w:6.0,d:8.0,tag:i.to_f32()}
+        let p=Rider {x:0.0,y:1.0,z:0.0,yaw:0.41}
+        step(mut p,[ramp],0.0,0.0,0,0,0.0)
+        let pose=stance(p,Look {})
+        let up=v(-p.grade_x,1.0,-p.grade_z).norm()
+        assert up.y<0.98
+        for side in [-1.0f32,1.0f32] {
+            let boot=planted_boot(pose,p,side)
+            assert (boot.p.minus(pose.ground.p).dot(up)-0.23).abs()<0.0002
+            assert boot.y.dot(up)>0.9999
+        }
     }
 }

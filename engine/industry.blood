@@ -128,6 +128,9 @@ pub fn yard(mut s:Scene) {
     s.bridge(v(0.0,6.26,-112.0),86.0,7.6,0xff7341,true)
     s.kicker(v(0.0,1.74,73.0),5.0,3.48,11.6,0.0,GOLD)
     s.rail(v(0.0,3.65,67.23),v(1.0,7.21,27.55),MINT,false)
+    // A rider can reach the bridge even after an early dismount. Keep
+    // the outside lanes open as the two level underpasses.
+    s.kicker(v(0.0,3.13,36.05),9.58,6.26,16.5,0.0,TANG,false)
     s.stairs(v(0.0,0.0,3.5),9.58,23,0.2722,0.73,true)
     s.kicker(v(0.0,1.37,-39.0),4.7,2.74,9.6,0.0,BLUE)
     s.rail(v(0.0,3.15,-43.7),v(-10.19,0.92,-83.0),GOLD,false)

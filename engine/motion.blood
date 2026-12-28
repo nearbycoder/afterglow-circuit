@@ -134,6 +134,12 @@ pub struct Rider {
     pub recoil_y: f32 = 0.0
     pub recoil_z: f32 = 0.0
     pub thrust: f32 = 0.0
+    pub grade_x: f32 = 0.0
+    pub grade_z: f32 = 0.0
+    pub prev_grade_x: f32 = 0.0
+    pub prev_grade_z: f32 = 0.0
+    pub wheel_angle: f32 = 0.0
+    pub wheel_speed: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -157,6 +163,10 @@ priv fn advance(mut p: Rider) {
     p.high_flow=decay(p.high_flow)
     p.boosted=0.0
     let d=p.speed*DT
+    if ground_mode(p.mode) || p.mode==WALL {
+        p.wheel_speed=if p.mode==DRIFT { p.speed*0.44 } else { p.speed }
+    } else { p.wheel_speed=(p.wheel_speed-3.3*DT).max(0.0) }
+    p.wheel_angle=(p.wheel_angle+p.wheel_speed*(DT/0.05)).rem_euclid(std.f32.TAU)
     p.distance+=d
     p.max_speed=p.max_speed.max(p.speed)
     p.stride=(p.stride+(0.35+(p.speed*0.46).min(9.5))*DT).rem_euclid(std.f32.TAU)
@@ -250,7 +260,7 @@ pub fn rise(mut p: Rider, speed: f32, allow_double: bool) {
     if allow_double { p.double_used=0.0 }
 }
 
-priv fn pop(mut p: Rider) {
+priv fn pop(mut p: Rider, turn:f32) {
     if p.buffer<=0.0 || p.bail>0.0 { return }
     let base=(if p.high_flow>0.0 { 12.7 } else { 10.9 })*p.lift
     if p.mode==WALL || p.mode==HANG {
@@ -267,6 +277,10 @@ priv fn pop(mut p: Rider) {
         if p.mode==RAIL {
             p.last_rail=p.age
             p.detach=0.16
+            // A little edge pressure helps reach a parallel rail. The speed
+            // is preserved and the player can still steer or counter-steer.
+            p.yaw=angle(p.yaw+turn*0.256)
+            p.travel=angle(p.travel+turn*0.214)
             credit(mut p,33,145.0)
         }
         rise(mut p,base+p.launch*0.25,true)
@@ -300,6 +314,8 @@ pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, p
         p.from_nx=prior.nx
         p.from_nz=prior.nz
         p.from_stride=prior.stride
+        p.prev_grade_x=prior.grade_x
+        p.prev_grade_z=prior.grade_z
     }
     // Ease the visible contact correction over a few ticks. The actual
     // collider is on the rail before the next input, even for a wide catch.
@@ -339,7 +355,7 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
         }
     }
     roll(mut p,gas.clamp(-1.0,1.0),turn,held,look)
-    pop(mut p)
+    pop(mut p,turn)
     if p.mode==WHEELIE || p.mode==RAIL { steady(mut p,turn) }
     let window=0.147*p.tolerance
     if pressed&TRICKS!=0 && p.trick_cd<window && p.bail<=0.0 && p.mode!=HANG {

@@ -95,7 +95,7 @@ pub fn Scene.rider(mut s:Scene,state:Rider,c:Look,detail:bool) {
         let shin=leg.end.shift(0.0,-len*0.5,0.0)
         if detail {
             tailoring(mut s,c,side,leg.start,leg.end,len,pose.tall)
-            blades(mut s,boot,c,side)
+            blades(mut s,boot,c,side,p.wheel_angle)
         }else{
             trousers(mut s,c,side,leg.start,shin,len)
             skate(mut s,boot,c,false)

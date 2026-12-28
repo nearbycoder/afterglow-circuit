@@ -46,6 +46,8 @@ pub fn preceding(p:Rider) -> Rider {
     from.nx=p.from_nx
     from.nz=p.from_nz
     from.stride=p.from_stride
+    from.grade_x=p.prev_grade_x
+    from.grade_z=p.prev_grade_z
     from
 }
 test "pose interpolation stays orthonormal through the opposite direction" {

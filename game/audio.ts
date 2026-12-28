@@ -19,10 +19,18 @@ export class Radio{
  tempo=0;lastGate=0;lastJump=0;lastLand=0;lastSerial=0;lastFail=0;
  peak=0;zone=0;task=false;paused=false;fault=false;
  song=(_n:number)=>{};
+ blocked=()=>{};
+ private needsTap=false;
+ private session=0;
  constructor(public player:Profile,id:number){this.index=this.zone=id}
- unlock(){
+ unlock(trusted=true){
   if(this.stopped||this.fault)return;
-  if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
+  if(this.ctx){
+   if(!trusted)return;
+   if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});
+   if(this.needsTap){this.needsTap=false;this.tune(this.index,true)}
+   return;
+  }
   if(!window.AudioContext)return;
   try{
    const c=this.ctx=new AudioContext({latencyHint:'interactive'});
@@ -88,16 +96,24 @@ export class Radio{
   into.media.src=asset('../radio/'+t.file+'.mp3');
   into.volume.gain.cancelScheduledValues(c.currentTime);
   into.volume.gain.setValueAtTime(0,c.currentTime);
-  const last=this.side;
+  const last=this.side,session=++this.session;
   into.media.play().then(()=>{
-   if(this.stopped||last!==this.side||this.index!==index)return;
+   if(this.stopped||session!==this.session)return;
    const now=c.currentTime,fade=first?.36:1.35;
    into.volume.gain.linearRampToValueAtTime(1,now+fade);
    out.volume.gain.cancelScheduledValues(now);out.volume.gain.setValueAtTime(out.volume.gain.value,now);
    out.volume.gain.linearRampToValueAtTime(0,now+fade);
    this.song(index);
-   window.setTimeout(()=>{if(!this.stopped&&last===this.side)out.media.pause()},(fade+.12)*1000);
-  }).catch(()=>{});
+   window.setTimeout(()=>{if(!this.stopped&&session===this.session)out.media.pause()},(fade+.12)*1000);
+  }).catch((err:Error)=>{
+   if(this.stopped||session!==this.session||last!==this.side)return;
+   if(err.name==='NotAllowedError'){
+    // Gamepad button presses do not count as user activation in every
+    // browser. Retry on the next keyboard, mouse or touch gesture.
+    if(!this.needsTap)this.blocked();
+    this.needsTap=true;
+   }
+  });
  }
  // Short filtered-noise transients and impact resonances, independent of the radio.
  hit(hz:number,level:number,duration:number,tone=false,fall=.48){
@@ -119,6 +135,7 @@ export class Radio{
  sparkle(){this.hit(2630,.28,.17);this.hit(947,.049,.2,true,2.8)}
  update(p:Float32Array,dt:number,gate:number,venue:number){
   const c=this.ctx;if(!c||this.fault||this.stopped)return;
+  if(c.state!=='running')return;
   const now=c.currentTime,mode=p[R.mode],speed=clamp(p[R.speed]/26,0,1),ground=mode!==1&&mode!==6;
   this.wheels!.gain.setTargetAtTime(ground?speed*(mode===2?.25:mode===5?.33:.115):0,now,.05);
   this.rumble!.frequency.setTargetAtTime(mode===2?2630:mode===5?1470:140+speed*270+this.zone*17,now,.06);

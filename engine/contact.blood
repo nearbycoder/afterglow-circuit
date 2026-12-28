@@ -45,6 +45,9 @@ priv fn snap(mut p: Rider, r: Shape, held: u32) -> bool {
     p.rail_tx=forward.x
     p.rail_ty=forward.y
     p.rail_tz=forward.z
+    let slope=forward.y/(1.0-forward.y*forward.y).max(0.08)
+    p.grade_x=forward.x*slope
+    p.grade_z=forward.z*slope
     p.rail_length=length
     p.rail_t=(if advance>=0.0 { progress } else { length-progress }).clamp(0.0,length)
     p.x=target.x
@@ -131,6 +134,8 @@ pub fn surface(q: Shape, x: f32, z: f32) -> f32 {
 
 pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
     let was_ground=ground_mode(p.mode)
+    p.grade_x=0.0
+    p.grade_z=0.0
     let floor= -100.0f32
     let ramp_speed=0.0f32
     let wall_found=false
@@ -170,11 +175,19 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
                 ramp_speed=0.0
                 cushion=q.kind==5.0
                 floor_push=if q.kind==5.0 { if q.tag==2.0 { 30.0 } else { 20.8 } } else if q.kind==6.0 { q.tag } else { 0.0 }
-                if (q.kind==2.0 || q.kind==4.0) && q.tag>=4.0 {
+                p.grade_x=0.0
+                p.grade_z=0.0
+                if q.kind==2.0 || q.kind==4.0 {
                     let a=q.tag.to_u32()%4
                     let depth=if a==0 || a==2 { q.d } else { q.w }
+                    let gradient=if q.kind==4.0 { 2.0*((top-q.y)/q.h+0.5).clamp(0.0,1.0).sqrt() } else { 1.0 }
+                    let wall=gradient*q.h/depth
+                    if a==0 { p.grade_z= -wall }
+                    if a==1 { p.grade_x=wall }
+                    if a==2 { p.grade_z=wall }
+                    if a==3 { p.grade_x= -wall }
                     let alignment=(p.travel-a.to_f32()*std.f32.HALF_PI).cos()
-                    if alignment>0.14 && top>q.y+q.h*0.26 {
+                    if q.tag>=4.0 && alignment>0.14 && top>q.y+q.h*0.26 {
                         ramp_speed=(p.speed*alignment*q.h/depth*1.67+4.6).min(15.8)
                         if q.kind==4.0 { ramp_speed=(ramp_speed*1.25).min(18.6) }
                     }

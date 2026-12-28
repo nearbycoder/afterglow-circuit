@@ -136,7 +136,8 @@ export async function start(root:HTMLElement){
  input.isMenu=()=>menu.open||menu.busy||photo.active;
  input.command=key=>photo.active?photo.key(key):menu.command(key);
  input.tracing=()=>markers.tracing;
- input.unlock=()=>radio.unlock();
+ input.unlock=()=>radio.unlock(!input.gamepad);
+ radio.blocked=()=>hud.notice('Tap the street or press a key to enable sound',6);
  input.disconnected=()=>{
   if(!menu.open&&!photo.active)menu.show('Ride');
   hud.notice('Controller disconnected. Reconnect or use another input.');
@@ -257,7 +258,7 @@ export async function start(root:HTMLElement){
    }
    if(p[R.y]<-5&&p[R.vy]<0){
     place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
-    p[R.blend]=p[R.recoil_x]=p[R.recoil_y]=p[R.recoil_z]=p[R.chain_wait]=p[R.buffer]=0;
+    p[R.blend]=p[R.recoil_x]=p[R.recoil_y]=p[R.recoil_z]=p[R.chain_wait]=p[R.buffer]=p[R.grade_x]=p[R.grade_z]=0;
     p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
    }
    const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);

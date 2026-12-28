@@ -1,6 +1,6 @@
 import {R,R0} from './schema';
 
-const vectors=[R.x,R.y,R.z,R.age,R.speed,R.vy,R.lean,R.balance,R.effort,R.squash,R.bail,R.airtime,R.thrust,R.recoil_x,R.recoil_y,R.recoil_z];
+const vectors=[R.x,R.y,R.z,R.age,R.speed,R.vy,R.lean,R.balance,R.effort,R.squash,R.bail,R.airtime,R.thrust,R.recoil_x,R.recoil_y,R.recoil_z,R.grade_x,R.grade_z];
 const angles=[R.yaw,R.travel,R.stride,R.spin,R.flip];
 // Present the last pair of completed Blood ticks at the display refresh
 // rate. Never blend state machines, score counters or fast-travel resets.
@@ -24,6 +24,9 @@ export class Playback {
    if(d< -Math.PI)d+=Math.PI*2;
    b[key]+=d*w;
   }
+  // Wheels can travel more than half a turn per tick at boost speed.
+  const revolved=b[R.wheel_angle]-a[R.wheel_angle];
+  b[R.wheel_angle]-=(revolved<0?revolved+Math.PI*2:revolved)*w;
   if(a[R.mode]===b[R.mode])b[R.blend]+=(a[R.blend]-b[R.blend])*w;
   else b[R.from_yaw]=a[R.yaw]-b[R.yaw];
   if(a[R.trick]===b[R.trick]&&a[R.trick_left]>=b[R.trick_left])

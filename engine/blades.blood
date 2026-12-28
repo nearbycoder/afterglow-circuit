@@ -2,7 +2,7 @@ namespace circuit
 
 /// The tread is 50 mm in radius. The axle sits exactly 180 mm below
 /// the ankle, meeting the contact plane used by planted_boot.
-priv fn blades(mut s:Scene,f:Frame,c:Look,side:f32) {
+priv fn blades(mut s:Scene,f:Frame,c:Look,side:f32,spin:f32) {
     let unit=v(1.0,1.0,1.0)
     s.draw(M_HARDSHELL,f,unit,c.boots,20.0,1.0,1.0,119.0)
     s.draw(M_OUTSOLE,f,unit,JET,20.0)
@@ -26,12 +26,13 @@ priv fn blades(mut s:Scene,f:Frame,c:Look,side:f32) {
         s.draw(M_SOFT,tongue.shift(si*0.005,0.0,0.0).pitch(0.24),v(0.006,0.012,0.049),c.wheels,21.0)
     }
     for i in 0..4 {
-        let wheel=f.shift(0.0,-0.18,0.147-i.to_f32()*0.101).roll(std.f32.HALF_PI)
+        let wheel=f.shift(0.0,-0.18,0.147-i.to_f32()*0.101).roll(std.f32.HALF_PI).yaw(spin)
         s.draw(M_WHEEL,wheel,unit,c.wheels,21.0)
         s.draw(M_CAN,wheel,v(0.059,0.047,0.059),c.stripe,20.0)
         s.draw(M_CAN,wheel,v(0.036,0.082,0.036),JET,21.0)
         s.draw(M_ROD,wheel,v(0.019,0.085,0.019),PAPER,21.0)
         s.draw(M_ROD,wheel,v(0.009,0.087,0.009),STEEL,21.0)
+        s.draw(M_ROD,wheel.shift(0.0,-0.023*side,0.024),v(0.008,0.006,0.008),PAPER,21.0)
     }
 }
 
