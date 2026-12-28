@@ -27,6 +27,8 @@
 #job>span {color:var(--ac);letter-spacing:.065em;font-size:.93em;padding-bottom:.35em}
 #job.urgent>span {background:#ef2e43;color:white}
 #job>b {color:var(--base);background:var(--ac);font:700 .9em/1.2 var(--head);padding:.28em .75em;letter-spacing:.05em;max-width:23em}
+#job #split {font:italic 800 1.03em/1 var(--head);letter-spacing:.06em;background:#ff7338;padding:.21em .8em;color:var(--base);transform:skewX(-8deg)}
+#job #split.ahead {background:var(--sea)}
 #job:hover>b {background:white}
 #job:hover {transform:rotate(-1.5deg)}
 .chain {position:absolute;top:calc(var(--top) + 6.05em);left:var(--pad);transform:rotate(-3deg);display:grid;justify-items:start;text-shadow:.09em .06em var(--base);filter:drop-shadow(.07em .09em var(--base))}

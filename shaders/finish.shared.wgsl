@@ -83,6 +83,19 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
     let dist:f32=length(cam.eye.xyz-p);
     let sun:vec3f=normalize(vec3f(.62,1.,.44));
     if (mirrored&&(m==8||p.y<cam.fx.z-.02)){discard;}
+    // The replay is a second inverse-kinematics rig. A screen-door mask
+    // keeps the rider in front visible without a sorted transparency pass.
+    if (m==24){
+        let cell:vec2f=floor(pixelCoord);
+        let threshold:f32=fract(cell.x*.5+cell.y*.25);
+        if (threshold>=.92*params.z){discard;}
+        let edge:f32=pow(1.-clamp(abs(dot(baseNormal,toEye)),0.,1.),2.);
+        let line:f32=step(.81,fract(p.y*11.-t*1.63));
+        let tint:f32=dot(paint.rgb,vec3f(.24,.61,.15));
+        let glow:f32=clamp(edge*.83+line*.17+tint*.42,0.,1.);
+        let holo:vec3f=mix(vec3f(.014,.18,.66),vec3f(.12,1.85,2.8),glow);
+        return vec4f(packLight(holo),.584);
+    }
     if (m>=18&&m<=23){return castInk(p,baseNormal,vec2f(st.x,1.-st.y),paint,params,sunClip,pixelCoord,mirrored);}
     if (m==8&&baseNormal.y>.7){
         return harbor(p,toEye,t,night);

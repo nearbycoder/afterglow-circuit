@@ -72,9 +72,9 @@ export class Kernel {
   this.e.ac_view(this.view,52,x,y,z,yaw,pitch,aspect,fov,span);
   return this.camera;
  }
- figure(p?:Float32Array){
+ figure(p?:Float32Array,look=this.look,detail=1){
   if(p)new Float32Array(this.e.memory.buffer,this.display,R0.length).set(p);
-  const n=this.e.ac_pose(p?this.display:this.p,this.look,this.pose,384,1);
+  const n=this.e.ac_pose(p?this.display:this.p,look,this.pose,384,detail);
   return new Float32Array(this.e.memory.buffer,this.pose,n*20);
  }
  step(gas:number,turn:number,held=0,pressed=0,look=0){

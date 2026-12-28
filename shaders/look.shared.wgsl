@@ -71,7 +71,8 @@ fn printScene(uv:vec2f)->vec4f {
                 shaft=mix(vec3f(.43,.37,.214),vec3f(.12,.074,.31),night)*air.b*confidence;
             }
         }
-        c=mix(c,vec3f(.004,.003,.018),edge*(.944-.71*smoothstep(9.,80.,d)));
+        let outline:vec3f=select(vec3f(.004,.003,.018),vec3f(.083,.91,1.61),abs(src.a-.584)<.003);
+        c=mix(c,outline,edge*(.944-.71*smoothstep(9.,80.,d)));
         c=mix(c,haze,min(.935,fog))+shaft;
     }
     let ray:vec2f=uv-.5;

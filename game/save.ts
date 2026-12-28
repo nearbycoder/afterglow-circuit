@@ -2,7 +2,7 @@ import { crew } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
 import { campaign, safeCourse, type Course } from '../worlds/courses';
 import { type Design, safeDesign } from './studio';
-export type RecordRun={time:number,score:number,chain:number,skater:number};
+export type RecordRun={time:number,score:number,chain:number,skater:number,splits?:number[]};
 export type Settings={
  difficulty:number; assist:number; autoBalance:boolean; reduced:boolean; contrast:boolean;
  renderer:'auto'|'webgpu'|'webgl'; quality:number; volume:number; fx:number; fov:number;

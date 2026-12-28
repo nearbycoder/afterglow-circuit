@@ -276,7 +276,7 @@ export async function start(root:HTMLElement){
    if(show){living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure(smooth))}
    if(!p.length){p=k.rider;view=k.camera}
    markers.sample(q,p,worldTime,dt,here);
-   run.draw(q,p,worldTime);
+   if(show)run.draw(q,smooth,worldTime,debt-fixedStep);
    if(p[R.y]<-1&&here===2&&p[R.y]>-1.35&&p[R.speed]>4&&!settings.reduced){
     sparks.burst(p[R.x],-.96,p[R.z],0x97f3ff,3,.56)
    }

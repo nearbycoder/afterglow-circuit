@@ -47,7 +47,7 @@ export class HUD{
     <div class="score"><span id="score">0</span> PTS</div>
    </div>
    <div class="hud-tools">${actions.map(([symbol,name,key])=>`<button title="${name}" aria-label="${name}" id="btn-${symbol}" data-cmd="${key}">${icon(symbol)}</button>`).join('')}</div>
-   <button id="job" data-cmd="Enter"><span id="task">Night Shift</span><strong id="mission"></strong><b id="job-info"></b><i id="job-command" aria-hidden="true">${glyph(Button.Down)}</i></button>
+   <button id="job" data-cmd="Enter"><span id="task">Night Shift</span><strong id="mission"></strong><b id="job-info"></b><small id="split" hidden></small><i id="job-command" aria-hidden="true">${glyph(Button.Down)}</i></button>
    <div id="pulse" hidden><span></span>★</div>
    <div class="chain" id="chain" hidden><strong><span id="pot"></span> <i id="multi"></i></strong><b id="move"></b><div class="fill"><i id="timer"></i></div></div>
    <div id="combo" hidden></div>
@@ -186,6 +186,11 @@ export class HUD{
    set(f.mission,n.tracing?(n.draft.length-1)+(n.draft.length===2?' gate':' gates'):next?.title||'Free roam');
    set(f['job-info'],n.tracing?'Edit route   ↗':this.touch?'Open   ↗':this.input.gamepad?'Open call':'Enter   ↗');
    f.job.classList.remove('urgent');
+  }
+  f.split.hidden=!a||run.gapUntil<=c[C.elapsed];
+  if(!f.split.hidden){
+   f.split.classList.toggle('ahead',run.gap<=0);
+   set(f.split,(run.gap>0?'+':'−')+Math.abs(run.gap).toFixed(2)+'s  /  ghost');
   }
   f.pulse.hidden=a?.kind!==8;
   if(!f.pulse.hidden){

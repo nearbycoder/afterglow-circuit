@@ -1,3 +1,4 @@
+import {Ghost} from './ghost';
 import { C,C0,R } from './schema';
 import { type Activity,goals } from '../worlds/courses';
 import type {Profile} from './save';
@@ -13,8 +14,9 @@ export class Run {
  course:number;
  count=0;
  event?:Activity;
- trail:number[]=[];
- ghost:number[]=[];
+ ghost:Ghost;
+ splits:number[]=[];
+ gap=0;gapUntil=0;
  samples=0;
  newChips=new Set<number>();
  replay=false;
@@ -30,15 +32,15 @@ export class Run {
   return [d.x+point[0],point[2]??0,d.z+point[1],5,0] as [number,number,number,number,number];
  }
  constructor(readonly k:Kernel,readonly player:Profile){
+  this.ghost=new Ghost(k);
   this.address=k.reserve(512);
   this.course=k.reserve(2000);
  }
  get state(){return new Float32Array(this.k.e.memory.buffer,this.address,C0.length)}
  get pending(){return this.event!==undefined&&this.state[C.launch]===0}
  get gate(){return this.event?.gates[this.state[C.reached]]}
- get key(){return 'afterglow:ghost:'+(this.event?.id||'')}
  start(event:Activity,replay=false){
-  this.approachStep=0;this.event=event;this.trail=[];this.ghost=[];this.samples=0;this.newChips.clear();this.replay=replay;
+  this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=replay;
   const c=this.state;c.set(C0);
   c[C.kind]=event.kind;c[C.goal]=event.goal;c[C.target]=event.target;
   c[C.limit]=event.seconds*([1.55,1,.8][this.player.settings.difficulty]||1);
@@ -49,11 +51,8 @@ export class Run {
   const gates=event.gates.flat();
   new Float32Array(this.k.e.memory.buffer,this.course,gates.length).set(gates);
   this.count=event.gates.length;
-  try{
-   const past=JSON.parse(this.player.storage?.getItem(this.key)||'[]');
-   if(Array.isArray(past)&&past.length<90000&&past.every(Number.isFinite))this.ghost=past;
-  }catch{}
   const old=this.player.data.records[event.id];
+  this.ghost.open(event.id,this.player,this.count?old?.time:undefined);
   if((replay||event.kind===5)&&old&&old.time>0)c[C.limit]=old.time;
  }
  chip(id:number){
@@ -66,12 +65,17 @@ export class Run {
   if(!state[C.launch])return;
   const before=state[C.reached];
   this.k.e.ac_contract(this.address,this.k.p,this.course,this.count,mask);
-  if(state[C.reached]>before)this.approachStep=0;
-  if(state[C.reached]>before&&state[C.reached]%3===0)this.k.e.ac_reward(this.k.p,56,86);
-  if(this.samples++%12===0 && this.trail.length<89000){
-   const p=this.k.rider;
-   this.trail.push(Math.round(p[R.x]*50),Math.round(p[R.y]*50),Math.round(p[R.z]*50),Math.round(p[R.yaw]*100),p[R.mode]);
+  if(state[C.reached]>before){
+   this.approachStep=0;
+   const elapsed=state[C.elapsed],split=this.player.data.records[this.event.id]?.splits?.[before];
+   this.splits[before]=elapsed;
+   if(split&&Number.isFinite(split)){
+    this.gap=elapsed-split;
+    this.gapUntil=elapsed+2;
+   }
   }
+  if(state[C.reached]>before&&state[C.reached]%3===0)this.k.e.ac_reward(this.k.p,56,86);
+  if(this.count&&this.samples++%6===0)this.ghost.tape.append(this.k.rider);
  }
  finish():Result|undefined {
   const a=this.event;
@@ -85,10 +89,8 @@ export class Run {
   const personal=win&&(!old||(a.gates.length>0?elapsed<old.time:score>old.score));
   const rep=this.player.rep;
   if(personal){
-   data.records[a.id]={score,time:elapsed,chain,skater:this.player.active};
-   if(a.gates.length){
-    try{this.player.storage?.setItem(this.key,JSON.stringify(this.trail))}catch{}
-   }
+   data.records[a.id]={score,time:elapsed,chain,skater:this.player.active,splits:this.splits.slice()};
+   if(a.gates.length)this.ghost.save(a.id,this.player,elapsed);
   }
   if(win&&a.index===51)data.story=true;
   this.player.save();
@@ -103,7 +105,7 @@ export class Run {
   if(a.kind===7)line+='   •   Scan '+Math.round(c[C.alert]*100)+'%';
   return line;
  }
- draw(q:Queue,p:Float32Array,t:number){
+ draw(q:Queue,p:Float32Array,t:number,phase=0){
   if(!this.event)return;
   const c=this.state,a=this.event;
   // Optional directions. Skip any earlier stops the moment a player
@@ -148,15 +150,6 @@ export class Run {
    q.part(4,x,y,z,1.22,.24,1.22,0xff133c,12);
    for(const s of [-1,1])q.part(7,x+s,y+.16,z,1.08,1.37,1.08,0xff284a,12,0,.09);
   }
-  const k=Math.floor(c[C.elapsed]*10)*5;
-  if(k+4<this.ghost.length){
-   const x=this.ghost[k]/50,y=this.ghost[k+1]/50,z=this.ghost[k+2]/50;
-   if(Math.hypot(x-p[R.x],z-p[R.z])>1.13){
-    q.part(2,x,y+1.67,z,.39,.44,.42,0x75feff,12);
-    q.part(12,x,y+1.17,z,.49,.67,.334,0x26b8ff,12,-this.ghost[k+3]/100);
-    for(const side of [-1,1])q.part(14,x+side*.125,y+.47,z,.162,.84,.19,0x69faff,12);
-    q.part(21,x,y+2.35,z,.45,.45,.32,0xffffff,12);
-   }
-  }
+  if(this.count)this.ghost.draw(q,p,c[C.elapsed]+Math.min(0,Math.max(-1/120,phase)));
  }
 }
