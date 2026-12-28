@@ -1,3 +1,4 @@
+import {compositor,type Card} from './titles';
 import {facePlates} from '../game/faces';
 // Capture tool, bundled independently. The shipping game has no replay globals
 // or test APIs. Shots go through the normal Blood pose, lens and draw queues.
@@ -5,7 +6,7 @@ import {Kernel} from '../game/kernel';
 import {City} from '../game/space';
 import {MovingCity,Sparks} from '../game/living';
 import {Queue,kit} from '../game/mesh';
-import {prints} from '../game/prints';
+import {prints,blankWall} from '../game/prints';
 import {webgpu} from '../game/webgpu';
 import {webgl} from '../game/webgl';
 import {R,L,R0} from '../game/schema';
@@ -30,6 +31,7 @@ export async function setup(width:number,height:number,gpu=true){
  const live=new MovingCity(k);
  const gfx=(gpu&&await webgpu(canvas,meshes,sheets,true))||webgl(canvas,meshes,sheets);
  const prepFace=facePlates(gfx,sheets);
+ const cut=await compositor(width,height);
  const lights=districts.map(()=>0);
  let clock=0,initial=0;
  function begin(shot:Shot){
@@ -44,14 +46,19 @@ export async function setup(width:number,height:number,gpu=true){
   for(const [slot,value] of Object.entries(shot.gear??{}))look[L[slot as keyof typeof L]]=value;
   prepFace(look);
   initial=shot.start??3;clock=0;sparks.particles=[];sparks.lastJump=sparks.lastLand=sparks.lastTrick=0;
-  lights.fill(0);lights[zone]=shot.theme??0;
-  if(lights[zone]){
-   for(let id=0;id<3;id++)if(lights[zone]&1<<id){
-    const i=48+3*zone+id;paint(sheets[i],fresh(zone));gfx.update(i,sheets[i]);
-   }
-  }
+  for(let id=0;id<lights.length;id++)applyInk(id,id===zone?shot.theme||0:0);
   let seed=29123;
   Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
+ }
+ function applyInk(zone:number,theme:number){
+  const changed=lights[zone]^theme;
+  if(!changed)return;
+  lights[zone]=theme;
+  for(let id=0;id<3;id++)if(changed&1<<id){
+   const i=48+3*zone+id,tile=sheets[i];
+   if(theme&1<<id)paint(tile,fresh(zone));else blankWall(tile.getContext('2d')!,i-48);
+   gfx.update(i,tile);
+  }
  }
  function advance(ticks:number,gas:number,turn:number,held:number,press:number){
   while(ticks>0){
@@ -113,11 +120,12 @@ export async function setup(width:number,height:number,gpu=true){
   const info=still(s);
   return {png:canvas.toDataURL('image/png').split(',')[1],info};
  }
- function frame(s:Shot,reset=false){
+ function frame(s:Shot,reset=false,card?:Card){
   if(reset)begin(s);
+  else applyInk(s.zone,s.theme||0);
   for(const ctrl of s.input??[])advance(...ctrl);
   const info=render(s);
-  return {jpg:canvas.toDataURL('image/jpeg',.974).split(',')[1],info};
+  return {jpg:cut(canvas,card).toDataURL('image/jpeg',.974).split(',')[1],info};
  }
  return {name:gfx.name,sheet,save,frame};
 }

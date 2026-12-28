@@ -1,0 +1,132 @@
+/// Last Stop Bearings. Product-shot insert for the launch film.
+/// All distances are in metres. The wheel, truck, liner, enclosure,
+/// straps, hinge and rivet meshes come from the live character kit.
+namespace bloodshot.axle
+
+priv struct Workshop { kit: Kit, lamp:bloodshot.MeshId }
+priv fn item(mut scene:bloodshot.Scene3D,rig:Workshop,id:u32,f:bloodshot.Transform3D,
+             shade:bloodshot.V3,rough:f32=0.31,metal:f32=0.0,glow:f32=0.0) {
+    scene.instance(rig.kit.ids[id.to_u64()],f,bloodshot.Material3D {
+        albedo:shade,roughness:rough,metallic:metal,emission:shade.mul(glow)
+    })
+}
+priv fn at(x:f32,y:f32,z:f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(v(x,y,z))
+}
+priv fn axle(x:f32,y:f32,z:f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D { x:v(0.0,1.0,0.0),y:v(-1.0,0.0,0.0),origin:v(x,y,z) }
+}
+priv fn timing(t:f32,lo:f32,end:f32) -> f32 {
+    let x=((t-lo)/(end-lo)).clamp(0.0,1.0)
+    x*x*(3.0-2.0*x)
+}
+priv fn bearings(mut scene:bloodshot.Scene3D,w:Workshop,t:f32) {
+    let yellow=bloodshot.V3.srgb(255,203,7)
+    let cream=bloodshot.V3.srgb(254,246,232)
+    let dark=bloodshot.V3.srgb(24,15,42)
+    let trim=bloodshot.V3.srgb(46,47,81)
+    let ink=bloodshot.V3.srgb(11,9,27)
+    let citrus=bloodshot.V3.srgb(253,72,13)
+    let violet=bloodshot.V3.srgb(53,43,180)
+    let shell=at(0.0,0.024*(1.0-timing(t,0.6,1.26)),0.0)
+    let zero=at(0.0,0.0,0.0)
+    item(mut scene,w,M_HARDSHELL,shell,cream,0.314)
+    item(mut scene,w,M_LINER,shell,trim,0.791)
+    item(mut scene,w,M_RATCHET,shell,ink,0.437)
+    item(mut scene,w,M_OUTSOLE,zero,dark)
+    item(mut scene,w,M_TRUCK,zero,trim,0.25,0.61)
+    for side in [-1.0f32,1.0f32] {
+        let rise=(1.0-timing(t,0.41,1.31))*0.067
+        let hinge=shell.compose(axle((0.104+rise)*side,0.005,0.055))
+        item(mut scene,w,M_CAN,hinge.scaled(0.073,0.016,0.073),dark,0.32)
+        item(mut scene,w,M_CAN,hinge.compose(at(0.0,-0.011*side,0.0)).scaled(0.045,0.014,0.045),yellow)
+        item(mut scene,w,M_ROD,hinge.compose(at(0.0,-0.014*side,0.0)).scaled(0.023,0.014,0.023),ink,0.19,0.62)
+        for j in 0..2 {
+            let tab=if j==0 { at(side*0.076,0.071,-0.075).yaw(-0.88*side) } else { at(side*0.084,-0.017,-0.094).yaw(-1.04*side) }
+            let tr=shell.compose(tab)
+            item(mut scene,w,M_SOFT,tr.scaled(0.069,0.038,0.023),yellow)
+            item(mut scene,w,M_SOFT,tr.compose(at(0.0,0.0,-0.013)).scaled(0.044,0.029,0.009),dark)
+            item(mut scene,w,M_SOFT,tr.compose(at(0.0,0.0,-0.016)).scaled(0.029,0.018,0.012),ink)
+        }
+    }
+    // Stagger the four landings by one sixteenth of the 120 BPM downbeat.
+    for i in 0..4 {
+        let z=0.147-i.to_f32()*0.101
+        let local=t-i.to_f32()*0.125
+        let u=1.0-timing(local,0.0,0.84)
+        let a=1.0-timing(local,0.23,1.057)
+        let b=1.0-timing(local,0.351,1.19)
+        let spin=5.83*local+1.337*i.to_f32()+3.186*timing(local,0.174,0.83)
+        let wheel=axle(u*0.129,-0.18-0.043*(u*std.f32.PI).sin(),z).yaw(spin)
+        item(mut scene,w,M_WHEEL,wheel,citrus,0.24,0.032)
+        for side in [-1.0f32,1.0f32] {
+            let print=wheel.compose(at(0.0,side*0.0226,0.0))
+            item(mut scene,w,M_LOOP,print.scaled(0.076,0.041,0.076),yellow,0.32)
+        }
+        item(mut scene,w,M_CAN,wheel.scaled(0.059,0.047,0.059),ink,0.266,0.3)
+        let hub=axle(0.265*a,-0.18,z).yaw(spin)
+        item(mut scene,w,M_CAN,hub.scaled(0.036,0.082,0.036),yellow,0.231,0.18)
+        let screw=axle(0.361*b,-0.18,z).yaw(spin)
+        item(mut scene,w,M_ROD,screw.scaled(0.019,0.085,0.019),cream,0.177,0.62)
+        item(mut scene,w,M_ROD,screw.scaled(0.009,0.087,0.009),trim,0.159,0.57)
+        for j in 0..4 {
+            let mark=wheel.yaw(j.to_f32()*1.571)
+            item(mut scene,w,M_ROD,mark.compose(at(0.0,-0.023,0.023)).scaled(0.008,0.006,0.008),cream,0.267,0.215)
+        }
+    }
+    item(mut scene,w,M_BOX,at(0.0,-0.322,0.0).scaled(280.0,0.021,280.0),violet,0.29,0.128)
+    // Opposing blue flats keep the studio horizon out of the lens.
+    item(mut scene,w,M_BOX,at(-4.3,3.61,0.0).scaled(0.021,8.24,14.0),violet,0.562)
+    item(mut scene,w,M_BOX,at(0.0,3.61,4.271).scaled(14.0,8.24,0.021),violet,0.566)
+    for j in 0..16 {
+        let d= -3.4+0.3791*j.to_f32()
+        let stripe=at(d,-0.3101,0.0).yaw(-0.761)
+        item(mut scene,w,M_BOX,stripe.scaled(0.077,0.0011,16.0),if j%4==0 { citrus } else { dark },0.411)
+    }
+    scene.push_area_light(w.lamp,bloodshot.AreaLight {
+        position:v(0.544,0.112,0.459),target:v(0.0,-0.121,0.0),width:0.677,height:0.881,flux:v(2.819,2.121,2.418)
+    })
+    scene.push_area_light(w.lamp,bloodshot.AreaLight {
+        position:v(0.63,0.61,-0.74),target:v(0.0,0.0,0.0),width:0.843,height:0.521,flux:v(6.72,6.77,5.949)
+    })
+    scene.push_area_light(w.lamp,bloodshot.AreaLight {
+        position:v(-0.67,0.11,0.741),target:v(0.0,-0.047,0.0),width:0.291,height:0.827,flux:v(1.32,2.12,6.58)
+    })
+    scene.push_area_light(w.lamp,bloodshot.AreaLight {
+        position:v(-0.346,-0.024,-0.81),target:v(0.0,0.002,0.0),width:0.348,height:0.441,flux:v(4.89,0.33,0.226)
+    })
+}
+impl bloodshot.Painter for Workshop {
+    fn draw(w:Workshop,sample:bloodshot.Sample,mut stage:bloodshot.Stage,mut view:ui.View<bloodshot.PreviewMsg>) {
+        view.stack("Last Stop Bearings",ui.Box { w:ui.Sizing.Fill,h:ui.Sizing.Fill }) { mut _v =>
+            let t=bloodshot.secs(sample.t_ns)
+            let a= -1.19+t*0.651
+            let distance=0.723+0.226*timing(t,0.33,1.991)
+            let eye=v(a.cos()*distance,0.003+0.108*t,a.sin()*distance)
+            let target=v(0.15*(1.0-timing(t,0.063,1.284)),-0.136+0.085*timing(t,0.411,1.666),-0.024)
+            let lens=bloodshot.Camera3D.photograph(eye,target,eye.sub(target).length(),0.024,0.043,0.0)
+            stage.scene3d.begin(lens,bloodshot.Trace3D { environment:v(0.265,0.31,0.459),spp:32,bounces:3,denoise_passes:3,exposure:1.073 })
+            bearings(mut stage.scene3d,w,t)
+        }
+    }
+}
+
+priv fn reel() -> bloodshot.Scene<Workshop> fails { bloodshot.Error } {
+    let g=bloodshot.Geometry3D {}
+    let kit=build(mut g)
+    let lamp=g.add(bloodshot.Mesh3D.panel())
+    let seq=bloodshot.Seq.new()
+    let _=seq.beat("Lock in")
+    seq.seek(bloodshot.ms(2000))
+    bloodshot.Scene<Workshop> {
+        title:"Last Stop Bearings",duration_ns:bloodshot.ms(2000)
+        rig:Workshop {kit:move kit,lamp},geometry:move g,spec:bloodshot.CanvasSpec.hd1080p60()
+        tl:seq.compile_timeline()?,audio:[]
+    }
+}
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        let scene=try { reel()? } catch { _=>return 1 }
+        bloodshot.run_cli(scene)
+    }
+}

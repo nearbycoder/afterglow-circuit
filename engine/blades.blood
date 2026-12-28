@@ -28,6 +28,7 @@ priv fn blades(mut s:Scene,f:Frame,c:Look,side:f32,spin:f32) {
     for i in 0..4 {
         let wheel=f.shift(0.0,-0.18,0.147-i.to_f32()*0.101).roll(std.f32.HALF_PI).yaw(spin)
         s.draw(M_WHEEL,wheel,unit,c.wheels,21.0)
+        s.draw(M_LOOP,wheel.shift(0.0,-0.0226*side,0.0),v(0.076,0.041,0.076),GOLD,21.0)
         s.draw(M_CAN,wheel,v(0.059,0.047,0.059),c.stripe,20.0)
         s.draw(M_CAN,wheel,v(0.036,0.082,0.036),JET,21.0)
         s.draw(M_ROD,wheel,v(0.019,0.085,0.019),PAPER,21.0)
