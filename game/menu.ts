@@ -1,6 +1,8 @@
 import {nextRace} from './pacer';
 import {nextRelay} from '../worlds/relays';
 import {nextLesson} from '../worlds/lessons';
+import {menuTaps} from './input';
+import {TouchGrid,touchPage} from './touch-grid';
 import {Capture,controlPage} from './rebind';
 import {layoutDefaults} from './layout';
 import {attachPack} from './offline';
@@ -33,7 +35,7 @@ export interface Host {
  renderer:()=>string;
 }
 const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
-type Page=typeof tabs[number]|'Call'|'Controls'|'Tricks'|'Sticks';
+type Page=typeof tabs[number]|'Call'|'Controls'|'Tricks'|'Sticks'|'Touch';
 export class Menu {
  box:HTMLElement;
  player:Profile;
@@ -48,6 +50,7 @@ export class Menu {
  private board=new PadKeyboard();
  private capture:Capture;
  sticks?:StickTest;
+ private grid?:TouchGrid;
  private back:'Help'|'Settings'='Settings';
  private incoming?:Save;
  private mapPin?:ReturnType<typeof pointCursor>;
@@ -61,6 +64,7 @@ export class Menu {
   this.capture=new Capture(this.box,hud.input,layout=>{
    this.player.data.layout=layout;this.host.set();this.show('Controls',true);
   });
+  menuTaps(this.box);
   this.box.onclick=e=>{
    const target=(e.target as Element).closest<HTMLElement>('[data-act]');
    if(target){this.act(target.dataset.act!,target);return}
@@ -125,7 +129,7 @@ export class Menu {
   if(!keep)this.confirmation='';
   const prev=this.box.querySelector('.menu-body');
   const focus=prev&&keep?Array.from(prev.querySelectorAll('button,input,select,textarea')).indexOf(document.activeElement as Element):-1;
-  this.incoming=undefined;this.sticks=undefined;
+  this.incoming=undefined;this.sticks=undefined;this.grid=undefined;
   if(tab!=='Tricks')this.book.detach();
   this.tab=tab;this.mapPin=this.painting=undefined;
   const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
@@ -142,13 +146,14 @@ export class Menu {
    case 'Records':body=collection(p);break;
    case 'Settings':body=settings(p,this.hud.radio,this.host.renderer());break;
    case 'Help':body=instructions(this.hud.input.layout);break;
+   case 'Touch':body=touchPage();break;
    case 'Sticks':body=stickPage(p.settings);break;
    case 'Controls':body=controlPage(this.hud.input.layout);break;
    case 'Call':body=dialogue(this.event!,p,this.result);break;
   }
   this.box.innerHTML=`<div class="menu-frame ${tab==='Call'?'scene':''}"><div class="menu-chrome">
    <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
-   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'||tab==='Sticks'?this.back:tab==='Tricks'?this.previous:tab)}">${t}</button>`).join('')}</nav>
+   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'||tab==='Sticks'||tab==='Touch'?this.back:tab==='Tricks'?this.previous:tab)}">${t}</button>`).join('')}</nav>
    <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
   </div><div class="menu-body" data-page="${tab}">${body}</div><footer class="pad-guide"></footer></div>`;
   const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
@@ -158,6 +163,9 @@ export class Menu {
   if(tab==='Routes')this.exchange.attach(this.box,()=>this.show('Routes',true));
   if(tab==='Map')this.map();
   if(tab==='Settings')attachPack(this.box);
+  if(tab==='Touch')this.grid=new TouchGrid(q('.thumb-page'),this.hud.input.layout.touch,touch=>{
+   p.data.layout={...p.data.layout,touch};this.host.set();
+  });
   if(tab==='Sticks')this.sticks=new StickTest(q('.stick-test'),this.hud.input.reader,p.settings,this.host.set);
   if(tab==='Tricks')this.book.attach(this.box);
   if(this.hasModel){
@@ -230,7 +238,7 @@ export class Menu {
    if(this.tab==='Tricks'&&button(s.edge,Button.B))this.show(this.previous);
    else if(this.tab==='Call'&&this.result?.opponent&&button(s.edge,Button.B))this.show('Routes');
    else if(this.tab==='Call'&&this.event?.drill&&button(s.edge,Button.B))this.act('trickbook');
-   else if((this.tab==='Controls'||this.tab==='Sticks')&&button(s.edge,Button.B))this.show(this.back);
+   else if((this.tab==='Controls'||this.tab==='Sticks'||this.tab==='Touch')&&button(s.edge,Button.B))this.show(this.back);
    else if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
    else this.close();
    return;
@@ -238,7 +246,7 @@ export class Menu {
   if(button(s.edge,Button.View)){this.tab==='Map'?this.close():this.show('Map');return}
   if(button(s.edge,Button.LB)||button(s.edge,Button.RB)){
    const step=button(s.edge,Button.LB)?-1:1;
-   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'||this.tab==='Sticks'?this.back:this.tab==='Tricks'?this.previous:this.tab;
+   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'||this.tab==='Sticks'||this.tab==='Touch'?this.back:this.tab==='Tricks'?this.previous:this.tab;
    this.show(tabs[(tabs.indexOf(page)+tabs.length+step)%tabs.length]);
    return;
   }
@@ -343,6 +351,12 @@ export class Menu {
    }
    if(cmd==='try'){const a=this.book.activity;this.host.go(a.zone,a);return}
   }
+  if(cmd==='touchgrid'){
+   if(this.tab!=='Controls')this.back=this.tab==='Help'?'Help':'Settings';
+   this.show('Touch');return;
+  }
+  if(cmd==='touchback'){this.show(this.back);return}
+  if(this.grid&&['cell','stockorder','undoorder'].includes(cmd)){this.grid.act(cmd,n);return}
   if(cmd==='remap'||cmd==='sticks'){
    this.back=this.tab==='Help'?'Help':'Settings';this.show(cmd==='sticks'?'Sticks':'Controls');return;
   }
@@ -503,7 +517,7 @@ export class Menu {
   if(key==='F11'){this.host.fullscreen();return}
   if(key==='F3'){h.profile=!h.profile;return}
   if(this.open){
-   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls'||this.tab==='Sticks')this.show(this.back);else if(this.tab==='Tricks')this.show(this.previous);else this.close();return}
+   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls'||this.tab==='Sticks'||this.tab==='Touch')this.show(this.back);else if(this.tab==='Tricks')this.show(this.previous);else this.close();return}
 
    if(key.startsWith('Arrow')){
     moveFocus(this.board.target?this.board.root:this.box,+(key==='ArrowRight')-+(key==='ArrowLeft'),+(key==='ArrowDown')-+(key==='ArrowUp'));return;
@@ -530,4 +544,3 @@ export class Menu {
   }
  }
 }
-

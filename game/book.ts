@@ -131,7 +131,7 @@ export function instructions(layout:Layout){
  <p>For smaller steering taps, choose Fine control under Settings → Keyboard turns. Instant gives a key its full turn rate from the first tick. All three settings use the same trick directions.</p>
  <p>Press F8 on the street for continuous mouse steering. Hold left to skate, middle click to jump and hold right to look around. F8 releases the pointer. Escape pauses.</p>
  ${mouseButton()}
- <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Turn on Floating joystick to start from a lower corner and drag to steer. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
+ <h3>Touch</h3>${b('touchgrid','Touch layout ↗','remap-link')}<p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Turn on Floating joystick to start from a lower corner and drag to steer. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
  </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
  ${b('sticks','Test sticks ↗','remap-link')}
  <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
@@ -192,6 +192,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${choice('Rail assist','assist',['Manual only','Standard','Wide'])}
  ${check('Automatic balance','autoBalance')}
  ${check('Control hints','hints')}
+ ${b('touchgrid','Touch layout ↗','remap-link')}
  ${check('Touch controls','touch')}
  ${check('Touch auto-push','autoPush')}
  ${check('Floating joystick','floating')}

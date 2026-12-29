@@ -10,7 +10,11 @@ export const tricks=['jump','grab','spin','flip','special','slide','manual','gri
 export const moves=['push','brake','left','right',...tricks,'remix','map'] as const;
 export type Move=typeof moves[number];
 export type RidePad=typeof tricks[number];
-export type LayoutData={keys:string[],pad:Button[]};
+// Row-major order in the nine-button cluster. Each action must keep
+// exactly one reachable position, including after a save import.
+export const touchSlots=['manual','spin','special','grab','jump','flip','grind','slide','boost'] as const;
+export type TouchMove=typeof touchSlots[number];
+export type LayoutData={keys:string[],pad:Button[],touch?:TouchMove[]};
 const isAxis=(m:Move):m is keyof typeof steer=>Object.hasOwn(steer,m);
 export const moveName=(m:Move)=>isAxis(m)?steer[m].name:bindings[m].title;
 const original=moves.map(m=>isAxis(m)?steer[m].key:bindings[m].key);
@@ -30,9 +34,11 @@ const keyAllowed=(key:unknown):key is string=>typeof key==='string'&&
  (Object.hasOwn(labels,key)||/^(Key[ACDEFGIJKLMQRSVWXYZ]|Digit[0-9]|Numpad[0-9])$/.test(key));
 export function validLayout(v:unknown):v is LayoutData{
  if(!v||typeof v!=='object')return false;
- const {keys,pad}=v as LayoutData;
+ const {keys,pad,touch}=v as LayoutData;
  return Array.isArray(keys)&&keys.length===original.length&&new Set(keys).size===keys.length&&keys.every(keyAllowed)
-  &&Array.isArray(pad)&&pad.length===physical.length&&new Set(pad).size===pad.length&&pad.every(n=>physical.includes(n));
+  &&Array.isArray(pad)&&pad.length===physical.length&&new Set(pad).size===pad.length&&pad.every(n=>physical.includes(n))
+  &&(touch===undefined||Array.isArray(touch)&&touch.length===touchSlots.length&&
+    new Set(touch).size===touchSlots.length&&touch.every(t=>touchSlots.includes(t)));
 }
 function swap<T>(list:T[],index:number,value:T){
  const i=list.indexOf(value),next=list.slice();
@@ -63,6 +69,7 @@ export class Layout {
   const alt=b.alt.find(k=>k!=='ShiftRight'&&!k.startsWith('Digit')&&this.code(k)===b.key&&keyName(k)!==base);
   return alt?base+' / '+keyName(alt):base;
  }
+ get touch(){return this.data.touch??touchSlots}
  pad(m:Binding){
   const i=tricks.indexOf(m as RidePad);
   return i===-1?bindings[m].pad:this.data.pad[i];

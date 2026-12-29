@@ -1,5 +1,6 @@
 import {coach} from './coach';
 import {stepName} from '../worlds/lessons';
+import {touchSlots,type TouchMove} from './layout';
 import {bindings,Button,glyph,type Binding} from './bindings';
 import {campaign} from '../worlds/courses';
 import {crew,districts,tracks} from '../website/lib/catalog';
@@ -26,9 +27,9 @@ export const icon=(name:keyof typeof icons)=>`<svg viewBox="0 0 24 24" width="24
 export const portrait=(i:number)=>asset('../art/skater-'+i+'.webp');
 const bar=(el:HTMLElement,value:number)=>el.style.transform='scaleX('+clamp(value,0,1)+')';
 function set(el:HTMLElement,s:string){if(el.textContent!==s)el.textContent=s}
-const taps=['grab','spin','flip','special','boost','manual','slide','grind','jump'] as const;
+
 function touchPad(){
- return taps.map(id=>{
+ return touchSlots.map(id=>{
   const b=bindings[id];
   const mark=id==='boost'?icon('bolt'):id==='jump'?'<svg viewBox="0 0 32 24" width="32" height="24" aria-hidden="true"><path fill="currentColor" d="M0 12 16 0l16 12-16-5zM0 24l16-13 16 13-16-6z"/></svg>':'';
   return `<button data-touch="${b.key}" data-move="${id}" aria-label="${b.title}">${mark}<span>${b.touch}</span></button>`;
@@ -72,10 +73,12 @@ export class HUD{
   this.el=host.querySelector('#hud')!;
   this.dialog=host.querySelector('#pause')!;
   for(const el of this.el.querySelectorAll<HTMLElement>('[id]'))this.fields[el.id]=el;
-  this.el.onclick=e=>{const key=(e.target as Element).closest<HTMLElement>('[data-cmd]')?.dataset.cmd;if(key){input.unlock();input.command(key)}};
+  this.el.querySelectorAll<HTMLElement>('[data-cmd]').forEach(b=>{
+   const mark=b.id==='touch-reset'?()=>!hints.run.event&&!hints.tracing:undefined;
+   input.hudButton(b,b.dataset.cmd!,mark);
+  });
   this.el.querySelectorAll<HTMLElement>('[data-touch]').forEach(b=>input.touchButton(b,b.dataset.touch!));
   input.joystick(this.fields.stick);
-  input.holdReset(this.fields['touch-reset'],()=>!hints.run.event&&!hints.tracing);
   radio.song=n=>this.record(n);
   hints.notify=s=>this.notice(s);
   this.settings();
@@ -89,6 +92,11 @@ export class HUD{
   this.fields['btn-pause'].innerHTML=device==='xbox'?glyph(Button.Menu):icon('pause');
   this.el.classList.toggle('touch',this.touch);
   this.fields.pad.hidden=!this.touch;
+  const order=this.input.layout.touch;
+  for(const button of this.el.querySelectorAll<HTMLElement>('[data-move]')){
+   const slot=touchSlots[order.indexOf(button.dataset.move as TouchMove)];
+   if(button.dataset.slot!==slot)button.dataset.slot=slot;
+  }
   this.el.classList.toggle('alternate-hands',s.stickRight);
   this.el.style.setProperty('--pad-scale',String(Math.max(.85,Math.min(1.15,s.touchScale/100))));
   this.el.style.setProperty('--pad-alpha',String(Math.max(.35,Math.min(1,s.touchOpacity/100))));

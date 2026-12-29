@@ -149,3 +149,32 @@
  #pause .stick-test .row button {padding-block:.42em}
  .rest-scan {min-height:2.1em}
 }
+
+/* The setup grid has the same proportions as the on-street controls.
+   The enlarged center stays under the thumb as the actions move. */
+#pause .thumb-page {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,4vw,62px);align-items:center;max-width:60em;margin-inline:auto;min-height:100%}
+.thumb-mat {display:grid;place-items:center;align-self:stretch;min-height:14em;position:relative;border:1px solid #34345a;background:radial-gradient(#4d477a80 1px,transparent 1.45px) 0 0 / 6px 6px,linear-gradient(147deg,#191936 26%,#123d92 72%,#532b7f);container-type:inline-size;overflow:hidden}
+.thumb-mat::before {content:"";position:absolute;inset:0;background:linear-gradient(117deg,transparent 22%,#2943f055 22% 24%,transparent 24% 26%,#100e2c66 26% 68%,transparent 68%)}
+.thumb-keys {display:grid;position:relative;grid-template-columns:1fr 1.22fr 1fr;grid-template-rows:1fr 1.22fr 1fr;gap:2.1%;width:min(86cqi,51dvh,22em);aspect-ratio:1;place-items:center;margin:1.3em 0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;container-type:inline-size}
+#pause .menu-body .thumb-keys button {font:var(--display);font-size:clamp(12px,6.65cqi,24px);border-radius:50%;width:min(100%,29cqi);aspect-ratio:1;min-height:0;border:2px solid #fff;padding:0;transform:none;touch-action:none;background:#0e102a;color:var(--paper);box-shadow:0 .18em #090722,0 0 0 .1em #0c0a21;cursor:grab}
+#pause .thumb-keys button[data-cell="4"] {width:100%;font-size:clamp(15px,8cqi,28px)}
+#pause .thumb-keys button[data-choice=special] {color:var(--sea);border-color:var(--sea)}
+#pause .thumb-keys button[data-choice=boost] {color:var(--ac);border-color:var(--ac)}
+#pause .thumb-keys button[data-choice=jump] {background:var(--ac);color:var(--base)}
+#pause .thumb-keys button:is([aria-pressed=true],.carrying,.receiving) {background:var(--sea);color:var(--base);border-color:#101023;outline:.17em solid white;outline-offset:.085em;cursor:grabbing}
+#pause .thumb-keys button.receiving {background:#ff7bb4}
+#pause .thumb-settings {display:grid;justify-items:start;gap:1.1em}
+#pause .thumb-settings h2 {margin:0}
+#pause .thumb-settings .swap-tip {font:var(--display);font-size:1.5em;line-height:1.1;color:var(--ac);text-transform:uppercase}
+@media(max-width:630px) and (orientation:portrait) {
+ #pause .thumb-page {grid-template-columns:100%;align-content:start;gap:1.25em}
+ #pause .thumb-settings {gap:.9em}
+ .thumb-keys {width:min(77cqi,36dvh,19em);margin:1em 0}
+}
+@media (max-height:490px) and (orientation:landscape) {
+ .thumb-keys {width:min(82cqi,53dvh);margin:.65em 0}
+ #pause .thumb-settings {gap:.56em}
+ #pause .thumb-settings h2 {font-size:1.9em}
+ #pause .thumb-settings .swap-tip {font-size:1.2em}
+ #pause .thumb-settings p:not(.swap-tip) {font-size:.88em}
+}

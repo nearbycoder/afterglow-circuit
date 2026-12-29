@@ -1,5 +1,5 @@
 /* Leave the middle of the screen open for the skater and for a camera swipe.
-   The jump button is the centre of a four-way trick gesture. */
+   Slot geometry stays fixed when a player swaps actions. */
 #hud.touch {--u:clamp(44px,calc(min(14.1vw,13.4dvh) * var(--pad-scale,1)),min(82px,15.3vw,14.18dvh));--face:clamp(12px,calc(var(--u)*.276),23px);--left:max(var(--pad),env(safe-area-inset-left));--right:max(var(--pad),env(safe-area-inset-right));--foot:max(var(--bottom),env(safe-area-inset-bottom));--safe:max(var(--top),env(safe-area-inset-top))}
 #pad {position:absolute;inset:0;font-size:var(--face)}
 #pad button,#stick {pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -17,17 +17,21 @@
 .touch-actions {position:absolute;right:var(--right);bottom:var(--foot);display:grid;place-items:center;gap:calc(var(--u)*.06);grid-template-columns:var(--u) calc(var(--u)*1.22) var(--u);grid-template-rows:var(--u) calc(var(--u)*1.22) var(--u);grid-template-areas:"manual spin special" "grab jump flip" "grind slide boost";isolation:isolate}
 #pad button {display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;aspect-ratio:1;gap:.05em;background:linear-gradient(35deg,#151738e0,#101026ab);color:#fffff5;font:var(--display);font-size:1em;text-shadow:1px 2px #060722;border:2px solid #fffefff0;box-shadow:0 .18em #100c20db,0 0 0 .13em #100c20b8;border-radius:50%}
 #pad button>* {pointer-events:none}
-#pad [data-move=jump] {grid-area:jump;font-size:1.21em;gap:.11em;background:var(--ac);color:var(--base);border-color:var(--base);text-shadow:none;box-shadow:0 .17em #080719,0 0 0 .11em #fffdf4}
+#pad [data-slot=jump] {grid-area:jump;font-size:1.21em}
+#pad [data-move=jump] {gap:.11em;background:var(--ac);color:var(--base);border-color:var(--base);text-shadow:none;box-shadow:0 .17em #080719,0 0 0 .11em #fffdf4}
 #pad [data-move=jump] svg {width:1.55em;height:1.05em}
-#pad [data-move=boost] {grid-area:boost;color:var(--ac);border-color:var(--ac);transform:translate(-5%,-5%)}
+#pad [data-slot=boost] {grid-area:boost;transform:translate(-5%,-5%)}
+#pad [data-move=boost] {color:var(--ac);border-color:var(--ac)}
 #pad [data-move=boost] svg {width:1.25em;height:1.25em;fill:currentColor;stroke-width:1}
-#pad [data-move=manual] {grid-area:manual;font-size:.88em;transform:translate(5%,5%)}
-#pad [data-move=slide] {grid-area:slide;width:88%}
-#pad [data-move=grind] {grid-area:grind;transform:translate(5%,-5%)}
-#pad [data-move=special] {grid-area:special;transform:translate(-5%,5%);color:var(--sea);border-color:var(--sea)}
-#pad [data-move=spin] {grid-area:spin;width:88%}
-#pad [data-move=grab] {grid-area:grab}
-#pad [data-move=flip] {grid-area:flip}
+#pad [data-slot=manual] {grid-area:manual;transform:translate(5%,5%)}
+#pad [data-move=manual]:not([data-slot=jump]) {font-size:.88em}
+#pad [data-slot=slide] {grid-area:slide;width:88%}
+#pad [data-slot=grind] {grid-area:grind;transform:translate(5%,-5%)}
+#pad [data-slot=special] {grid-area:special;transform:translate(-5%,5%)}
+#pad [data-move=special] {color:var(--sea);border-color:var(--sea)}
+#pad [data-slot=spin] {grid-area:spin;width:88%}
+#pad [data-slot=grab] {grid-area:grab}
+#pad [data-slot=flip] {grid-area:flip}
 #pad button.held,#pad button:active {scale:.92;background:var(--sea);border-color:#17102b;color:#0c0b16;text-shadow:none;box-shadow:0 0 0 .18em white}
 #pad #touch-reset {position:absolute;bottom:calc(var(--foot) + var(--u)*2.93);left:calc(var(--left) + var(--u)*.82);font-size:1.86em;width:clamp(40px,var(--u)*.83,62px);font-family:var(--body);font-style:normal;padding-bottom:.06em}
 #pad #touch-e,#pad #touch-p {position:absolute;bottom:calc(var(--foot) + var(--u)*3.63);right:var(--right);width:max-content;min-height:44px;aspect-ratio:auto;padding:.52em .85em;background:var(--ac);color:var(--base);text-shadow:none;border-radius:3px;border-color:var(--base);transform:skew(-6deg);font-size:1.18em}
@@ -83,7 +87,7 @@
 }
 
 /* Handedness swaps the thumb zones. Keep the physical direction of drag,
-   all labels and the four trick neighbours around Jump unchanged. */
+   all labels and the selected button layout unchanged. */
 #pad button:not(.held),#stick:not(.engaged) {opacity:var(--pad-alpha,1)}
 .alternate-hands #stick {left:auto;right:calc(var(--right) + var(--u)*.16)}
 .alternate-hands .touch-actions {right:auto;left:var(--left)}

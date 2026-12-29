@@ -6,13 +6,39 @@ import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type De
 
 const clip=(n:number)=>Math.max(-1,Math.min(1,n));
 const activeFields='input,select,textarea,[contenteditable=true]';
-const pointerMode=(e:PointerEvent)=>e.pointerType==='touch'||e.pointerType==='pen'?'touch':'keyboard';
+// A click on a visible touch control is intentional even on a hybrid
+// device. Keep that surface alive until the gesture can reach its neighbor.
+const pointerMode=(e:PointerEvent)=>e.pointerType==='touch'||e.pointerType==='pen'||
+ (e.target as Element|null)?.closest?.('#pad')?'touch':'keyboard';
 const tiltLimit=(v:number)=>Math.min(.64,Math.max(-.42,v));
 export const keyRise=[.1,0,1/6] as const;
 const steerKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function controllers(){
  try{return navigator.getGamepads?.()??[]}
  catch{return []} // Embeds can explicitly disable Gamepad via Permissions Policy.
+}
+// A fast tap after a swipe can have no synthesized click. Commit a
+// stationary tap during touchend while activation is still live. Let
+// browser scrolling, fields, canvases and non-button gestures pass through.
+export function menuTaps(panel:HTMLElement){
+ let button:HTMLButtonElement|undefined,start:Touch|undefined,drag=false;
+ panel.addEventListener('touchstart',e=>{
+  button=e.touches.length===1?(e.target as Element).closest<HTMLButtonElement>('button[data-act]')??undefined:undefined;
+  start=button?e.touches[0]:undefined;drag=false;
+ },{passive:true});
+ const moved=(end:Touch)=>start&&Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>=7;
+ panel.addEventListener('touchmove',e=>{
+  if(button&&moved(e.changedTouches[0]))drag=true;
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{button=start=undefined});
+ panel.addEventListener('touchend',e=>{
+  const target=button,down=start,up=e.changedTouches[0];
+  const movedAway=drag||moved(up);
+  button=start=undefined;
+  if(!target||!e.cancelable||up.identifier!==down?.identifier)return;
+  if(movedAway||!target.isConnected||!target.contains(document.elementFromPoint(up.clientX,up.clientY)))return;
+  e.preventDefault();target.click();
+ },{passive:false});
 }
 export class Input {
  private keys=new Set<string>();
@@ -213,26 +239,50 @@ export class Input {
    this.dolly(Math.max(-.45,Math.min(.45,pixels*.003)));
   },{...opts,passive:false});
  }
- holdReset(el:HTMLElement,canMark:()=>boolean){
-  let owner=-1,timer=0,used=false;
+ // Mobile browsers can suppress the compatibility click immediately after
+ // a swipe. Handle the physical release and consume a later click once.
+ // Keyboard and assistive activation still use click without a pointer.
+ hudButton(el:HTMLElement,code:string,canMark?:()=>boolean){
+  let owner=-1,timer=0,used=false,consume=false;
   const cancel=()=>{owner=-1;clearTimeout(timer)};
+  const inside=(e:PointerEvent)=>{
+   const box=el.getBoundingClientRect();
+   return box.width>0&&e.clientX>=box.left-3&&e.clientX<=box.right+3&&
+    e.clientY>=box.top-3&&e.clientY<=box.bottom+3;
+  };
+  // The panel opened by pointerup may already be under the finger when
+  // a browser synthesizes a click. Suppress it at the touch source so
+  // the new panel cannot receive the initiating tap.
+  el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+  const activate=()=>{
+   if(this.isMenu()||document.hidden)return;
+   this.unlock();this.command(code);
+  };
   el.addEventListener('pointerdown',e=>{
-   if(owner!==-1)return;
-   used=false;
-   if(this.isMenu()||!canMark())return;
+   if(owner!==-1||e.button!==0)return;
+   used=consume=false;
+   if(this.isMenu()||e.pointerType==='mouse'&&!canMark)return;
    el.setPointerCapture(e.pointerId);owner=e.pointerId;
-   timer=window.setTimeout(()=>{
+   if(canMark?.())timer=window.setTimeout(()=>{
     if(owner===e.pointerId&&!this.isMenu()&&!document.hidden&&canMark()){
      used=true;this.command('KeyP');
     }
    },460);
   });
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const)el.addEventListener(ev,e=>{
-   if(owner===e.pointerId)cancel();
+  el.addEventListener('pointermove',e=>{
+   if(e.pointerId===owner&&canMark&&!inside(e))clearTimeout(timer);
+  });
+  el.addEventListener('pointerup',e=>{
+   if(owner!==e.pointerId)return;
+   cancel();consume=true;
+   if(!used&&inside(e))activate();
+  });
+  for(const ev of ['pointercancel','lostpointercapture'] as const)el.addEventListener(ev,e=>{
+   if(owner===e.pointerId){cancel();consume=true}
   });
   el.addEventListener('click',e=>{
-   if(used&&e.detail!==0){e.stopPropagation();e.preventDefault()}
-   used=false;
+   if(e.detail===0||!consume)activate();
+   else e.preventDefault();
   });
   el.addEventListener('contextmenu',e=>e.preventDefault());
  }

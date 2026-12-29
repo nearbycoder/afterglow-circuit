@@ -145,8 +145,8 @@ export function readSave(raw:string,strict=false):Save{
   }else valid(false);
  }
  if(o.layout!==undefined&&valid(validLayout(o.layout))){
-  const {keys,pad}=o.layout as LayoutData;
-  d.layout={keys,pad};
+  const {keys,pad,touch}=o.layout as LayoutData;
+  d.layout=touch?{keys,pad,touch}:{keys,pad};
  }
  if(dict(o.settings)){
   for(const k of Object.keys(defaults) as (keyof Settings)[]){

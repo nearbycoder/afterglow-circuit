@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {Button,bindings,controls,padBits,padCommand} from '../game/bindings';
-import {Layout,layoutDefaults,moveName,moves,steer,tricks,validLayout} from '../game/layout';
+import {swapTouch} from '../game/touch-grid';
+import {Layout,touchSlots,layoutDefaults,moveName,moves,steer,tricks,validLayout} from '../game/layout';
 import {emptySave,readSave} from '../game/save';
 
 const base=new Layout();
@@ -40,11 +41,22 @@ assert.equal(custom.code('Space'),'KeyJ');
 assert.equal(custom.code('KeyZ'),'KeyJ');
 assert.deepEqual(readSave(JSON.stringify(profile),true).layout,profile.layout);
 assert.deepEqual(readSave(JSON.stringify({...profile,layout:undefined}),true).layout,layoutDefaults());
-for(const layout of [undefined,null,{},5,{...profile.layout,keys:[]},{...profile.layout,pad:[0,0]},
+for(const [from,a] of touchSlots.entries())for(const [to,b] of touchSlots.entries()){
+ const touch=swapTouch(touchSlots,from,to);
+ assert.equal(touch[to],a);assert.equal(touch[from],b);
+ const layout={...profile.layout,touch};
+ assert.ok(validLayout(layout));
+ assert.deepEqual(readSave(JSON.stringify({...profile,layout}),true).layout,layout);
+ assert.deepEqual(swapTouch(touch,to,from),touchSlots);
+ assert.deepEqual(new Layout(layout).assign('jump','KeyZ')!.touch,touch);
+ assert.deepEqual(new Layout(layout).assign('spin',Button.A)!.touch,touch);
+}
+for(const layout of [undefined,null,{},5,{...profile.layout,touch:[]},{...profile.layout,touch:touchSlots.map(()=>'jump')},
+ {...profile.layout,touch:['other',...touchSlots.slice(1)]},{...profile.layout,keys:[]},{...profile.layout,pad:[0,0]},
  {...profile.layout,keys:profile.layout.keys.map(()=>'KeyD')},{...profile.layout,pad:profile.layout.pad.map(()=>Button.Menu)}]){
  if(layout===undefined)continue;
  const raw=JSON.stringify({...profile,layout});
  assert.throws(()=>readSave(raw,true));
  assert.deepEqual(readSave(raw).layout,layoutDefaults());
 }
-console.log(changes+' key and pad assignments, input swaps, aliases, reserved commands and save compatibility');
+console.log(changes+' key and pad assignments, 81 touch swaps, aliases, reserved commands and save compatibility');

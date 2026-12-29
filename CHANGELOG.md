@@ -10,6 +10,7 @@
 - Timed gate runs bring back collected chips in mint for the same Flow on repeat rides. Ghost races have a fixed finish time.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
 - A 3D trick book with live input prompts, angle and playback controls, 40 practice starts, persistent stamps and a Full Set badge. Grind poses now keep one skate planted through a Unity and grab the lifted boot on a Makio.
+- Drag or tap to swap any of the nine touch actions. Undo and reset the grid independently of keyboard and controller assignments. On-screen commands register on release even just after a swipe.
 - Practice marks let you retry an approach or a cable grind without losing your entry speed.
 - Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.
 - 126 discoverable chips, 21 persistent installations, a layered print editor, player routes and animated local ghost races with splits.

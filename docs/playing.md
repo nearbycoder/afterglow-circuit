@@ -64,6 +64,8 @@ Use the D-pad to navigate this screen so you can move both sticks freely. **Stan
 
 **Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. **Floating joystick** is optional. Start anywhere on the open street in the lower corner on your joystick side. Drag up to push and back to brake. The center follows long swipes, so you can reverse with a short movement. Start camera gestures nearer the center. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
 
+**Touch layout** in Help or Settings lets you drag one action onto another. You can also tap two positions to swap them. Put your most-used move in the larger center slot and a frequent follow-up beside it. **Undo** walks back the last edits. **Reset grid** only resets those nine actions. The layout saves immediately with your other bindings. Switching the joystick hand keeps the same button arrangement.
+
 ## Trick book
 
 Open **Ride → Trick book** while free skating, or reach it from Crew or Help. Pick Grab, Spin, Flip or Special and then a direction, Rail or Wall. The input strip follows remapped controls. For a neutral move, take your hand off the direction keys or center your stick. Either lower diagonal works on the last air variation.

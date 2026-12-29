@@ -24,8 +24,8 @@ export function controlPage(layout:Layout){
  <div class="columns bind-grid">
  ${column('Skating',['push','brake','left','right','jump','boost','slide','manual'])}
  ${column('Style & city',['grab','spin','flip','special','grind','reset','remix','map'])}
- </div><p>Arrow keys, stick directions, touch controls and menu shortcuts stay the same. Reserved buttons have no box.</p>
- <div class="row bind-actions">${b('bound','Done','main-action')}${b('unbind','Restore controls')}</div>`;
+ </div><p>Arrow keys, stick directions and menu shortcuts stay the same. Reserved buttons have no box.</p>
+ <div class="row bind-actions">${b('bound','Done','main-action')}${b('unbind','Reset keys & pad')}${b('touchgrid','Touch layout ↗')}</div>`;
 }
 
 export class Capture {
@@ -60,8 +60,9 @@ export class Capture {
  action(cmd:string,arg:string){
   this.cancel();
   if(cmd==='unbind'){
-   this.save(layoutDefaults());
-   this.status('Original controls restored.');
+   const touch=this.input.layout.data.touch;
+   this.save(touch?{...layoutDefaults(),touch}:layoutDefaults());
+   this.status('Original keyboard and Xbox controls restored.');
   }
   if(cmd!=='key'&&cmd!=='pad')return;
   const id=moves.find(m=>m===arg);
