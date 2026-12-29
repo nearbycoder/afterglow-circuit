@@ -27,7 +27,7 @@ Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The
 | Turn back at speed | S + Q | Stick back + LB | Stick down + Slide |
 | Remix / map / pause | E / M / Esc | D-pad up / View / Menu | Remix / Minimap / Menu |
 
-See [the controls, accessibility options and scoring guide](docs/playing.md) for the rest. Settings includes keyboard and controller remapping, an optional offline download, save transfer and separate graphics and input controls.
+See [the controls, accessibility options and scoring guide](docs/playing.md) for the rest. Press F8 on the street to steer continuously with the mouse. Hold left to push or right to look around. Settings includes keyboard and controller remapping, an optional offline download, save transfer and separate graphics and input controls.
 
 ## First broadcast · 0.1
 

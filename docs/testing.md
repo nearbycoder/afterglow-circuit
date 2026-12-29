@@ -57,6 +57,8 @@ npm run test:static
 npm run test:static -- --project=firefox --project=webkit
 ```
 
+CI splits the Chromium suite into three groups and publishes after all three and the engine checks pass. To reproduce one group locally, append `-- --shard=2/3` to `npm run test:static` and change the numerator to the group number.
+
 The static test command starts its own loopback host on port 4174 and closes it at the end. Pass the same `AC_BASE` to the build and test commands for a subpath. `npm run test:browser` uses the Vinext dev server and skips the static-only service worker check. To use a running release, set `AC_URL` to its full root URL with the trailing slash when invoking Playwright directly.
 
 | Project | Purpose |
@@ -72,6 +74,8 @@ The browser suite exercises first launch, movement, the 3D trick book, stamps ac
 Run `npm run desktop` and then `bash tools/test-desktop.sh` in a Linux desktop session. The check uses temporary storage, accelerates above 18 km/h, opens a 3D preview, practices a front flip and verifies the saved move and record. It fails if the desktop package includes the browser kernel.
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
+
+[Mouse controls](../tests/browser/mouse.spec.ts) holds a drag across a middle click, checks steering on both sides of the jump and exercises pointer lock when available. The test also simulates a denied request and checks that keyboard input still works.
 
 [Two-player exchange](../tests/browser/exchange.spec.ts) transfers a custom route through the actual download and file picker, replaces the active save with confirmation, keeps a line by touch and runs a rematch with an emulated Xbox pad.
 

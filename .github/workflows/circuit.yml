@@ -40,8 +40,14 @@ jobs:
       - run: node tools/workshop.mjs --build-only
 
   browser:
-    name: Browser and release files
+    name: Browser and release files (${{ matrix.shard }}/3)
     runs-on: ubuntu-24.04
+    # Software rendering is slow on shared runners. Run the full set in
+    # three parts. The Pages job still depends on every part succeeding.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     timeout-minutes: 25
     env:
       AC_BASE: /afterglow-circuit/
@@ -60,16 +66,16 @@ jobs:
       - name: Build site for the repository path
         run: npm run build
       - run: npx playwright install --with-deps chromium --only-shell
-      - run: npm run test:static
+      - run: npm run test:static -- --shard=${{ matrix.shard }}/3
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: browser-diagnostics
+          name: browser-diagnostics-${{ matrix.shard }}
           path: test-results/
           retention-days: 5
           if-no-files-found: ignore
       - name: Package the tested release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'nearbycoder/afterglow-circuit'
+        if: matrix.shard == 1 && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'nearbycoder/afterglow-circuit'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/afterglow-circuit/

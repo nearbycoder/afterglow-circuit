@@ -15,6 +15,8 @@
 
 ### Controls and access
 
+- F8 enables continuous mouse steering during a ride. Hold the left button to skate, the right button to look and middle click to jump. Releasing the middle button keeps an existing drag going.
+- Manual weather switches immediately with reduced motion enabled. Other lighting transitions now use real elapsed time even when rendering slows down.
 - Held controls survive a switch between stick, mouse and keyboard. Keys take over one axis at a time. F3 also shows push, turn, jump count and held actions.
 
 - Keyboard and mouse, standard gamepads with Xbox-style prompts, and a multi-touch layout with adjustable size, opacity and handedness.

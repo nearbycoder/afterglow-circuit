@@ -104,6 +104,8 @@ export function instructions(layout:Layout){
  ${b('remap','Remap controls ↗','remap-link')} ${b('lessons','Crew lessons ↗','remap-link')}
  <h3>Keyboard & mouse</h3>
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
+ <p>Press F8 on the street for continuous mouse steering. Hold left to skate, middle click to jump and hold right to look around. F8 releases the pointer. Escape pauses.</p>
+ ${mouseButton()}
  <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
  </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
  <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
@@ -144,6 +146,10 @@ export function collection(player:Profile){
  <div class="columns"><div><h3>Achievements</h3><div class="badge-list">${badges.map(([name,won,how])=>`<div class="${won?'won':''}"><b>${won?'★':'☆'} ${name}</b><span>${how}</span></div>`).join('')}</div></div>
  <div><h3>Personal bests</h3>${recent?`<table><thead><tr><th>Run</th><th>Rider</th><th>Time</th><th>Score</th></tr></thead><tbody>${recent}</tbody></table>`:'<p>Your fastest lines and highest scores will land here. Finish a job to save a record.</p>'}</div></div>`;
 }
+function mouseButton(){
+ return typeof HTMLCanvasElement!=='undefined'&&typeof HTMLCanvasElement.prototype.requestPointerLock==='function'&&matchMedia('(any-pointer:fine)').matches?
+  b('mouselock','Ride with mouse steering   /   F8','remap-link'):'';
+}
 export function settings(player:Profile,radio:Radio,gpu:string){
  const s=player.settings;
  const range=(name:string,k:keyof Settings,min:number,max:number,step=1)=>`<label class="pref">${name}<span><input aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${s[k]}" data-set="${k}"><b>${s[k]}</b></span></label>`;
@@ -167,6 +173,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${check('Controller vibration','vibration')}
  ${check('Invert camera tilt','invert')}
  ${b('remap','Remap controls ↗','remap-link')}
+ ${mouseButton()}
  <h3>Display</h3>
  ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}
  ${select('Renderer',['Auto','WebGPU','WebGL 2'],['auto','webgpu','webgl'].indexOf(s.renderer),'renderer')}

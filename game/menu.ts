@@ -427,6 +427,7 @@ export class Menu {
    case 'previous':case 'skip':radio.next(cmd==='previous'?-1:1);this.show('Settings',true);break;
    case 'mute':radio.toggle();h.settings();this.show('Settings',true);break;
    case 'photo':this.close();this.host.photo();break;
+   case 'mouselock':this.close();h.input.toggleMouse();break;
    case 'fullscreen':this.host.fullscreen();break;
    case 'profiler':h.profile=!h.profile;q('#setting-note').textContent='Telemetry '+(h.profile?'on':'off')+'   /   F3';break;
    case 'backup':{
@@ -482,6 +483,7 @@ export class Menu {
    return;
   }
   switch(key){
+   case 'F8':h.input.toggleMouse();break;
    case 'Escape':case 'Tab':this.show('Ride');break;
    case 'KeyM':this.show('Map');break;
    case 'KeyT':this.show('Jobs');break;

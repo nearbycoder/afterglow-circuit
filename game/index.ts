@@ -72,7 +72,7 @@ export async function start(root:HTMLElement){
  const gfx=driver||webgl(canvas,meshes,sheets);
  const prepFace=facePlates(gfx,sheets);
  const soft=gfx.software;
- let worldTime=0,here=initial,day=0,rain=0;
+ let worldTime=0,here=initial,day=0,rain=0,skyReady=false;
  let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0,stopped=false;
  let signedA=0,signedB=0;
  let savedAt=0,bank=0,distance=0,lights=player.lights,lastGood=[...spawn(initial),0],safeAge=0;
@@ -176,6 +176,7 @@ export async function start(root:HTMLElement){
   dismiss=window.setTimeout(()=>{status.hidden=true},4200);
  };
  events.signal.addEventListener('abort',()=>{clearTimeout(dismiss);status.remove()});
+ input.mouse.report=announce;
  input.disconnected=()=>{
   if(!menu.open&&!photo.active)menu.show('Ride');
   announce('Controller disconnected. Reconnect or use another input.');
@@ -211,7 +212,8 @@ export async function start(root:HTMLElement){
   input.poll(clamp((now-lastInput)/1000,0,.096));lastInput=now;
   const cap=[0,30,60,120][settings.cap];
   let show=true;
-  const dt=Math.max(0,Math.min(.125,(now-last)/1000));
+  const wallDelta=Math.max(0,(now-last)/1000);
+  const dt=Math.min(.125,wallDelta);
   if(photo.active){
    debt=0;last=now;sincePaint=0;gate.reset();
    if(!photo.dirty||document.hidden)return;
@@ -304,7 +306,15 @@ export async function start(root:HTMLElement){
    }
    const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);
    const wet=settings.weather?+(settings.weather===3):clamp((Math.sin(worldTime*.033-1)-.69)*3.42,0,1);
-   day+=(night-day)*Math.min(1,dt*1.45);rain+=(wet-rain)*Math.min(1,dt*.85);
+   // A saved night ride opens in the dark. Reduced motion applies a
+   // manual sky change immediately. Otherwise fade in real seconds,
+   // independent of the cap on the amount of physics work in one frame.
+   if(!skyReady||settings.reduced&&settings.weather){
+    day=night;rain=wet;skyReady=true;
+   }else{
+    day+=(night-day)*-Math.expm1(-wallDelta*1.45);
+    rain+=(wet-rain)*-Math.expm1(-wallDelta*.85);
+   }
    if(p[R.fail_count]!==fail)input.rumble(.61,149);
    else if(p[R.rail_count]!==rail)input.rumble(.47,72);
    else if(p[R.land_count]!==land)input.rumble(.34,54);

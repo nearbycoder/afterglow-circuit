@@ -48,6 +48,8 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 | Music | [ and ] to change, N to mute | D-pad left / right | Radio in Settings |
 | Menu | Esc or Tab | Menu | Menu |
 
+**Mouse steering** has two modes. By default, left drag to aim and right drag to look around. Middle click jumps even during a drag. Press F8 while skating, or choose **Ride with mouse steering** in Help or Settings, to capture the pointer. In that mode moving the mouse steers, holding the left button pushes and holding the right button orbits the camera. Keys still work, including S to brake. Press F8 to return to drag controls, or Escape to pause. Opening a menu or moving to the pad or touch screen also releases the cursor. Browsers that decline capture keep the drag controls.
+
 **Keyboard shortcuts** include T for Jobs, U for Routes, H for Help, B for a clean screen, O for Photo mode, F3 for local telemetry and F11 for fullscreen where supported. Press Escape to leave a panel. The mouse wheel zooms only while riding.
 
 **Gamepad menus** use the D-pad or left stick to move focus, A to choose, B to return and the bumpers to cycle pages. Right stick aims on the map and in the art editor. RT draws a mark, LT slows the cursor, X undoes and Y saves. Photo mode uses RS to orbit, the triggers for the lens, X to capture and Y to hide controls. Use a keyboard or the operating system’s picker for external files.

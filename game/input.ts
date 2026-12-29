@@ -1,4 +1,5 @@
 import {Layout} from './layout';
+import {MouseSteer} from './mouse';
 import {CameraGesture} from './gesture';
 import {IntentQueue} from './intent';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
@@ -18,6 +19,7 @@ export class Input {
  touch=new Map<number,string>();
  buttons=new Map<number,HTMLElement>();
  reader=new PadReader();
+ readonly mouse:MouseSteer;
  layout=new Layout();
  captureKey?:(code:string)=>void;
  device:Device=matchMedia('(pointer:coarse)').matches?'touch':'keyboard';
@@ -54,6 +56,7 @@ export class Input {
  private using(next:Device){
   if(this.device===next)return;
   if(next!=='touch')this.cruising=false;
+  if(next!=='keyboard')this.mouse.release();
   this.viewHeld=this.viewAdjusted=false;
   this.device=next;
   this.deviceChange(next);
@@ -67,7 +70,7 @@ export class Input {
   const forward=down('KeyW','ArrowUp'),back=down('KeyS','ArrowDown');
   const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
   this.turn=clip((left||right?right-left:(this.padRiding?x:0)+this.joyX)*this.turnRate);
-  this.gas=forward||back?forward-back:clip(push-(this.padRiding?y:0));
+  this.gas=forward||back?forward-back:this.mouse.pushing?1:clip(push-(this.padRiding?y:0));
   this.queued.brake(this.gas,this.turn);
  }
  private push(bits:number){
@@ -76,8 +79,33 @@ export class Input {
  }
  consume(){this.queued.consume()}
  discardEdges(){this.queued.clear();this.look=0}
+ private aim(x:number,y:number,orbit:boolean,touch=false){
+  if(touch||orbit){
+   this.orbit+=x*(touch?4.7/Math.max(320,this.canvas.clientWidth):.0053)*this.sensitivity;
+   this.orbitTime=.42;
+  }else this.look+=x*.0049*this.sensitivity;
+  const rate=touch?1.12/Math.max(240,this.canvas.clientHeight):.0033;
+  this.tilt=tiltLimit(this.tilt+(this.invert?-1:1)*y*rate*this.sensitivity);
+ }
+ toggleMouse(){
+  this.using('keyboard');this.gesture.clear();this.middle=false;
+  this.mouse.toggle();
+ }
  constructor(public canvas:HTMLCanvasElement,signal:AbortSignal){
   const opts={signal};
+  this.mouse=new MouseSteer(canvas,signal);
+  this.mouse.pause=()=>{if(!this.isMenu())this.command('Escape')};
+  this.mouse.move=(x,y,orbit)=>{if(!this.isMenu())this.aim(x,y,orbit)};
+  const jump=()=>{
+   if(!this.middle){this.middle=true;this.push(Action.Jump)}
+  };
+  // Pointer events only send down on the first physical button and up
+  // on the last. Listen to the actual middle switch while dragging too.
+  window.addEventListener('mousedown',e=>{
+   if(e.button!==1||this.isMenu()||e.target!==canvas&&!this.mouse.active)return;
+   e.preventDefault();this.using('keyboard');jump();
+  },opts);
+  window.addEventListener('mouseup',e=>{if(e.button===1)this.middle=false},opts);
   window.addEventListener('keydown',e=>{
    if(e.metaKey||e.ctrlKey||e.altKey)return;
    const menu=this.isMenu();
@@ -89,7 +117,7 @@ export class Input {
    }
    const code=menu?e.code:this.layout.code(e.code);
    if(!code)return;
-   if(e.code==='F11'||e.code==='F3')e.preventDefault();
+   if(e.code==='F11'||e.code==='F3'||e.code==='F8')e.preventDefault();
    if(menu&&e.target instanceof HTMLElement){
     if(e.target.matches(activeFields)&&e.code!=='Escape')return;
     if((e.code==='Enter'||e.code==='Space')&&e.target.matches('button,a,summary'))return;
@@ -132,31 +160,37 @@ export class Input {
   window.addEventListener('pointerup',settle,{...opts,capture:true});
   window.addEventListener('pointercancel',()=>{menuPointer=-1},opts);
   canvas.addEventListener('pointerdown',e=>{
-   if(this.isMenu()||!this.gesture.begin(e))return;
+   if(this.isMenu()||this.mouse.active||!this.gesture.begin(e))return;
    canvas.focus({preventScroll:true});
    canvas.setPointerCapture(e.pointerId);
-   if(e.button===1){e.preventDefault();this.middle=true;this.push(Action.Jump)}
+   if(e.button===1){e.preventDefault();jump()}
   },opts);
   canvas.addEventListener('contextmenu',e=>e.preventDefault(),opts);
-  canvas.addEventListener('pointermove',e=>{
-   if(this.isMenu())return;
+  window.addEventListener('pointermove',e=>{
+   if(this.isMenu()||this.mouse.active||!this.gesture.active)return;
+   if(e.pointerType==='mouse'&&!e.buttons){
+    this.gesture.end(e.pointerId);this.middle=false;return;
+   }
    const drag=this.gesture.move(e);
    if(!drag)return;
    this.using(pointerMode(e));
    const {x,y,zoom}=drag;
    if(this.gesture.pinching){this.dolly(zoom*2.65);return}
    const touch=e.pointerType!=='mouse';
-   if(touch||e.buttons&2){
-    this.orbit+=x*(touch?4.7/Math.max(320,canvas.clientWidth):.0053)*this.sensitivity;
-    this.orbitTime=.42;
-   }else this.look+=x*.0049*this.sensitivity;
-   this.tilt=tiltLimit(this.tilt+(this.invert?-1:1)*y*(touch?1.12/Math.max(240,canvas.clientHeight):.0033));
+   if(!touch){
+    if(e.buttons&4)jump();else this.middle=false;
+    if(!(e.buttons&3))return;
+   }
+   this.aim(x,y,!!(e.buttons&2),touch);
   },opts);
   const release=(e:PointerEvent)=>{
+   // Chromium may drop capture after releasing just the middle switch.
+   // The same physical drag is still in progress. Keep its last point.
+   if(e.type==='lostpointercapture'&&e.pointerType==='mouse'&&e.buttons)return;
    this.gesture.end(e.pointerId);
    if(!this.gesture.active)this.middle=false;
   };
-  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(event,release,opts);
+  for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)window.addEventListener(event,release,opts);
   canvas.addEventListener('wheel',e=>{
    if(this.isMenu()||e.ctrlKey)return;
    this.using('keyboard');e.preventDefault();
@@ -307,6 +341,7 @@ export class Input {
   try{this.actuator.playEffect('dual-rumble',{duration,startDelay:0,strongMagnitude:strength*.7,weakMagnitude:strength})?.catch(()=>{})}catch{}
  }
  clear(){
+  this.mouse.release();
   this.keys.clear();this.keyboard.clear();this.touch.clear();
   for(const el of this.buttons.values())el.classList.remove('held');
   this.buttons.clear();this.resetStick();
