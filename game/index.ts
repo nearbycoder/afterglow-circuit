@@ -1,3 +1,4 @@
+import type {Mark} from './practice';
 import {facePlates} from './faces';
 import { configure } from './effects';
 import { City,inZone } from './space';
@@ -95,16 +96,21 @@ export async function start(root:HTMLElement){
   lastGood=[pos[0],pos[1],pos[2],yaw];
   playback.ready=false;camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
- const reset=(zone:number,event?:Activity,replay=false,initial=false,pier=false)=>{
+ const reset=(zone:number,event?:Activity,replay=false,initial=false,pier=false,mark?:Mark)=>{
   bankChanges();here=zone;hud.onZone(zone,true);
-  bank=distance=0;k.rider.set(R0);run.event=undefined;
+  bank=distance=0;k.rider.set(mark?.approach??R0);run.event=undefined;markers.practice=mark;
   if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
-  if(pier)place([-296.5,0,101.8],-2.74);else place(event?.start??spawn(zone),event?.yaw);
+  if(mark){
+   const p=mark.approach;
+   place([p[R.x],p[R.y],p[R.z]],p[R.yaw]);
+   k.rider[R.travel]=p[R.travel];
+  }else if(pier)place([-296.5,0,101.8],-2.74);
+  else place(event?.start??spawn(zone),event?.yaw);
   player.apply(k.rider,k.outfit);
   prepFace(k.outfit);
   player.visit(zone);radio.follow(zone,!!event);city.key=Infinity;
   safeAge=0;markers.near=-1;
-  if(!initial)hud.notice(event?event.title:districts[zone].name,2);
+  if(!initial)hud.notice(mark?'Back on your line':event?event.title:districts[zone].name,mark ? .9 : 2);
  };
  const go=async(zone:number,event?:Activity,ghost=false,pier=false)=>{
   menu.busy=true;input.clear();
@@ -116,6 +122,15 @@ export async function start(root:HTMLElement){
   }catch{
    menu.busy=false;menu.close();hud.notice('Travel failed. Check your connection and try again.');
   }finally{load.hidden=true}
+ };
+ // A retry uses an already loaded district. Keep live steering held, but
+ // never feed buffered taps from the old line into the new one.
+ const restart=()=>{
+  const event=run.event,mark=event?undefined:markers.practice;
+  reset(event?.zone??mark?.zone??here,event,run.replay,false,false,mark);
+  if(menu.open)menu.close();
+  else input.discardEdges();
+  last=performance.now();debt=0;
  };
  const fullscreen=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen({navigationUI:'hide'})}
@@ -136,7 +151,7 @@ export async function start(root:HTMLElement){
   player.save();
  };
  const photo=new Photo(hud,camera,events.signal);
- const menu=new Menu(hud,{go,set,fullscreen,print,photo:()=>photo.open(),renderer:()=>gfx.name});
+ const menu=new Menu(hud,{go,restart,set,fullscreen,print,photo:()=>photo.open(),renderer:()=>gfx.name});
  reset(initial,undefined,false,true,pierStart);set();
  if(player.error)hud.notice(player.error,8);
  input.isMenu=()=>menu.open||menu.busy||photo.active;

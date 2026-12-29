@@ -84,6 +84,7 @@ export function instructions(layout:Layout){
   action('grind','Grind assist'),action('grab'),action('spin'),
   action('flip'),action('special'),
   action('reset','Retry / respawn','↻'),action('remix','Paint / studio'),
+  ['Practice mark','P',glyph(Button.View)+' + '+glyph(Button.Y),'Hold ↻'],
   action('map'),action('story','Story call'),action('gate','Drop a gate'),
   ['Change track','[ / ]',glyph(Button.Left)+glyph(Button.Right),'Settings'],
   action('pause')
@@ -99,6 +100,7 @@ export function instructions(layout:Layout){
  <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
  </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
  <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
+ <h3>Practice marks</h3><p>Mark an approach in free roam, then use Reset to retry at the same speed. The Ride menu can move or clear your mark. Starting a job, recording a route or traveling clears it.</p>
  <h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
  <table><thead><tr><th>Stick</th><th>Grab</th><th>Spin</th><th>Flip</th><th>Pro</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
  ${['Rail','Wall'].map((s,i)=>`<tr><td>${s}</td>${[0,1,2,3].map(j=>'<td>'+tricks[43+i*4+j]+'</td>').join('')}</tr>`).join('')}</tbody></table>

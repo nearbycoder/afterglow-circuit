@@ -17,6 +17,7 @@ import {asset} from './kernel';
 import {R} from './schema';
 
 export interface Host {
+ restart:()=>void;
  go:(zone:number,event?:Activity,ghost?:boolean,pier?:boolean)=>void;
  set:()=>void;
  print:(d:Design,wall:number)=>void;
@@ -291,7 +292,7 @@ export class Menu {
   if(this.tab==='Routes'&&['store','import','delete','copy','code','remove','cancel','run','record'].includes(cmd)){
    const line=d.courses[n],out=q('output'),text=q<HTMLTextAreaElement>('textarea');
    if(cmd==='record'){
-    m.tracing=true;m.draft=[];r.event=undefined;
+    m.tracing=true;m.draft=[];m.practice=undefined;r.event=undefined;
     m.add(r.k.rider);this.close();return;
    }
    if(cmd==='run'){this.call(customEvent(line));return}
@@ -325,7 +326,9 @@ export class Menu {
   }
   switch(cmd){
    case 'resume':this.close();break;
-   case 'reset':case 'restart':this.host.go(r.event?.zone??this.playerZone,r.event,r.replay);break;
+   case 'reset':case 'restart':this.host.restart();break;
+   case 'mark':this.close();m.remember();break;
+   case 'unmark':m.practice=undefined;this.show('Ride',true);break;
    case 'quit':r.event=undefined;radio.follow(this.playerZone,false);this.close();h.notice('Back to free roam');break;
    case 'help':this.show('Help');break;
    case 'next':this.next();break;
@@ -429,11 +432,11 @@ export class Menu {
    case 'KeyU':this.show('Routes');break;
    case 'KeyH':this.show('Help');break;
    case 'KeyE':if(this.markers.near<0)h.notice('Sketchbook  /  Pin a wall on the map to install');this.show('Studio');break;
-   case 'KeyP':this.markers.add(r.k.rider);break;
+   case 'KeyP':if(this.markers.tracing)this.markers.add(r.k.rider);else this.markers.remember();break;
    case 'KeyO':this.host.photo();break;
    case 'KeyB':h.hide=!h.hide;h.el.hidden=h.hide;break;
    case 'Enter':if(r.event)this.show('Ride');else if(this.markers.tracing)this.show('Routes');else this.next();break;
-   case 'KeyR':this.host.go(r.event?.zone??this.playerZone,r.event,r.replay);break;
+   case 'KeyR':this.host.restart();break;
    case 'KeyN':radio.toggle();h.settings();h.notice(radio.muted?'Muted':'Sound on');break;
    case 'BracketLeft':case 'BracketRight':radio.next(key==='BracketLeft'?-1:1);break;
   }

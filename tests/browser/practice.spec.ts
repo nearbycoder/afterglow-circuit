@@ -1,0 +1,52 @@
+import {test,expect} from '@playwright/test';
+import {Button as B} from '../../game/bindings';
+import {xbox} from './pad';
+import {launch} from './helpers';
+
+test.use({hasTouch:true,viewport:{width:844,height:390}});
+test('practice marks keep the approach across keys, Xbox shortcuts and long touch',async({page,context,browserName},info)=>{
+ const {sample,tap}=await xbox(page);
+ const errors=await launch(page,['dawn','vulkan'].includes(info.project.name)?'webgpu':'webgl');
+ const notice=page.locator('#notice'),speed=page.locator('#speed');
+ const pause=page.locator('#pause');
+ const z=()=>page.locator('#stats').evaluate(e=>Number(e.textContent!.match(/ z ([-.\d]+)/)?.[1]));
+ await page.keyboard.press('F3');
+ await page.keyboard.down('w');await expect.poll(async()=>Number(await speed.textContent())).toBeGreaterThan(15);
+ await page.keyboard.press('p');await expect(notice).toContainText('Practice mark');
+ const from=await z();
+ await expect.poll(z).toBeLessThan(from-4);
+ await page.keyboard.press('r');
+ await expect(notice).toHaveText('Back on your line');
+ await expect.poll(async()=>Number(await speed.textContent())).toBeGreaterThan(46);
+ await page.keyboard.up('w');
+ await page.keyboard.press('Escape');
+ await page.screenshot({path:info.outputPath('practice-menu.png')});
+ await page.locator('[data-act=unmark]').click();
+ await page.locator('.close-game').click();await page.keyboard.press('r');
+ await expect(speed).toHaveText('0');
+ await sample([B.View]);await sample([B.View,B.Y]);await sample();
+ await expect(pause).toBeHidden();await expect(notice).toContainText('Practice mark');
+ await expect(page.locator('#style')).toHaveText('Skate');
+ await sample([],[0,-1,0,0],6);await sample();await tap(B.RS);
+ await expect(speed).toHaveText('0');
+ await expect(notice).toContainText('Back on your line');
+ if(browserName==='chromium'){
+  await page.touchscreen.tap(401,166);
+  const driver=await context.newCDPSession(page);
+  const r=await page.locator('#touch-reset').boundingBox();
+  await driver.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:1,x:r!.x+r!.width/2,y:r!.y+r!.height/2}]});
+  await expect(notice).toContainText('Practice mark');
+  await driver.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await driver.detach();
+  await page.evaluate(()=>new Promise(requestAnimationFrame));
+  await expect(notice).toContainText('Practice mark');
+  await page.locator('#touch-reset').tap();
+  await expect(notice).toHaveText('Back on your line');
+ }
+ await page.keyboard.press('Enter');await page.locator('[data-act=start]').click();
+ await expect(page.locator('#task')).toContainText('Ready');
+ await page.keyboard.press('Escape');await page.locator('[data-act=quit]').click();
+ await page.keyboard.press('Escape');
+ await expect(page.locator('[data-act=unmark]')).toHaveCount(0);
+ expect(errors).toEqual([]);
+});

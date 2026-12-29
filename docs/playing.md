@@ -35,6 +35,7 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 | Next call | Enter | D-pad down | Job card |
 | Place a gate while recording | P | D-pad down | + Gate |
 | Map | M | Tap View | Minimap |
+| Set a practice mark in free roam | P | Hold View, press Y | Hold Reset |
 | Reset / retry | R | RS click | Reset |
 | Music | [ and ] to change, N to mute | D-pad left / right | Radio in Settings |
 | Menu | Esc or Tab | Menu | Menu |
@@ -44,6 +45,12 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 **Gamepad menus** use the D-pad or left stick to move focus, A to choose, B to return and the bumpers to cycle pages. Right stick aims on the map and in the art editor. RT draws a mark, LT slows the cursor, X undoes and Y saves. Photo mode uses RS to orbit, the triggers for the lens, X to capture and Y to hide controls. Use a keyboard or the operating system’s picker for external files.
 
 **Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
+
+## Practice marks
+
+In free roam, set a mark while skating or grinding. A mint ring marks the spot. Tap Reset to return immediately at the same speed and heading. Keep steering through the retry. Your score, Flow and trick timers start fresh. The city clock and traffic continue.
+
+The **Ride** menu can set, move or clear a mark. One mark lasts until you start a job, travel through the map, record a route or close the game. During route recording, P drops a gate.
 
 ## Endless Flow and run results
 

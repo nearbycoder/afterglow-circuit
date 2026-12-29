@@ -73,6 +73,7 @@ export class HUD{
   this.el.onclick=e=>{const key=(e.target as Element).closest<HTMLElement>('[data-cmd]')?.dataset.cmd;if(key){input.unlock();input.command(key)}};
   this.el.querySelectorAll<HTMLElement>('[data-touch]').forEach(b=>input.touchButton(b,b.dataset.touch!));
   input.joystick(this.fields.stick);
+  input.holdReset(this.fields['touch-reset'],()=>!hints.run.event&&!hints.tracing);
   radio.song=n=>this.record(n);
   hints.notify=s=>this.notice(s);
   this.settings();
@@ -171,6 +172,7 @@ export class HUD{
   this.timer-=dt;this.mapWait-=dt;this.musicTimer-=dt;this.hitTimer-=dt;
   f['on-air'].hidden=this.musicTimer<=0||this.touch||!!a;
   f.stick.classList.toggle('cruising',this.input.cruising);
+  f['touch-reset'].classList.toggle('marked',!!n.practice);
   f['job-command'].hidden=!!a||n.tracing;
   f['touch-e'].hidden=n.near<0;f['touch-p'].hidden=!n.tracing;
   f.notice.hidden=this.timer<=0;f.combo.hidden=this.hitTimer<=0;

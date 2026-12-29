@@ -100,3 +100,4 @@
  .alternate-hands #pad #touch-e,.alternate-hands #pad #touch-p,.alternate-hands #pad #touch-e[hidden]+#touch-p {left:calc(var(--left) + var(--u)*3.53)}
 }
 .device-notice {position:absolute;inset-inline:0;margin-inline:auto;bottom:max(9vh,env(safe-area-inset-bottom));width:max-content;max-width:83vw;padding:.65em 1em;background:var(--ac);color:var(--base);box-shadow:.22em .22em var(--base);border:2px solid var(--base);font:var(--display);font-size:clamp(14px,1.4vw,24px);text-transform:uppercase;transform:skew(-5deg);z-index:70;pointer-events:none}
+#pad #touch-reset.marked {background:var(--sea);color:var(--base);border-color:var(--base);text-shadow:none;opacity:1}

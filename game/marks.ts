@@ -1,3 +1,5 @@
+import {practiceMark,type Mark} from './practice';
+import {inZone} from './space';
 import {R} from './schema';
 import type {Queue} from './mesh';
 import type {City,Spot} from './space';
@@ -9,6 +11,7 @@ export type Waypoint=[...Point,number,number];
 export class Markers{
  near=-1;venue=0;
  pin?:Waypoint;
+ practice?:Mark;
  draft:Point[]=[];
  tracing=false;
  notify=(_s:string)=>{};
@@ -18,6 +21,14 @@ export class Markers{
  }
  get target(){return this.run.gate||this.pin}
  setPin(x:number,y:number,z:number,r=5,wall=0){this.pin=[x,y,z,r,wall]}
+ remember(){
+  if(this.tracing||this.run.event){this.notify('Set a practice mark in free roam');return}
+  const p=this.run.k.rider,zone=inZone(p[R.x],p[R.z]);
+  const mark=this.city.zones.has(zone)?practiceMark(p,zone):undefined;
+  if(!mark){this.notify('Set a mark on the ground or on a rail');return}
+  this.practice=mark;
+  this.notify('Practice mark   /   '+Math.round(p[R.speed]*3.6)+' km/h');
+ }
  add(p:Float32Array){
   if(this.draft.length>=42){this.notify('Route full • open Routes to save');return}
   if(!this.tracing){this.notify('Start a route in the Routes menu first');return}
@@ -86,6 +97,14 @@ export class Markers{
    const front=o.z+.056*Math.cos(a),side=o.x+.056*Math.sin(a);
    q.part(21,side,h,front,.403,.403,.045,hue,12,a,0,t*1.2);
    if(ds<180)q.part(7,o.x,o.y-.85,o.z,.84,.43,.84,hue,5);
+  }
+  if(this.practice){
+   const a=this.practice.approach;
+   const px=a[R.x],py=a[R.y]+.065,pz=a[R.z],yaw=a[R.travel];
+   if(Math.hypot(x-px,z-pz)<90){
+    q.part(7,px,py,pz,2.4,.39,2.4,0x58ffd0,12);
+    for(const sign of [-1,1])q.part(0,px+Math.cos(yaw)*sign*.28,py+.015,pz+Math.sin(yaw)*sign*.28,.86,.062,.185,0x58ffd0,12,-yaw-sign*.62);
+   }
   }
   if(this.tracing)for(const [a,b,c] of this.draft)q.part(7,a,b+.15,c,4.2,.46,4.2,0x1bffee,12);
  }

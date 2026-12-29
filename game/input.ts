@@ -151,6 +151,29 @@ export class Input {
    this.dolly(Math.max(-.45,Math.min(.45,pixels*.003)));
   },{...opts,passive:false});
  }
+ holdReset(el:HTMLElement,canMark:()=>boolean){
+  let owner=-1,timer=0,used=false;
+  const cancel=()=>{owner=-1;clearTimeout(timer)};
+  el.addEventListener('pointerdown',e=>{
+   if(owner!==-1)return;
+   used=false;
+   if(this.isMenu()||!canMark())return;
+   el.setPointerCapture(e.pointerId);owner=e.pointerId;
+   timer=window.setTimeout(()=>{
+    if(owner===e.pointerId&&!this.isMenu()&&!document.hidden&&canMark()){
+     used=true;this.command('KeyP');
+    }
+   },460);
+  });
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const)el.addEventListener(ev,e=>{
+   if(owner===e.pointerId)cancel();
+  });
+  el.addEventListener('click',e=>{
+   if(used&&e.detail!==0){e.stopPropagation();e.preventDefault()}
+   used=false;
+  });
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+ }
  touchButton(el:HTMLElement,code:string){
   const hold=(id:number,target:HTMLElement,next:string)=>{
    const old=this.buttons.get(id);
@@ -213,7 +236,7 @@ export class Input {
   }
   if(this.reader.moved){this.using('xbox');this.unlock()}
   this.padSuppress&=frame.bits;
-  const physical=frame.bits&~this.padSuppress;
+  let physical=frame.bits&~this.padSuppress;
   const mode=this.isMenu();
   if(mode){
    this.priorPad=0;
@@ -230,6 +253,9 @@ export class Input {
      const open=!this.viewAdjusted&&button(frame.released,Button.View);
      this.viewHeld=this.viewAdjusted=false;
      if(open){this.command('KeyM');return}
+    }else if(button(frame.edge&physical,Button.Y)){
+     this.viewAdjusted=true;this.padSuppress|=1<<Button.Y;
+     physical&=~(1<<Button.Y);this.command('KeyP');
     }else if(Math.abs(frame.ry)>.095){
      this.dolly(frame.ry*dt*3.1);this.viewAdjusted=true;
     }

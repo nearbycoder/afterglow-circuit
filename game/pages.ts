@@ -10,14 +10,16 @@ import {type Profile,closet,options,requirement,color,hex,type Slot} from './sav
 export function ride(hud:HUD,here:number){
  const run=hud.hints.run,player=run.player,job=run.event,stage=player.stage,next=campaign[stage];
  const caller=job||next||sideEvents[here*15];
+ const mark=hud.hints.practice;
  const d=districts[here];
  return heads('On hold',d.name+'   /   '+d.local)+`<div class="ride-view">
   <div class="flyer" style="--d:${d.color}"><img src="${portrait(player.active)}" alt=""><b>${crew[player.active].nick}</b></div>
   <div class="call"><span class="eyebrow">${job?'In progress':next?'Next story call   /   '+label(stage+1):'Afterparty  /  Local event'}</span>
   <h2>${esc(caller.title)}</h2><p>${districts[caller.zone].name}   •   ${objective(caller)}</p>
   <div class="row">${b('resume','Resume ↗','main-action')}${job?b('restart','Retry')+b('quit','Leave event'):b(next?'next':'local','View call')}${!job&&!hud.hints.tracing?b('endless','Endless Flow'):''}</div>
-  <h3>${run.guide?'Suggested approach':'Locals say'}</h3><p>${run.guide?.note??d.guide}</p>
-  <div class="row">${b('help','Controls')}${b('reset','Respawn')}${b('photo','Photo mode')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
+  <div class="ride-tip"><h3>${run.guide?'Suggested approach':'Locals say'}</h3><p>${run.guide?.note??d.guide}</p></div>
+  ${!job&&!hud.hints.tracing?'<div class="row practice">'+b('mark',mark?'Move practice mark':'Set practice mark')+(mark?b('reset','Retry line')+b('unmark','Clear mark'):'')+'</div>':''}
+  <div class="row">${b('help','Controls')}${mark?'':b('reset','Respawn')}${b('photo','Photo mode')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
   </div></div>`;
 }
 export function cityPage(hud:HUD,id:number){
