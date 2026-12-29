@@ -5,6 +5,8 @@ import {attachPack} from './offline';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
+import type {Opponent} from './racefile';
+import {Exchange} from './exchange';
 import {TrickBook} from './trickbook';
 import {campaign,activities,customEvent,endless,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
 import {districts} from '../website/lib/catalog';
@@ -20,7 +22,7 @@ import {R} from './schema';
 
 export interface Host {
  restart:()=>void;
- go:(zone:number,event?:Activity,ghost?:boolean,pier?:boolean)=>void;
+ go:(zone:number,event?:Activity,ghost?:boolean|Opponent,pier?:boolean)=>void;
  set:()=>void;
  print:(d:Design,wall:number)=>void;
  fullscreen:()=>void;
@@ -38,6 +40,7 @@ export class Menu {
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
  readonly book:TrickBook;
+ private exchange:Exchange;
  private previous:'Ride'|'Help'|'Crew'='Ride';
  private board=new PadKeyboard();
  private capture:Capture;
@@ -48,6 +51,7 @@ export class Menu {
  event?:Activity;result?:Result;
  confirmation='';
  constructor(readonly hud:HUD,readonly host:Host){
+  this.exchange=new Exchange(hud.hints.run);
   this.book=new TrickBook(hud);
   this.box=hud.dialog;this.player=hud.hints.run.player;
   this.capture=new Capture(this.box,hud.input,layout=>{
@@ -130,7 +134,7 @@ export class Menu {
    case 'Tricks':body=this.book.page();break;
    case 'Crew':body=gear(p,this.slot,this.zoom);break;
    case 'Studio':body=heads('Remix studio',this.markers.near>=0?'Wall '+(this.markers.near+1)+'   /   '+districts[this.playerZone].name:'Sketchbook   /   '+p.data.designs.length+' of 12')+'<div id="ink-panel"></div>';break;
-   case 'Routes':body=lines(this.hud);break;
+   case 'Routes':body=lines(this.hud,this.exchange.panel());break;
    case 'Records':body=collection(p);break;
    case 'Settings':body=settings(p,this.hud.radio,this.host.renderer());break;
    case 'Help':body=instructions(this.hud.input.layout);break;
@@ -146,6 +150,7 @@ export class Menu {
   if(tab==='Controls')q('.menu-body').before(q('.bind-info'));
   q('.menu-body').scrollTop=y;
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(tab==='Routes')this.exchange.attach(this.box,()=>this.show('Routes',true));
   if(tab==='Map')this.map();
   if(tab==='Settings')attachPack(this.box);
   if(tab==='Tricks')this.book.attach(this.box);
@@ -216,6 +221,7 @@ export class Menu {
   if(this.busy||!this.open||this.capture.poll(s)||this.board.navigate(s))return;
   if(button(s.edge,Button.Menu)||button(s.edge,Button.B)){
    if(this.tab==='Tricks'&&button(s.edge,Button.B))this.show(this.previous);
+   else if(this.tab==='Call'&&this.result?.opponent&&button(s.edge,Button.B))this.show('Routes');
    else if(this.tab==='Call'&&this.event?.drill&&button(s.edge,Button.B))this.act('trickbook');
    else if(this.tab==='Controls'&&button(s.edge,Button.B))this.show(this.back);
    else if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
@@ -295,6 +301,16 @@ export class Menu {
   const [cmd,arg]=action.split('-'),n=+arg;
   const q=<T extends HTMLElement=HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
   if(cmd==='tab'){this.show(arg as Page);return}
+  if(cmd==='saveghost'||cmd==='saverace'){
+   await this.exchange.download(this.box,cmd==='saveghost'?this.event?.id:undefined);return;
+  }
+  if(this.tab==='Routes'){
+   if(cmd==='loadghost'){q<HTMLInputElement>('#race-file').click();return}
+   if(cmd==='forget'){this.exchange.guest=undefined;this.show('Routes');aim(q('[data-act=loadghost]'));return}
+   if(cmd==='keepcourse'){this.exchange.keep(this.box,()=>this.show('Routes',true));return}
+   const g=this.exchange.guest;
+   if(cmd==='challenge'&&g){this.host.go(g.event.zone,g.event,g);return}
+  }
   if(cmd==='trickbook'){
    this.previous=this.tab==='Help'||this.tab==='Crew'?this.tab:'Ride';
    const id=this.tab==='Call'?this.event?.drill:undefined;
@@ -326,7 +342,7 @@ export class Menu {
   if(this.tab==='Routes'&&['store','import','delete','copy','code','remove','cancel','run','record'].includes(cmd)){
    const line=d.courses[n],out=q('output'),text=q<HTMLTextAreaElement>('textarea');
    if(cmd==='record'){
-    m.tracing=true;m.draft=[];m.practice=undefined;r.event=undefined;
+    m.tracing=true;m.draft=[];m.practice=undefined;r.event=undefined;r.opponent=undefined;
     m.add(r.k.rider);this.close();return;
    }
    if(cmd==='run'){this.call(customEvent(line));return}
@@ -363,7 +379,7 @@ export class Menu {
    case 'reset':case 'restart':this.host.restart();break;
    case 'mark':this.close();m.remember();break;
    case 'unmark':m.practice=undefined;this.show('Ride',true);break;
-   case 'quit':r.event=undefined;radio.follow(this.playerZone,false);this.close();h.notice('Back to free roam');break;
+   case 'quit':r.event=undefined;r.opponent=undefined;radio.follow(this.playerZone,false);this.close();h.notice('Back to free roam');break;
    case 'help':this.show('Help');break;
    case 'next':this.next();break;
    case 'endless':{
@@ -373,7 +389,7 @@ export class Menu {
     this.call(event);break;
    }
    case 'local':this.category='side';this.show('Jobs');break;
-   case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,cmd==='ghost');break;
+   case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,this.result?.opponent??(cmd==='ghost'));break;
    case 'pier':this.host.go(2,undefined,false,true);break;
    case 'warp':this.host.go(this.zone);break;
    case 'zone':this.zone=n;this.show('Map',true);break;

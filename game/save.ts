@@ -1,3 +1,4 @@
+import {corrected,exact,originalTicks} from './race-clock';
 import {moveIds} from './moves';
 import {drills} from '../worlds/lessons';
 import {layoutDefaults,validLayout,type LayoutData} from './layout';
@@ -5,7 +6,7 @@ import { crew,tracks,districts } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
 import { activities,campaign, safeCourse, type Course } from '../worlds/courses';
 import { type Design, safeDesign } from './studio';
-export type RecordRun={time:number,score:number,chain:number,skater:number,splits?:number[]};
+export type RecordRun={time:number,score:number,chain:number,skater:number,splits?:number[],ticks?:number};
 export type Settings={
  lessonSpeed:number; difficulty:number; assist:number; autoBalance:boolean; reduced:boolean; contrast:boolean;
  renderer:'auto'|'webgpu'|'webgl'; quality:number; volume:number; fx:number; fov:number;
@@ -75,6 +76,7 @@ const activityNames=new Set([...activities.map(a=>a.id),...drills.map(a=>a.id),.
 function record(id:string,r:unknown):r is RecordRun{
  if(!activityNames.has(id)&&!/^custom-\d{1,10}$/.test(id))return false;
  if(!dict(r)||!amount(r.score)||!amount(r.time)||!amount(r.chain)||!index(r.skater,crew.length))return false;
+ if(r.ticks!==undefined&&(!amount(r.ticks)||!Number.isInteger(r.ticks)||exact(r.ticks)!==r.time))return false;
  const splits=r.splits;
  return splits===undefined||Array.isArray(splits)&&splits.length<=96&&
   splits.every((n,i)=>amount(n)&&(!i||n>=splits[i-1])&&n<=(r.time as number)+.05);
@@ -126,7 +128,16 @@ export function readSave(raw:string,strict=false):Save{
  for(const [id,value] of entries('records')){
   if(record(id,value)){
    const {time,score,chain,skater,splits}=value;
-   d.records[id]={time,score,chain,skater,...(splits?{splits}:{})};
+   const ticks=value.ticks??originalTicks(time);
+   const timing=ticks===undefined?{time}:{time:exact(ticks),ticks};
+   let times=splits;
+   if(ticks!==undefined&&value.ticks===undefined&&splits){
+    const migrated=splits.map(corrected);
+    // Drop inconsistent split data from mixed-clock saves. Keep the result
+    // and ensure the migrated profile still passes strict import on reload.
+    times=migrated.every((t,i)=>t<=timing.time+.05&&(!i||t>=migrated[i-1]))?migrated:undefined;
+   }
+   d.records[id]={...timing,score,chain,skater,...(times?{splits:times}:{})};
   }else valid(false);
  }
  if(o.layout!==undefined&&valid(validLayout(o.layout))){
@@ -140,6 +151,25 @@ export function readSave(raw:string,strict=false):Save{
  }else valid(false);
  if(valid(typeof o.story==='boolean'))d.story=o.story===true;
  return d;
+}
+// A shared ghost uses the original outfit for the selected crew member.
+// No imported mesh IDs, colors or artwork reach the renderer.
+export function standardLook(id:number){
+  const v=new Uint32Array(L0);
+  const person=crew[id],palette=person.colors;
+  for(const [i,key] of (['skin','hair','jacket','pants','boots','wheels','stripe','phones'] as const).entries())v[L[key]]=palette[i];
+  v[L.style]=person.fit[0];v[L.hat]=person.fit[1];v[L.bag]=person.fit[2];v[L.build]=person.fit[3];
+  v[L.graphic]=id%8;v[L.trail]=palette[5];v[L.gloves]=palette[6];
+  const [cut,hem,expression,pins]=[
+   [0,0,0,5],[1,1,1,3],[2,4,2,1],[3,5,3,4],[3,3,3,2],[0,2,0,3],
+   [6,5,5,4],[4,1,1,1],[5,2,0,2],[6,4,0,5],[7,0,4,2],[2,3,5,1]
+  ][id];
+  v[L.person]=id;v[L.cut]=cut;v[L.hem]=hem;v[L.expression]=expression;v[L.pins]=pins;
+  if(id===0||id===5)v[L.shirt]=0x161530;
+  if(![0,7,10].includes(id))v[L.phones]=0;
+  v[L.eyes]=[0x8e3e19,0x67371a,0x9c4d2c,0x662917,0x3eaeca,0x5f231a,0x855331,0x5b2c19,0x4b431f,0x743a11,0x66381c,0x4a656f][id];
+  if(id===3)v[L.gear]=3;
+  return v;
 }
 export class Profile {
  data=emptySave();
@@ -177,20 +207,7 @@ export class Profile {
  get stage(){const i=campaign.findIndex(a=>!this.data.records[a.id]);return i<0?campaign.length:i}
  get active(){return this.data.skater}
  get look(){
-  const v=new Uint32Array(L0);
-  const person=crew[this.active],palette=person.colors;
-  for(const [i,key] of (['skin','hair','jacket','pants','boots','wheels','stripe','phones'] as const).entries())v[L[key]]=palette[i];
-  v[L.style]=person.fit[0];v[L.hat]=person.fit[1];v[L.bag]=person.fit[2];v[L.build]=person.fit[3];
-  v[L.graphic]=this.active%8;v[L.trail]=palette[5];v[L.gloves]=palette[6];
-  const [cut,hem,expression,pins]=[
-   [0,0,0,5],[1,1,1,3],[2,4,2,1],[3,5,3,4],[3,3,3,2],[0,2,0,3],
-   [6,5,5,4],[4,1,1,1],[5,2,0,2],[6,4,0,5],[7,0,4,2],[2,3,5,1]
-  ][this.active];
-  v[L.person]=this.active;v[L.cut]=cut;v[L.hem]=hem;v[L.expression]=expression;v[L.pins]=pins;
-  if(this.active===0||this.active===5)v[L.shirt]=0x161530;
-  if(![0,7,10].includes(this.active))v[L.phones]=0;
-  v[L.eyes]=[0x8e3e19,0x67371a,0x9c4d2c,0x662917,0x3eaeca,0x5f231a,0x855331,0x5b2c19,0x4b431f,0x743a11,0x66381c,0x4a656f][this.active];
-  if(this.active===3)v[L.gear]=3;
+  const v=standardLook(this.active);
   for(const [slot] of closet){
    const idx=this.data.outfits[this.active]?.[slot];
    if(Number.isInteger(idx)&&idx>=0&&idx<options(slot).length&&this.rep>=requirement(slot,idx))v[L[slot]]=color(slot,idx)??idx;

@@ -74,7 +74,7 @@ export function gear(player:Profile,index:number,view:number){
   </div></div>`;
 }
 
-export function lines(hud:HUD){
+export function lines(hud:HUD,exchange:string){
  const m=hud.hints,p=m.run.player;
  const creating=m.tracing&&m.draft.length;
  return heads('Route book','Record up to 41 gates and share your own challenge.')+
@@ -88,7 +88,7 @@ export function lines(hud:HUD){
  ${b('store','Save line')}</div>`:''}
  <h3>Exchange</h3><textarea maxlength="100000" placeholder="Paste an AC1-line code" aria-label="Route code"></textarea>
  <div class="row">${b('import','Load route')}${b('copy','Copy code')}</div><output role="status"></output></div>
- <div><h3>My lines</h3>${p.data.courses.map((a,i)=>{
+ <div>${creating?'':exchange}<h3>My lines</h3>${p.data.courses.map((a,i)=>{
   const event=customEvent(a);
   return `<div class="saved-line"><strong>${esc(a.name)}</strong><span>${modes[a.kind]} • ${event.gates.length} gates • ${a.seconds}s</span><div class="row">${b('run-'+i,'Ride')}${b('code-'+i,'Share')}${b('delete-'+i,'Remove')}</div></div>`
  }).reverse().join('')||'<p>No saved routes yet. You can keep up to 16 lines here. Copy a code to share a route or back it up.</p>'}</div></div>`;

@@ -1,5 +1,7 @@
 // Follow a route at normal difficulty with a virtual analogue stick and the
 // public controls. No teleporting, time credits, position edits or gate skips.
+import assert from 'node:assert/strict';
+import {readRace,writeRace} from '../game/racefile';
 import {CameraTest} from './chase';
 import {R,C} from '../game/schema';
 import {angle,clamp} from '../game/camera';
@@ -65,7 +67,7 @@ function stick(job:Activity,i:number):Controls{
  if(job.goal===10&&t*c[C.rhythm]/60%1<.098)tap=1;
  return [gas,turn,hold,tap,look];
 }
-let passed=0,total=0;
+let passed=0,total=0,shared=0;
 const riders=process.env.ROSTER?Array.from({length:12},(_,i)=>i):[Number(process.env.SKATER)||0];
 for(const id of riders){
 bench.player.data.skater=id;
@@ -91,6 +93,16 @@ for(const job of [...campaign,...sideEvents]){
  if(win)passed++;
  if(trace||!win||process.env.ALL)console.log(win?'OK':'NO',job.id,'rider',id,job.title,bench.time.toFixed(1),state());
  if(win)bench.run.finish();
+ if(win&&job.gates.length){
+  const record=bench.player.data.records[job.id];
+  const clip=await bench.run.ghost.best(job.id,record);
+  assert.ok(clip,job.id);
+  const copy=readRace(writeRace(job,record,clip));
+  assert.equal(copy.event.id,job.id);
+  assert.deepEqual(copy.splits,record.splits);
+  assert.deepEqual(copy.clip.frames,clip.frames);
+  shared++;
+ }
  if(!p.every(Number.isFinite))throw Error('Non-finite motion: '+job.id);
 }
 if(continuous&&!process.env.FILTER){
@@ -100,6 +112,7 @@ if(continuous&&!process.env.FILTER){
  }
 }
 }
+console.log(shared+' guest ghosts matched local routes, gates and animation frames');
 console.log(passed+'/'+total+' rides finished with '+riders.length+' skater(s)');
 if(passed!==total)process.exitCode=1;
 

@@ -2,7 +2,7 @@
 
 ## 0.1 · First broadcast
 
-The public build includes the seven connected districts, the complete first set of Night Shift calls and side events, twelve skaters, custom prints and courses, local ghost racing and Prism FM. Browser users get the entire game. The local Linux package, asset tools and test harness share the same source.
+The public build includes the seven connected districts, the complete first set of Night Shift calls and side events, twelve skaters, custom prints and courses, local and shared ghost races, a 3D trick book and Prism FM. Browser users get the entire game. The local Linux package, asset tools and test harness share the same source.
 
 ## Next playtest
 
@@ -13,7 +13,7 @@ The public build includes the seven connected districts, the complete first set 
 
 ## Longer-term work
 
-- More athlete-specific combination trials and shareable ghost challenges. Keep a local, account-free path for every district.
+- More athlete-specific combination trials and multi-race ghost playlists. Keep a local, account-free path for every district.
 - Additional native desktop hosts, packaged releases and input validation on physical hardware.
 - More lighting and GPU profiles for lower-powered devices.
 - Evaluate optional community leaderboards separately, with an explicit opt-in model and a clear policy for uploaded data and custom content.

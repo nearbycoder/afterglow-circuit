@@ -10,6 +10,7 @@
 - Practice marks let you retry an approach or a cable grind without losing your entry speed.
 - Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.
 - 126 discoverable chips, 21 persistent installations, a layered print editor, player routes and animated local ghost races with splits.
+- Trade a best run as an `.acghost` file from Routes. Race a visitor on a story route, a local event or a shared custom course. Race clocks now count simulation ticks and recover exact splits from older recordings.
 - An adaptive 21-track radio, procedural wheel and impact sounds, a live city clock, weather and a photo camera.
 
 ### Controls and access

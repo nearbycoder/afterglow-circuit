@@ -289,3 +289,19 @@
  #pause .ride-tip h3 {display:none}
  #pause .ride-view .ride-tip p {margin-top:.89em;font-size:.96em;line-height:1.25}
 }
+
+/* Personal recordings and a guest challenge share the route book. */
+#pause .exchange {padding:1.04em 1.25em;background:linear-gradient(141deg,#11338559,#203f9840 65%,#161c38 65%);border-top:3px solid var(--sea)}
+#pause .exchange.drop {outline:3px dashed var(--ac)}
+#pause .exchange .pref {padding:.42em .5em;margin-top:1em}
+#pause .exchange select {min-width:0;max-width:75%;text-overflow:ellipsis}
+#pause .exchange .row+p {margin-top:.92em}
+#pause .exchange p:last-child {margin-bottom:0}
+#pause .guest-card {display:grid;grid-template-columns:5.2em minmax(0,1fr);align-items:center;gap:.97em;margin:0 0 .94em}
+#pause .guest-card img {width:100%;height:5.44em;object-fit:cover;transform:skew(-4deg);border-bottom:3px solid var(--sea)}
+#pause .guest-card strong {font:var(--display);font-size:1.72em;text-transform:uppercase;overflow-wrap:anywhere;display:block;margin:.19em 0}
+#pause .guest-card small {font-weight:800;color:var(--sea)}
+#pause .guest-card span {font-size:.97em;color:var(--ac);font-weight:750;font-variant-numeric:tabular-nums}
+#pause .race-info:empty {display:none}
+#pause .menu-body .race-info:not(:empty) {margin:.72em 0 0;color:var(--sea);overflow-wrap:anywhere}
+@media (max-width:575px) {#pause .exchange {padding:.93em}}

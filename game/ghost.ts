@@ -1,7 +1,8 @@
+import {corrected} from './race-clock';
 import type {Kernel} from './kernel';
 import type {Queue} from './mesh';
 import {R,R0,L,L0} from './schema';
-import type {Profile} from './save';
+import type {Profile,RecordRun} from './save';
 
 // Clip only the channels used by the IK rig. Full-precision score, ownership,
 // assist and live controls never enter a replay.
@@ -18,12 +19,30 @@ const states=[R.mode,R.trick,R.ledge,R.from_mode,R.from_trick];
 const width=motion.length+turns.length+states.length;
 const tau=Math.PI*2,hz=20;
 const max=60*24*hz*width;
+export const frameWidth=width;
+export const frameLimit=max;
 const angle=(x:number)=>x-tau*Math.round(x/tau);
 export type Clip={version:2;outfit:Uint32Array;frames:Int16Array;duration:number;hz:number};
 const valid=(d?:Clip)=>d?.version===2&&d.frames instanceof Int16Array&&d.frames.length>=width&&
  d.frames.length<=max&&d.frames.length%width===0&&d.outfit instanceof Uint32Array&&
  d.outfit.length===L0.length&&d.outfit[L.person]<12&&d.outfit[L.style]<12&&d.outfit[L.build]<4&&
  (d.hz===10||d.hz===hz)&&d.duration>0&&Number.isFinite(d.duration);
+
+// Imported recordings are data only. Check the channels used as branch
+// selectors by the native and Wasm rigs before sampling any foreign frame.
+export function validMotion(frames:Int16Array){
+ if(!frames.length||frames.length>max||frames.length%width)return false;
+ const tag=width-states.length;
+ const mode=(n:number)=>n>=0&&n<=6;
+ const trick=(n:number)=>n>=0&&n<=32||n>=43&&n<=50;
+ for(let i=0;i<frames.length;i+=width){
+  if(Math.abs(frames[i])>512*32||frames[i+2]<-810*32||frames[i+2]>221*32||
+     frames[i+1]<-12*128||frames[i+1]>160*128||frames[i+3]<0)return false;
+  if(!mode(frames[i+tag])||!mode(frames[i+tag+3])||!trick(frames[i+tag+1])||!trick(frames[i+tag+4]))return false;
+  if(frames[i+tag+2]<-12||frames[i+tag+2]>160)return false;
+ }
+ return true;
+}
 
 export class Tape {
  frames=new Int16Array(width*hz*24);
@@ -106,18 +125,28 @@ export class Ghost {
  private recent?:{id:string,clip:Clip};
  write?:Promise<void>;
  constructor(readonly k:Kernel){this.look=k.reserve(256)}
- open(id:string,profile:Profile,duration?:number){
+ async best(id:string,record:RecordRun){
+  const {time:duration,skater}=record;
+  const track=this.recent?.id===id?this.recent.clip:await load(id).catch(()=>undefined);
+  if(!track||!valid(track)||track.hz!==hz||track.outfit[L.person]!==skater||
+     (track.duration!==duration&&corrected(track.duration)!==duration))return;
+  return {...track,duration};
+ }
+ open(id:string,profile:Profile,duration?:number,opponent?:Clip){
   const serial=++this.serial;
   this.tape.n=0;this.current=undefined;
   if(!duration)return;
   const use=(c?:Clip)=>{
-   if(c&&this.serial===serial&&valid(c)&&Math.abs(c.duration-duration)<.001){
-    this.current=c;
+   if(c&&this.serial===serial&&valid(c)&&
+      (opponent||c.hz===10||c.outfit[L.person]===profile.data.records[id]?.skater)&&
+      (Math.abs(c.duration-duration)<.001||corrected(c.duration)===duration)){
+    this.current={...c,duration};
     new Uint32Array(this.k.e.memory.buffer,this.look,L0.length).set(c.outfit);
     return true;
    }
    return false;
   };
+  if(opponent){use(opponent);return}
   if(this.recent?.id===id&&use(this.recent.clip))return;
   const legacy=()=>{
    if(this.serial!==serial)return;

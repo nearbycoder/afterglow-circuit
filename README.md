@@ -32,11 +32,11 @@ See [the controls, accessibility options and scoring guide](docs/playing.md) for
 ## First broadcast · 0.1
 
 - Skate seven connected districts in Prism Bay with 12 playable riders, 32 directed air moves, rail and wall variations, vaults, transfers and Switchbacks.
-- Play 52 story calls and 105 local events. Race a recording of your best line, draw a custom route, or try Endless Flow from any street. Check split times and trick stats after a ride.
+- Play 52 story calls and 105 local events. Race your best line, [trade a ghost file with a friend](docs/playing.md#trade-a-ghost), draw a custom route or try Endless Flow from any street. Check split times and trick stats after a ride.
 - Find 126 chips, light 21 installations and dress each skater independently. Build layered artwork with the Remix editor. Exchange route and print codes directly.
 - Tune into 21 original instrumental tracks. Freeze a trick with Photo mode and save the frame.
 
-This is a playable early release. The campaign is compact. The 10–15 hour story target is a longer-term goal. Community exchange currently uses text codes and [GitHub Discussions](https://github.com/nearbycoder/afterglow-circuit/discussions). Records are local. See [release notes](CHANGELOG.md) and the [roadmap](docs/roadmap.md).
+This is a playable early release. The campaign is compact. The 10–15 hour story target is a longer-term goal. Community exchange uses route and print codes, `.acghost` files and [GitHub Discussions](https://github.com/nearbycoder/afterglow-circuit/discussions). Records are local. See [release notes](CHANGELOG.md) and the [roadmap](docs/roadmap.md).
 
 [![A ride through the bay](website/public/stills/ride-1.webp)](https://nearbycoder.github.io/afterglow-circuit/play/)
 

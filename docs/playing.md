@@ -94,12 +94,21 @@ Drift into a corner with Slide. At speed, press brake and Slide together for a t
 - **Routes** records the current start point. Add gates at least three metres apart. Choose rules and a time, give the route a name and save it. A line can have up to 42 points including the start. Import and export codes directly from Routes or the studio. Sharing a code is your choice.
 - **Photo mode** freezes the current frame and gives you an orbit camera, lens, exposure and composition controls. Hide the controls before framing if needed.
 
+## Trade a ghost
+
+1. Finish a gated route. Choose **Save best ghost** on the results screen. To share it later, open **Routes → Ghost races**, pick a line under **My bests** and select **Save ghost file**.
+2. Give the `.acghost` file to another player. It includes the rider, poses and timing. A custom line also includes its title, rules and gate positions. Your prints, outfit changes, settings and other records stay private.
+3. On the other device, choose **Routes → Ghost races → Open ghost file** or drop the file in that section. Check the title, rider and time. Story routes become available when you reach that call.
+4. Select **Race ghost**. Check your lead or gap at each gate. Use **Retry ghost**, R, the right stick click or the touch retry button for another run against the same rider. Guest races leave your personal bests and story progress alone.
+
+**Keep route** copies just the custom line into your route book. You can race a guest with a full book. **Remove** or reloading drops the guest and leaves any kept route in place. No one uploads a recording for you. These files are for friendly races.
+
 ## Comfort, performance and saves
 
 Start with Arcade and Standard assist. Easy gives more time and room for landings. Wide assist and automatic balance can be selected independently. Settings also provides steering response, controller dead zone, camera sensitivity, inverted tilt, rumble, contrast and reduced motion. Switch to Low if the GPU struggles. A renderer change needs a reload. High refresh displays can run uncapped.
 
 Auto graphics can lower resolution and draw fewer distant details on slow devices. The menus and prompts stay at display resolution. A fixed graphics preset overrides automatic changes. Hardware graphics acceleration is recommended.
 
-Progress lives in this browser on this site. Open **Settings → Export save** before clearing data or changing devices. Import the JSON on the other device. Preview the number of calls, chips and murals before confirming replacement. This transfers settings, rider looks, art, routes, records and splits. Large ghost recordings stay in the original browser’s IndexedDB. Session-only mode means the browser could not write local storage.
+Progress lives in this browser on this site. Open **Settings → Export save** before clearing data or changing devices. Import the JSON on the other device. Preview the number of calls, chips and murals before confirming replacement. This transfers settings, rider looks, art, routes, records and splits. Ghost recordings stay in the original browser’s IndexedDB. Export them separately from **Routes**. If the recording for an imported time is missing, set a new best on this device to record a fresh ghost. Session-only mode means the browser could not write local storage.
 
 The static release offers **Download city + radio** in Settings on browsers with service workers. Wait for the completion message before going offline. Bookmark the play route. The city and tracks use about 40 MB and the trailer remains online. Removing the download keeps your save. The browser can evict cached data, so keep an exported backup.

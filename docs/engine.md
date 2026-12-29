@@ -69,6 +69,12 @@ The city stream begins with four little-endian uint32 values, magic `0x54434741`
 
 [Profile](../game/save.ts) stores a versioned JSON document in `afterglow-circuit:1` on the current origin. Saves filter invalid local entries. Imported files are validated before an explicit replacement. [Ghost](../game/ghost.ts) stores the best recording in the `tapes` object store of `afterglow-runs`. Samples use 20 Hz, quantized pose channels and an independent outfit. The collision body stays live only for the actual player.
 
+Blood counts race ticks at 120 Hz. Elapsed time and gate splits come from the tick count so a long ride cannot accumulate an error from repeated floating-point addition. [Clock migration](../game/race-clock.ts) recognizes exact readings from the old accumulator and recovers their tick counts for existing records. Saves write the tick count alongside the time.
+
+[Ghost exchange](../game/racefile.ts) uses an `ACG1` header, a little-endian uint32 byte count and up to 8 KiB of UTF-8 JSON. The JSON carries the event ID, rider index, finish and split ticks, and an optional custom course. The body has one pose for every six ticks, rounded up, with a 24-minute limit. Each pose holds 43 little-endian signed 16-bit channels in the order defined by `motion`, `turns` and `states` in [Ghost](../game/ghost.ts). The reader checks lengths, bounds, action IDs, times and positions near each gate. It builds the outfit from the local crew catalog. A recording can be edited and cannot certify a competitive result.
+
+[Exchange](../game/exchange.ts) keeps one visiting ghost in memory. Players may keep its course separately. A guest race compares splits against the file and bypasses the best-time, recording and mission reward writes. A local best uses a recording only when its time and rider still match.
+
 [Radio](../game/audio.ts) owns the Web Audio graph and two streaming decks. A user gesture unlocks playback. Track selection follows the district or the player’s manual choice. Movement, surface and event signals modulate the mix and original synthesized effects. Backgrounding suspends sound. The release worker can store the full music library on request and handles byte-range seeks from local data.
 
 ## Determinism and profiling

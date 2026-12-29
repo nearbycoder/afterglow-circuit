@@ -40,21 +40,23 @@ function report(result:Result){
  }).join('');
  return '<details class="breakdown"><summary>Run breakdown'+(splits?' & gate times':'')+'</summary><dl>'+
   rows.map(([key,n])=>'<div><dt>'+key+'</dt><dd>'+n+'</dd></div>').join('')+
-  '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs best</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
+  '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs '+(result.opponent?'guest':'best')+'</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
 }
 export function dialogue(a:Activity,player:Profile,result?:Result){
- const data=player.data,character=crew[a.speaker];
+ const visitor=result?.opponent;
+ const data=player.data,character=crew[visitor?.skater??a.speaker];
  const old=data.records[a.id],finish=!!result,win=result?.win,free=a.index<0,fest=a.index===51&&win;
  const infinite=a.kind===11;
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
  const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
- const labelText=a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ const draw=visitor&&win&&visitor.clip.duration===result!.elapsed;
+ const labelText=visitor?(draw?'Dead heat':win?'Ghost beaten':'Guest race')+'  /  '+character.nick:a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
-  <div class="caller"><img src="${portrait(a.speaker)}" alt=""><b>${character.name}</b></div>
+  <div class="caller"><img src="${portrait(visitor?.skater??a.speaker)}" alt=""><b>${character.name}</b></div>
   <div class="call">
    <span class="eyebrow">${labelText}</span>
    <h2>${esc(a.title)}</h2>
-   <p class="talk">${win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
+   <p class="talk">${visitor?`Guest time   ${time(visitor.clip.duration)}   /   ${draw?'You crossed on the same tick.':win?'You finished '+(visitor.clip.duration-result!.elapsed).toFixed(2)+' s ahead.':esc(result!.why)+'. Retry to follow the same ghost.'}`:win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
    ${finish?`<div class="results">${[['Time',time(result!.elapsed)],['Score',number(result!.score)],['Chain',String(result!.chain)],['Rep','+'+result!.rep]].map(([name,n])=>`<div>${name}<strong>${n}</strong></div>`).join('')}</div>`:
    `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite||a.steps?'No time limit':shortTime(seconds)}</b>
    <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
@@ -62,11 +64,13 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
    ${finish?report(result!):''}
    ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
    <div class="row actions-call">
-   ${finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
+   ${!visitor&&finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
    ${finish&&a.drill?b('trickbook','Trick book →','main-action'):finish&&a.steps?b('advance',nextLesson(a)?'Next lesson →':'All lessons','main-action'):''}
-   ${b('start',finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps?'main-action':'soft')}
-   ${old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
+   ${b('start',visitor?'Retry ghost':finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps||visitor?'main-action':'soft')}
+   ${!visitor&&old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
+   ${visitor?b('tab-Routes','Ghost races'):old&&a.gates.length&&old.splits?.length?b('saveghost','Save best ghost'):''}
    ${b('resume',finish?'Free roam':'Back to city')}</div>
+   <p class="race-info" role="status"></p>
   </div></article>`;
 }
 
@@ -186,7 +190,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${select('Track',tracks.map(x=>x.title),radio.index,'radio')}
  <h3>Tools</h3><div class="row">${b('fullscreen','Fullscreen')}${b('profiler','Telemetry')}${b('backup','Export save')}${b('restore','Import save')}${b('defaults','Defaults')}</div>
  <input id="save-file" type="file" hidden accept=".json,application/json" aria-label="Choose an Afterglow save">
- <p>Back up progress, artwork, routes, records and controls. Ghost recordings stay on this device.</p>
+ <p>Back up progress, artwork, routes, records and controls. Save ghost files separately in Routes.</p>
  <div id="save-check" hidden><h3>Replace this save?</h3><p id="save-info"></p>
  <div class="row">${b('restoreCancel','Keep current save')}${b('restoreApply','Replace & reload')}</div></div>
  <p id="setting-note" aria-live="polite">${radio.fault?'Audio unavailable on this device.':''}</p>${offlinePanel()}</div>

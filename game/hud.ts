@@ -214,7 +214,7 @@ export class HUD{
    f.job.classList.remove('urgent');
   }else if(a){
    set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):
-    shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
+    (run.opponent?'Vs '+crew[run.opponent.skater].nick+'  /  ':'')+shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
    set(f.mission,a.title);set(f['job-info'],run.describe());
    f.job.classList.toggle('urgent',a.kind!==11&&c[C.limit]-c[C.elapsed]<10);
   }else{

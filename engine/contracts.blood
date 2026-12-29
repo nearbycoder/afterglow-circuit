@@ -43,6 +43,7 @@ pub struct Contract {
     pub stage_count: f32 = 0.0
     pub last_bank: f32 = 0.0
     pub best_chain: f32 = 0.0
+    pub ticks: f32 = 0.0
 }
 
 priv fn pursue(mut c: Contract,p:Rider) {
@@ -69,7 +70,10 @@ pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
         c.damage=p.fail_count
         return
     }
-    c.elapsed+=DT
+    // Whole ticks stay exact for over 38 hours. Accumulating the rounded
+    // fraction 1/120 per step can lead a long ghost by more than a second.
+    c.ticks+=1.0
+    c.elapsed=c.ticks/120.0
     c.points=p.bank+p.combo
     c.best_chain=c.best_chain.max(p.chain)
     let jumped=p.jump_count!=c.last_jump
@@ -185,9 +189,18 @@ test "a roof installation cannot be claimed from the pavement" {
     assert c.outcome==1.0
 }
 
+test "long route splits stay aligned with the replay sampling clock" {
+    let c=Contract {launch:1.0,limit:1100.0,ticks:115199.0}
+    let course=[Gate { x:45.0 }]
+    contract(mut c,Rider {},course,0)
+    assert c.elapsed==960.0
+    for _ in 0..120 { contract(mut c,Rider {},course,0) }
+    assert c.elapsed==961.0
+}
+
 test "a pursuit recognises losing the tail on rails" {
     let p=Rider {}
-    let c=Contract { launch:1.0,kind:7.0,elapsed:4.0,alert:0.92 }
+    let c=Contract { launch:1.0,kind:7.0,ticks:480.0,elapsed:4.0,alert:0.92 }
     let course=[Gate { y:5.0,x:42.5 }]
     p.mode=RAIL
     for _ in 0..260 { contract(mut c,p,course,0) }

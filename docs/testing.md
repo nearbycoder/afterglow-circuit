@@ -32,6 +32,8 @@ ROSTER=1 node tools/node.mjs tests/stamps.ts
 ROSTER=1 node tools/node.mjs tests/framing.ts
 node tools/node.mjs tests/rig.ts
 node tools/node.mjs tests/ghost.ts
+node tools/node.mjs tests/race-clock.ts
+node tools/node.mjs tests/racefile.ts
 node tools/node.mjs tests/cables.ts
 node tools/node.mjs tests/residents.ts
 node tools/node.mjs tests/profile.ts
@@ -43,6 +45,8 @@ node tools/node.mjs tests/endless.ts
 ```
 
 `LIVE=1` includes moving objects. `STORY=1` preserves progression between calls. `ALL=1` reports every finish. `SECONDS_PER` changes the pilot’s maximum observation time for a long course. Test an edited landing by hand as well.
+
+[Gate recordings](../tests/lines.ts) cover 87 gated events across 12 riders. The full run writes and reads 1,044 files and compares every packed pose and split. [Guest races](../tests/racefile.ts) check a win, loss and exact tie, profile isolation, wrong-rider recordings and malformed files. [Clock migration](../tests/race-clock.ts) follows a 24-minute ride from an earlier build through a save and reload.
 
 ## Browser tests
 
@@ -68,6 +72,8 @@ The browser suite exercises first launch, movement, the 3D trick book, stamps ac
 Run `npm run desktop` and then `bash tools/test-desktop.sh` in a Linux desktop session. The check uses temporary storage, accelerates above 18 km/h, opens a 3D preview, practices a front flip and verifies the saved move and record. It fails if the desktop package includes the browser kernel.
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
+
+[Two-player exchange](../tests/browser/exchange.spec.ts) transfers a custom route through the actual download and file picker, replaces the active save with confirmation, keeps a line by touch and runs a rematch with an emulated Xbox pad.
 
 ## Profiling
 

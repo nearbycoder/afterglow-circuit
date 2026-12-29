@@ -18,6 +18,7 @@ import { Run } from './mission';
 import { Atlas } from './map';
 import { Radio } from './audio';
 import { Photo } from './photo';
+import type {Opponent} from './racefile';
 import { Menu } from './menu';
 import { Markers } from './marks';
 import { HUD } from './hud';
@@ -102,9 +103,9 @@ export async function start(root:HTMLElement){
   lastGood=[pos[0],pos[1],pos[2],yaw];
   playback.ready=false;camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
- const reset=(zone:number,event?:Activity,replay=false,initial=false,pier=false,mark?:Mark)=>{
+ const reset=(zone:number,event?:Activity,replay:boolean|Opponent=false,initial=false,pier=false,mark?:Mark)=>{
   bankChanges();here=zone;hud.onZone(zone,true);
-  bank=distance=0;k.rider.set(mark?.approach??R0);run.event=undefined;markers.practice=mark;
+  bank=distance=0;k.rider.set(mark?.approach??R0);run.event=undefined;run.opponent=undefined;markers.practice=mark;
   if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
   if(mark){
    const p=mark.approach;
@@ -118,7 +119,7 @@ export async function start(root:HTMLElement){
   safeAge=0;markers.near=-1;
   if(!initial)hud.notice(mark?'Back on your line':event?event.title:districts[zone].name,mark ? .9 : 2);
  };
- const go=async(zone:number,event?:Activity,ghost=false,pier=false)=>{
+ const go=async(zone:number,event?:Activity,ghost:boolean|Opponent=false,pier=false)=>{
   menu.busy=true;input.clear();
   if(!city.zones.has(zone))progress(57,'Catching the tram to '+districts[zone].name+'…');
   try{
@@ -133,7 +134,7 @@ export async function start(root:HTMLElement){
  // never feed buffered taps from the old line into the new one.
  const restart=()=>{
   const event=run.event,mark=event?undefined:markers.practice;
-  reset(event?.zone??mark?.zone??here,event,run.replay,false,false,mark);
+  reset(event?.zone??mark?.zone??here,event,run.opponent??run.replay,false,false,mark);
   if(menu.open)menu.close();
   else input.discardEdges();
   last=performance.now();debt=0;
