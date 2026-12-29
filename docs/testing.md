@@ -25,6 +25,14 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. The checks flag a zoom of more than two metres in one sample or a camera distance below 1.2 metres on the standard event lines. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
 
+[Replay tests](../tests/history.ts) wrap the eight-second buffer four times, check every half tick and compare the original rider, contract and colliders after playback. [Crowd tests](../tests/crowd.ts) compare the two layouts for moving-scene output in all seven districts. The [browser replay test](../tests/browser/history.spec.ts) performs a real trick, switches among keyboard, Xbox and touch, checks camera angles, saves a picture and resumes the paused contract.
+
+```sh
+node tools/node.mjs tests/history.ts
+node tools/node.mjs tests/crowd.ts
+npm run test:browser -- history.spec
+```
+
 ## Reproducing a ride
 
 [The pilot](../tests/lines.ts) supplies a virtual analog stick and button inputs to the actual kernel. [Approach waypoints](../tests/rides.ts) let the pilot take a ramp or route around a block. The pilot gets no position corrections, skipped gates or time extensions. Its success shows that an objective is reachable under those inputs. It does not establish that a first-time player will find the route, or that a campaign takes a particular number of hours.

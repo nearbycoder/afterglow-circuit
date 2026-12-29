@@ -8,6 +8,8 @@
 - Twelve local events now start with a crew opponent. Set your own best, watch the gap at every gate and win a star by matching their time. A fresh profile can race immediately.
 - Eight Prism FM radio relays with 43 host challenges across 419 gates. The last route connects all seven districts. Compare your best set of signals and your quickest finish.
 - Timed gate runs bring back collected chips in mint for the same Flow on repeat rides. Ghost races have a fixed finish time.
+- Pull back on a rail to step off and stop. A short jump window stays open after dismounting. Braking cancels boost and automatic catches. The crew recorded fresh lines with the new brake.
+- Replay the last eight seconds in Photo mode, scrub to a trick, change playback speed and save a picture from four angles. People crossing the camera fade during skating and step out of the shot for photos.
 - Wide catches ease the skater and camera onto a rail. A pop off a lower rail lifts the skater on the first tick, including when a catch is still settling.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
 - A 3D trick book with live input prompts, angle and playback controls, 40 practice starts, persistent stamps and a Full Set badge. Grind poses now keep one skate planted through a Unity and grab the lifted boot on a Makio.

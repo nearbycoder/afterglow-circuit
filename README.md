@@ -36,7 +36,7 @@ See [the controls, accessibility options and scoring guide](docs/playing.md) for
 - [Race the crew](docs/playing.md#race-the-crew) straight away. Chase Val through the Old Quarter, then try five circuits and six more sprints on the local event board.
 - Play 52 story calls and 105 local events. Race your best line, [trade a ghost file with a friend](docs/playing.md#trade-a-ghost), draw a custom route or try Endless Flow from any street. Check split times and trick stats after a ride.
 - Find 126 chips, light 21 installations and dress each skater independently. Build layered artwork with the Remix editor. Exchange route and print codes directly.
-- Tune into 21 original instrumental tracks. Freeze a trick with Photo mode and save the frame.
+- Tune into 21 original instrumental tracks. Open [Photo replay](docs/playing.md#photo-replay) to scrub back eight seconds, catch a move from four angles, or save a clean PNG.
 
 This is a playable early release. The campaign is compact. The 10–15 hour story target is a longer-term goal. Community exchange uses route and print codes, `.acghost` files and [GitHub Discussions](https://github.com/nearbycoder/afterglow-circuit/discussions). Records are local. See [release notes](CHANGELOG.md) and the [roadmap](docs/roadmap.md).
 

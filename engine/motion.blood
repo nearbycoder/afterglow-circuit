@@ -292,14 +292,14 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
         return
     }
     if p.bail>0.0 { p.speed=ease(p.speed,3.6,8.0) }
-    else if held&BOOST!=0 && p.flow>0.28 && p.mode!=HANG {
+    else if held&BOOST!=0 && p.flow>0.28 && p.mode!=HANG && gas>= -0.1 {
         p.flow=(p.flow-DT*23.0).max(0.0)
         p.boosted=1.0
         p.boost_m+=p.speed*DT
         p.speed=ease(p.speed.max(11.0),if hot { 33.0 } else { 29.0 },4.3)
     } else if gas< -0.1 {
         let before=p.speed
-        p.speed=(p.speed+gas*DT*(if grounded { 29.0 } else { 7.0 })).max(0.0)
+        p.speed=(p.speed+gas*DT*(if grounded { 29.0 } else if p.mode==RAIL { 21.0 } else { 7.0 })).max(0.0)
         if grounded && gas<= -0.62 && p.pivot_cd<=0.0 {
             p.braking=(p.braking+DT).min(1.0)
             p.brake_loss=(p.brake_loss+before-p.speed).min(5.2)
@@ -489,6 +489,14 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
         p.chain_wait=0.0
         freestyle(mut p,p.chain_gas,p.chain_turn,p.chain_action.to_u32())
     }
+    // Coasting maintains a minimum grind speed. Pulling back through
+    // that speed steps off the rail with a short chance to jump.
+    if p.mode==RAIL && gas< -0.36 && p.speed<5.0 {
+        p.last_rail=p.age
+        p.detach=0.56
+        rise(mut p,0.0,true)
+        p.coyote=0.143*p.tolerance
+    }
     if p.mode==RAIL {
         ride(mut p,shapes)
         return
@@ -523,5 +531,5 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
     p.x+=p.travel.sin()*p.speed*DT
     p.z-=p.travel.cos()*p.speed*DT
     p.y+=p.vy*DT
-    resolve(mut p,shapes,before,held)
+    resolve(mut p,shapes,before,held,gas>= -0.36 || held&GRIND!=0)
 }

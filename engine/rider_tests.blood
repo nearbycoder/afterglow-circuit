@@ -244,3 +244,37 @@ test "turn gain scales a full stick without changing the selected trick" {
     step(mut high,g,0.0,0.5,32,32,0.0)
     assert high.trick==3.0 && low.trick==high.trick
 }
+
+test "braking takes priority over boost and steps off an endless grind" {
+    let ground=[street(),Shape { kind:3.0,y:0.83,z:100.0,h:0.83,d: -100.0 }]
+    for speed in [5.0f32,18.0f32,32.0f32] {
+        let r=Rider { speed,flow:82.0 }
+        step(mut r,ground,0.0,0.0,0,0,0.0)
+        assert r.mode==RAIL
+        let start=r.speed
+        for _ in 0..256 {
+            let before=r.speed
+            step(mut r,ground,-1.0,0.0,BOOST,0,0.0)
+            assert r.speed<=before
+        }
+        assert r.mode==0.0 && r.speed<0.01 && r.rail_count==1.0
+        assert r.fail_count==0.0 && r.boost_m==0.0 && r.z> -start*0.88
+    }
+}
+
+test "braking skips assisted catches but allows an intentional grind and jump" {
+    let strip=[street(),Shape { kind:3.0,y:0.9,z:20.0,h:0.9,d: -60.0 }]
+    let r=Rider { speed:9.0,assist:2.0 }
+    step(mut r,strip,-1.0,0.0,0,0,0.0)
+    assert r.mode==0.0 && r.rail_count==0.0
+    step(mut r,strip,-1.0,0.0,GRIND,0,0.0)
+    assert r.mode==RAIL && r.rail_count==1.0
+    r.speed=5.01
+    step(mut r,strip,0.0,0.0,0,0,0.0)
+    step(mut r,strip,0.0,0.0,0,0,0.0)
+    assert r.mode==RAIL && r.speed>=5.0
+    step(mut r,strip,-1.0,0.0,0,0,0.0)
+    assert r.mode==AIR && r.coyote>0.12
+    step(mut r,strip,-1.0,0.0,0,JUMP,0.0)
+    assert r.jump_count==1.0 && r.vy>8.0
+}

@@ -1,4 +1,5 @@
 import type {Kernel} from './kernel';
+import {Foreground,liveInfo} from './crowd';
 import {R} from './schema';
 import type {Queue} from './mesh';
 import {Zone,type City} from './space';
@@ -8,26 +9,32 @@ export const liveCapacity=4096;
 export class MovingCity {
  pieces:number; bodies:number; info:number;
  backdrop:Zone;
+ crowd=new Foreground();
  constructor(private k:Kernel){
   this.pieces=k.reserve(liveCapacity*80);
   this.bodies=k.reserve(120*32);
-  this.info=k.reserve(8);
+  this.info=k.reserve(liveInfo*4);
   const n=k.e.ac_harbor(this.pieces,liveCapacity);
   if(!n)throw Error('Harbor mesh capacity exceeded.');
   this.backdrop=new Zone({index:-1,pieces:new Float32Array(k.e.memory.buffer,this.pieces,n*20).slice(),shapes:new Float32Array(0)});
  }
- sample(city:City,q:Queue,time:number,art:readonly number[],limit:number){
+ sample(city:City,q:Queue,time:number,art:readonly number[],limit:number,preview?:Float32Array,screen=0){
+  this.crowd.clear();
   const k=this.k;
-  const p=k.rider;
-  city.collisions(k,p[R.x],p[R.z]);
+  const p=preview??k.rider;
+  // Reconstruct traffic in historical frames without replacing contacts
+  // in the live world or moving the actual player.
+  if(preview)new Float32Array(k.e.memory.buffer,k.display,preview.length).set(preview);
+  else city.collisions(k,p[R.x],p[R.z]);
   for(const zone of city.zones.values()){
    const id=zone.data.index,d=districts[id];
    if(Math.abs(d.x-p[R.x])>144+limit*.7||Math.abs(d.z-p[R.z])>144+limit*.7)continue;
-   const n=k.e.ac_live(k.p,id,time,art[id]||0,this.pieces,liveCapacity,this.bodies,120,this.info,2);
+   const n=k.e.ac_live(preview?k.display:k.p,id,time,art[id]||0,this.pieces,liveCapacity,this.bodies,120,this.info,screen?liveInfo:2);
    if(!n)continue;
    const b=k.e.memory.buffer;
-   const count=new Uint32Array(b,this.info,2)[1];
-   q.add(new Float32Array(b,this.pieces,n*20));
+   const info=new Uint32Array(b,this.info,liveInfo),count=info[1];
+   this.crowd.submit(q,new Float32Array(b,this.pieces,n*20),info,p,screen);
+   if(preview)continue;
    k.world.set(new Float32Array(b,this.bodies,count*8),k.count*8);
    k.count+=count;
   }

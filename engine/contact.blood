@@ -187,7 +187,7 @@ pub fn surface(q: Shape, x: f32, z: f32) -> f32 {
     q.y+q.h*((if q.kind==4.0 { t*t } else { t })-0.5)
 }
 
-pub fn resolve(mut p: Rider, shapes: [Shape], start: V, held: u32) {
+pub fn resolve(mut p: Rider, shapes: [Shape], start: V, held: u32, catch_rail: bool = true) {
     let before=start.y
     let floor_rise=0.0f32
     let was_ground=ground_mode(p.mode)
@@ -278,7 +278,7 @@ pub fn resolve(mut p: Rider, shapes: [Shape], start: V, held: u32) {
     if p.mode==HANG { return }
     // At a crossing, a distant rail at the end of the list must not
     // hide a rideable one. Evaluate each candidate against the same pose.
-    if first_rail<shapes.len() {
+    if catch_rail && first_rail<shapes.len() {
         if first_rail==last_rail {
             if snap(mut p,shapes[first_rail],held) { return }
         } else {

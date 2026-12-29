@@ -21,9 +21,19 @@ The project uses two platform hosts. The browser loads a self-contained Wasm mod
 
 [Contact settling](../engine/motion.blood) moves the visible skater and the camera together. The simulation locks to a rail on the contact tick. A cubic curve brings the previous visible path to the contact over 8–18 ticks, depending on the gap. Jumping interrupts the grind immediately. A downward correction can use at most 74% of upward travel on the first ticks, so a pop off a lower rail is visible at once. Ghosts carry the resulting offsets in their existing pose channels.
 
+A firm brake cancels boost, slows rail travel by up to 21 m/s² and releases the contact as speed falls below 5 m/s. [The contact solver](../engine/contact.blood) skips passive catches while braking. An explicit grind can still request a catch. A dismount leaves 143 ms of jump grace at standard assistance. A lighter pull on a stick can trim speed without dismounting.
+
 The keyboard carries a direction tap through the next simulation step, even if the key comes up between frames. [Carving](../engine/motion.blood) samples a signed turn duration at the midpoint of each 120 Hz step. A release or reversal clears it. The camera, tricks, takeoff and balance keep the original inputs. A stick, touchscreen or deliberate drift skips the keyboard curve. Turn gain multiplies yaw rate after normalization to keep the full slider usable at the edge of the stick.
 
 [PadReader](../game/bindings.ts) applies independent radial dead zones and response curves, then emits a shared frame of edges and held states. [Test sticks](../game/sticks.ts) reads the raw and filtered values of that same frame. Measurements are temporary until accepted. A 450 ms settling period precedes sampling. Each suggested radius covers the peak tilt plus three percentage points, with a minimum of 6%. The panel rejects a large tilt, a moving stick or a controller change. The [floating stick](../game/gesture.ts) measures displacement in CSS pixels and moves its origin by any distance beyond full travel. Contacts that begin on buttons and active camera gestures keep their original owners.
+
+### Photo replay
+
+[RideHistory](../game/history.ts) stores 961 time samples, including both ends of an eight second window at 120 Hz. Each sample holds rider fields, the street clock and weather. A separate interpolation buffer supplies the [photo camera](../game/photo.ts). It finds trick starts from the pose timer and sets a cue near full extension. [Four camera presets](../game/snap.ts) test sight lines against the loaded district shapes. A front view accounts for spins and flips at the selected instant.
+
+[MovingCity](../game/living.ts) rebuilds a preview from the chosen pose in scratch space. It leaves the live collider list, contract, score and player state untouched. The ring resets on placement and stays in memory only. It does not store textures, one-shot particles or other racers.
+
+[Foreground](../game/crowd.ts) stages residents close to the rider until the camera has its final position. The sight line to the rider tests four heights per person. A shared screen-print fade keeps their whole outfit together. After sorting instances by mesh, the draw queue stores up to one quarter of a unit of coverage in the fractional part of the mesh field. The shader rounds back to the integer mesh index. A photo omits a resident who would cover the subject.
 
 ### Live stops
 
@@ -62,7 +72,7 @@ Use [Kernel](../game/kernel.ts) as the calling example. The browser instantiates
 | `ac_pose` | Rider, look, output stamps and detail flag. Returns written stamp count. The host reserves 384 stamps per full rig. |
 | `ac_district` | Zone, stamps, shapes and two uint32 counts. Builds the authored district. |
 | `ac_layout` | Zone, ten-float addition records as one float slice, stamps, shapes and counts. The editor and city baker both call this entry. |
-| `ac_live` | Rider, zone, clock, local light mask, output stamps and shapes, output counts. Generates moving traffic and interactive structures. |
+| `ac_live` | Rider, zone, clock, local light mask, output stamps and shapes, output counts. Generates moving traffic and interactive structures. Two words report stamp and shape counts. With a 68-word buffer, word 2 counts residents and words 3 onward give consecutive start and end offsets in stamps. |
 | `ac_walks` · `ac_neighbors` | Sample eight resident path positions by zone and phase, or emit the twelve resident looks into a caller-owned array. |
 | `ac_harbor` | Fills backdrop stamps. The game shares these across streamed districts. |
 | `ac_finish` | Material index, square edge in pixels and output byte slice. Returns bytes of RGBA surface data. |

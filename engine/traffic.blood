@@ -186,7 +186,7 @@ pub fn live(p:Rider,id:u32,t:f32,active:u32,mut out:[Stamp],mut shapes:[Shape],m
     if id==2 && r.z> -49.0 { pier_wheel(mut scene,t) }
     if id==4 { pumping(mut scene,r,t) }
     if id==6 { updraft_live(mut scene,r,t) }
-    neighbors(mut scene,r,id,t,active)
+    neighbors(mut scene,r,id,t,active,mut meta)
     light_route(mut scene,id,t,active)
     scene.move_to(dist)
     scene.submit(mut out,mut shapes,mut meta)

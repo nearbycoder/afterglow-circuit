@@ -17,6 +17,7 @@ import { Profile } from './save';
 import { Run } from './mission';
 import { Atlas } from './map';
 import { Radio } from './audio';
+import {RideHistory} from './history';
 import { Photo } from './photo';
 import {loadPacer} from './pacer';
 import type {Opponent} from './racefile';
@@ -55,6 +56,7 @@ export async function start(root:HTMLElement){
  const living=new MovingCity(k),sparks=new Sparks(),run=new Run(k,player),radio=new Radio(player,initial);
  const atlas=new Atlas(city,run),markers=new Markers(city,run,sparks);
  const q=new Queue(),camera=new Chase(),events=new AbortController();
+ const history=new RideHistory();
  const playback=new Playback(),gate=new FrameGate(),wardrobe=new FrameGate();
  const input=new Input(canvas,events.signal),hud=new HUD(ui,input,radio,markers,atlas);
  const redraw=(sheet:number,d:Design)=>{
@@ -104,7 +106,7 @@ export async function start(root:HTMLElement){
  const place=(pos:number[],yaw=0)=>{
   const p=k.rider;
   p[R.x]=pos[0];p[R.y]=pos[1];p[R.z]=pos[2];p[R.yaw]=p[R.travel]=yaw;
-  lastGood=[pos[0],pos[1],pos[2],yaw];
+  lastGood=[pos[0],pos[1],pos[2],yaw];history.clear();
   playback.ready=false;camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
  const reset=(zone:number,event?:Activity,replay:boolean|Opponent=false,initial=false,pier=false,mark?:Mark,pacer?:Opponent)=>{
@@ -166,7 +168,7 @@ export async function start(root:HTMLElement){
   if(done&&!run.event)radio.follow(here,false,true);
   player.save();
  };
- const photo=new Photo(hud,camera,events.signal);
+ const photo=new Photo(hud,camera,history,events.signal);
  const menu=new Menu(hud,{go,restart,set,fullscreen,print,photo:()=>photo.open(),renderer:()=>gfx.name});
  reset(initial,undefined,false,true,pierStart);set();
  if(player.error)hud.notice(player.error,8);
@@ -226,7 +228,9 @@ export async function start(root:HTMLElement){
   const dt=Math.min(.125,wallDelta);
   if(photo.active){
    debt=0;last=now;sincePaint=0;gate.reset();
-   if(!photo.dirty||document.hidden)return;
+   if(document.hidden)return;
+   photo.advance(dt);
+   if(!photo.dirty)return;
   }else if(menu.open||menu.busy||document.hidden){
    debt=0;last=now;sincePaint=0;gate.reset();
    if(!menu.hasModel||document.hidden)return;
@@ -257,15 +261,18 @@ export async function start(root:HTMLElement){
   const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   q.clear();
-  let view:Float32Array;
+  let view:Float32Array,shotTime=worldTime;
   let p=k.rider;
   if(photo.active){
    const limit=conserve?108:[0,141,192,247,315][quality];
-   living.sample(city,q,worldTime,lights,limit);
-   if(photo.subject)q.add(k.figure());
-   view=photo.view(k,w/h,day,rain);
+   const sample=photo.replay.enabled?history.frame(photo.replay.cursor):undefined;
+   if(sample){p=sample.pose;shotTime=sample.time}
+   living.sample(city,q,shotTime,lights,limit,p,photo.subject?photo.range+Math.abs(photo.pan)+2:0);
+   if(photo.subject)q.add(k.figure(sample?.pose));
+   view=photo.view(k,w/h,sample?.day??day,sample?.rain??rain,sample?.pose);
+   living.crowd.draw(q,view,p,true);
    living.backdrop.draw(q,view,550);city.draw(q,view,limit);
-   if(photo.subject)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
+   if(photo.subject&&!sample)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
   }else if(menu.hasModel){
    view=menu.tab==='Tricks'?menu.book.render(q,w/h,now,menu.angle,menu.elevation):wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
   }else{
@@ -286,7 +293,7 @@ export async function start(root:HTMLElement){
     if(!data.seen.includes('district-'+zone)){data.seen.push('district-'+zone);k.e.ac_reward(k.p,56,242)}
    }
    const limit=conserve?108:[0,141,192,247,315][quality];
-   living.sample(city,q,worldTime,lights,limit);
+   living.sample(city,q,worldTime,lights,limit,undefined,show?13:0);
    if(!p.length)p=k.rider;
    const go=input.gas>0||(input.pending?.gas??0)>0||input.pressed!==0||input.held!==0;
    const ticks=Math.floor(debt/fixedStep);
@@ -304,6 +311,7 @@ export async function start(root:HTMLElement){
     k.step(action?.gas??input.gas,action?.turn??input.turn,input.held|input.pressed,input.pressed,steer);
     if(run.event)run.tick(lights[run.event.zone],go,p);
     input.consume();debt-=fixedStep;
+    history.push(p,worldTime-debt,day,rain);
     if(run.event&&run.state[C.outcome])break;
    }
    if(stops<run.signals.length){
@@ -342,7 +350,7 @@ export async function start(root:HTMLElement){
    view=camera.update(k,input,dt,w/h,smooth);
    view[40]=day;view[41]=rain;view[42]=settings.reduced?0:smooth[R.thrust]+Math.max(0,p[R.speed]-18)*.036;
    view[43]=settings.reduced?0:radio.peak;
-   if(show){living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure(smooth))}
+   if(show){living.crowd.draw(q,view,smooth);living.backdrop.draw(q,view,550);city.draw(q,view,limit);q.add(k.figure(smooth))}
    if(!p.length){p=k.rider;view=k.camera}
    markers.sample(q,p,worldTime,dt,here);
    if(show)run.draw(q,smooth,worldTime,debt-fixedStep);
@@ -361,7 +369,7 @@ export async function start(root:HTMLElement){
    if(worldTime-savedAt>11){player.save();savedAt=worldTime}
   }
   if(!show)return;
-  view[35]=worldTime;
+  view[35]=photo.active?shotTime:worldTime;
   view[44]=w;view[45]=h;view[46]=shadow;view[47]=[0,.78,.94,1,1.25][quality];
   configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.hasModel);
   gfx.draw(view,q);

@@ -26,7 +26,7 @@ const lines:Line[]=[
  [-2.6,16.8,{1:Spin,7:Jump}],
  [ 2.5,17.8,{1:Special,4:Spin,7:Flip}],
  [-2.6,11.9,{2:Special,5:Flip,8:Grab}],
- [ 2.6,14.3,{1:Grab,4:Spin,6:Manual}],
+ [ 2.6,14.27,{1:Grab,4:Spin,6:Manual}],
  [-2.7,17.2,{2:Grab,5:Manual,8:Spin}],
  [ 2.5,14.8,{1:Flip,3:Manual,6:Spin}]
 ];
@@ -62,7 +62,11 @@ for(const a of races){
   if(process.env.TRACE===name&&(i%15===0||tap)){
    console.log(name,(i/30).toFixed(1),n,mode,tap,Math.round(speed),yaw.toFixed(1),Math.round(dx),Math.round(dz));
   }
-  b.step([gas/unit,steer/unit,hold,tap]);
+  // Light backward pressure trims speed on a rail. Pulling further
+  // would dismount before the jump into the next turn.
+  const throttle=gas/unit;
+  const trim=mode===2&&throttle<-.1?Math.min(-.101,throttle/3):throttle;
+  b.step([trim,steer/unit,hold,tap]);
  }
  const result=b.run.finish();
  const p=b.p;

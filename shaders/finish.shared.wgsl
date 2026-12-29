@@ -83,6 +83,12 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
     let dist:f32=length(cam.eye.xyz-p);
     let sun:vec3f=normalize(vec3f(.62,1.,.44));
     if (mirrored&&(m==8||p.y<cam.fx.z-.02)){discard;}
+    // Nearby residents share a single screen-print fade across every part.
+    if (!mirrored&&params.w>f32(model)){
+        let visibility:f32=1.-4.*(params.w-f32(model));
+        let ink:vec2f=floor(pixelCoord);
+        if (fract(ink.x*.5+ink.y*.25+floor(ink.x*.5)*.125)>=visibility){discard;}
+    }
     // Only moving traffic uses a negative layer. Cut away the part that
     // crosses the sight line with a screen-print edge. Carriages keep
     // their full collisions, shadows, reflections and photo silhouettes.

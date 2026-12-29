@@ -5,9 +5,9 @@ export const clamp=(x:number,a:number,b:number)=>Math.min(b,Math.max(a,x));
 export const damp=(x:number,y:number,k:number,dt:number)=>x+(y-x)*(1-Math.exp(-k*dt));
 export const angle=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
 
-// Horizontal distance along a camera boom. A bank is quadratic in
+// Distance along a camera boom. A bank is quadratic in
 // local coordinates, so its bounding box alone would hide the street.
-function boom(shapes:Float32Array,end:number,x:number,y:number,z:number,ax:number,ay:number,az:number,limit:number){
+export function boom(shapes:Float32Array,end:number,x:number,y:number,z:number,ax:number,ay:number,az:number,limit:number){
  const pad=.124;
  for(let i=0;i<end;i+=8){
   const kind=shapes[i];

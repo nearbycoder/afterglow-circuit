@@ -104,6 +104,8 @@ You can earn **Bay to bay** for finishing every relay and **No dead air** for a 
 
 Every district is connected on footways or bridges. If a download fails at a border, your skater holds speed and the job clock pauses. Reconnect to resume, or use the map to travel back. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.
 
+A light pull back on the stick trims speed on a grind. Hold S or pull further to brake, step off the rail and stop. Jump just as you leave the rail for a late pop. Braking overrides Boost and skips automatic rail catches. Hold Grind if you want to catch one deliberately. Coasting keeps your grind going.
+
 Drift into a corner with Slide. At speed, press brake and Slide together for a tight half-turn. A wall ride begins when you skim a wall in the air, and another jump kicks you away. Leave the ground just before short obstacles for a vault. Use the directional control when doing tricks. The four air families each respond to neutral, left, right, forward, back, forward-left, forward-right and a backward diagonal. The same trick buttons do different moves on a rail.
 
 ## Your city
@@ -112,7 +114,26 @@ Drift into a corner with Slide. At speed, press brake and Slide together for a t
 - **Remix** opens the sketchbook. In a mint circle you can also install your design. The three panels in a district power different pieces of the route. Find them on the map. Installing a new print at a lit site replaces its artwork.
 - **Crew** lets you rotate the live rider and inspect their head, outfit and skates. Change riders or individual pieces. Rep comes from chips, installations and completed events. Try the personal print in the back graphics.
 - **Routes** records the current start point. Add gates at least three metres apart. Choose rules and a time, give the route a name and save it. A line can have up to 42 points including the start. Import and export codes directly from Routes or the studio. Sharing a code is your choice.
-- **Photo mode** freezes the current frame and gives you an orbit camera, lens, exposure and composition controls. Hide the controls before framing if needed.
+- **Photo mode** freezes the ride. Open the lens to change height, field of view, exposure, weather or lighting. Save PNG exports just the picture.
+
+## Photo replay
+
+After a good jump, open **Ride → Photo mode → Replay**, or press O then T. The camera starts on a recent trick when possible. Mint diamonds mark poses, catches and landings. Change the angle to see your skater from the front, side, above or behind. You can still orbit and zoom.
+
+| Action in Photo mode | Keyboard or mouse | Xbox layout | Touch |
+| --- | --- | --- | --- |
+| Replay or current pose | T | Click left stick | Replay or Live pose |
+| Pick a frame | Drag the timeline, comma or period for single steps | Move left stick sideways | Drag the timeline |
+| Move between highlights | [ or ] | D-pad left or right | Triangle buttons |
+| Play or pause | Space | A | Play or Pause |
+| Quarter, half or full speed | Click the speed | D-pad up or down | Tap the speed |
+| Cycle camera angles | C | Click right stick | Angle or current angle name |
+| Orbit and zoom | Drag and scroll | Right stick and triggers | Swipe and pinch |
+| Hide and restore controls | B | Y | Hide, then tap the scene |
+| Save a picture | Enter | X | Save PNG |
+| Resume skating | Escape or O | B | × |
+
+The camera remembers up to eight seconds of skating in memory. Respawning, traveling or starting a new ride clears that history. The game clock, score and gates stay paused. Closing the camera takes you back to the spot where you opened it. Replay uses your current skater, clothes and wall art, with traffic and residents at the recorded street time. Loose sparks and racing ghosts stay out of the replay. Only the pictures you choose to save leave the game.
 
 ## Race the crew
 

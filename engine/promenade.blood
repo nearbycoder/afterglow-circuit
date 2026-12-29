@@ -92,7 +92,11 @@ pub fn walk_sample(zone:u32,phase:f32,mut out:[V]) -> u32 {
     for i in 0..8 { out[i]=stroll(list[i],phase*perimeter(list[i])).p }
     8
 }
-priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
+priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32,mut meta:[u32]) {
+    // Extended live buffers carry one span for each pedestrian or skater.
+    // The host can frame around the complete person, including held props.
+    let spans=0u64
+    if meta.len()>=4 { meta[3]=s.pieces.len().to_u32() }
     let list=walks(zone)
     for group in 0..8 {
         let path=list[group]
@@ -125,7 +129,12 @@ priv fn neighbors(mut s:Scene,r:Rider,zone:u32,t:f32,status:u32) {
             } else {
                 passerby(mut s,r,root,look,t,distance/1.328,!party,d,role)
             }
+            if spans+4<meta.len() {
+                meta[4+spans]=s.pieces.len().to_u32()
+                spans+=1
+            }
         }
     }
+    if meta.len()>2 { meta[2]=spans.to_u32() }
 }
 
