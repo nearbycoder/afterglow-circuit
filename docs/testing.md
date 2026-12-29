@@ -7,7 +7,9 @@ npm test
 npm run test:roster
 ```
 
-The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, keyboard and controller remapping, 24 speed and heading checks for practice marks, 84 untimed chains with retries and bails, replay tests, cable rides, rail clearance, pedestrian sampling all 157 story and local events, and all 12 lessons at five input delays with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, keyboard and controller remapping, 24 speed and heading checks for practice marks, 84 untimed chains with retries and bails, replay tests, cable rides, rail clearance, pedestrian sampling, all 157 story and local events, and all 12 lessons at five input delays with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+
+[Input response](../tests/response.ts) dispatches 1,440 quick jumps across keyboard, mouse, touch, and gamepad listeners, ten display frequencies, three simulation speeds and twelve timing offsets. Each must trigger once on the next Blood tick. This test starts at input dispatch. It excludes hardware, browser sampling delays and screen presentation. The mixed-input browser test also checks a held stick during a mouse gesture, keyboard braking, and avoiding duplicate jumps on a device change. F3 shows both axes, total jumps and the held action mask in hexadecimal.
 
 [Lesson runs](../tests/lessons.ts) use the ordinary skating controller with no position edits. The pilot waits 4, 7, 12, 17 or 23 frames at 30 Hz before responding to each new step. The full matrix includes 720 runs, separate from the 1,884 story and local rides.
 

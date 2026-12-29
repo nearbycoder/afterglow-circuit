@@ -115,3 +115,26 @@ test('mouse steering, free look, middle jump, focus-safe keyboard and alternate 
  await page.keyboard.press('Escape');await expect(page.locator('#pause')).toBeHidden();
  expect(errors).toEqual([]);
 });
+
+test('mixed input keeps the push, admits a brake and leaves a held jump alone',async({page},info)=>{
+ const {sample}=await xbox(page);
+ const errors=await launch(page,mode(info.project.name));
+ const hud=page.locator('#ui'),stats=page.locator('#stats');
+ const stick=[0,-1,0,0];
+ await page.keyboard.press('F3');
+ await sample([B.A],stick);
+ await expect(stats).toContainText('jumps 1');
+ await page.mouse.move(505,378);await page.mouse.down({button:'right'});
+ await page.mouse.move(620,338,{steps:2});await page.mouse.up({button:'right'});
+ await expect(hud).toHaveAttribute('data-device','keyboard');
+ await expect(stats).toContainText('push 1.00');
+ await expect(stats).toContainText('held 1');
+ await page.keyboard.down('s');await expect(stats).toContainText('push -1.00');
+ await page.keyboard.up('s');await expect(stats).toContainText('push 1.00');
+ await sample([B.A,B.X],stick,5);
+ await expect(hud).toHaveAttribute('data-device','xbox');
+ await expect(stats).toContainText('held 21');
+ await expect(stats).toContainText('jumps 1');
+ await sample();await expect(stats).toContainText('held 0');
+ expect(errors).toEqual([]);
+});

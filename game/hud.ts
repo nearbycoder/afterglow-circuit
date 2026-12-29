@@ -254,6 +254,6 @@ export class HUD{
   if(hint!==this.state){f.hint.innerHTML=hint;this.state=hint}
   f.hint.hidden=!hint;
   f.stats.hidden=!this.profile;
-  if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]} • cam ${(4.85+this.input.zoom).toFixed(2)} m`);
+  if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]} • cam ${(4.85+this.input.zoom).toFixed(2)} m\npush ${this.input.gas.toFixed(2)} • turn ${this.input.turn.toFixed(2)} • jumps ${p[R.jump_count]} • held ${this.input.held.toString(16)}`);
  }
 }

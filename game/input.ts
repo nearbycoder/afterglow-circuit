@@ -13,7 +13,8 @@ function controllers(){
  catch{return []} // Embeds can explicitly disable Gamepad via Permissions Policy.
 }
 export class Input {
- keys=new Set<string>();
+ private keys=new Set<string>();
+ private keyboard=new Map<string,string>();
  touch=new Map<number,string>();
  buttons=new Map<number,HTMLElement>();
  reader=new PadReader();
@@ -40,7 +41,7 @@ export class Input {
  deviceChange:(next:Device)=>void=()=>{};
  disconnected=()=>{};
  unlock:()=>void=()=>{};
- private priorPad=0;
+ private padRiding=false;
  private padSuppress=0;
  private queued=new IntentQueue();
  get pending(){return this.queued.first}
@@ -59,10 +60,14 @@ export class Input {
  }
  private sampleAxes(){
   const {x,y}=this.reader.value;
+  // A physical hold survives a change of HUD glyphs. Override just the
+  // axis with a key down, so a keyboard brake can cut a held stick push.
   const down=(a:string,b:string)=>+(this.keys.has(a)||this.keys.has(b));
-  this.turn=clip((down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+(this.gamepad?x:0)+this.joyX)*this.turnRate);
+  const left=down('KeyA','ArrowLeft'),right=down('KeyD','ArrowRight');
+  const forward=down('KeyW','ArrowUp'),back=down('KeyS','ArrowDown');
   const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
-  this.gas=clip(down('KeyW','ArrowUp')-down('KeyS','ArrowDown')-(this.gamepad?y:0)+push);
+  this.turn=clip((left||right?right-left:(this.padRiding?x:0)+this.joyX)*this.turnRate);
+  this.gas=forward||back?forward-back:clip(push-(this.padRiding?y:0));
   this.queued.brake(this.gas,this.turn);
  }
  private push(bits:number){
@@ -75,8 +80,8 @@ export class Input {
   const opts={signal};
   window.addEventListener('keydown',e=>{
    if(e.metaKey||e.ctrlKey||e.altKey)return;
-   this.using('keyboard');
    const menu=this.isMenu();
+   if(!e.repeat)this.using('keyboard');
    if(menu&&this.captureKey){
     e.preventDefault();e.stopImmediatePropagation();
     if(!e.repeat)this.captureKey(e.code);
@@ -94,13 +99,21 @@ export class Input {
    if(!e.repeat||(menu&&code.startsWith('Arrow'))){
     this.unlock();this.command(code);
     if(!menu&&!this.isMenu()){
-     if(!this.keys.has(code))this.push(controls[code]);
+     if(!this.keyboard.has(e.code))this.push(controls[code]);
+     this.keyboard.set(e.code,code);
      this.keys.add(code);
      if(steerKeys.has(code))this.sampleAxes();
     }
    }
   },opts);
-  window.addEventListener('keyup',e=>this.keys.delete(this.layout.code(e.code)),opts);
+  window.addEventListener('keyup',e=>{
+   const code=this.keyboard.get(e.code);
+   if(!code)return;
+   this.keyboard.delete(e.code);
+   // Both Shift keys and the alternate trick bindings can share one action.
+   for(const held of this.keyboard.values())if(held===code)return;
+   this.keys.delete(code);
+  },opts);
   window.addEventListener('blur',()=>this.clear(),opts);
   // Removing the gamepad footer on pointerdown can move a button out
   // from under a finger before click is delivered. Finish the gesture first.
@@ -231,7 +244,7 @@ export class Input {
   if(document.hidden)return;
   const pad=this.reader.poll(controllers(),dt),frame=this.reader.value;
   this.actuator=pad?.vibrationActuator;
-  if(this.reader.unplugged&&this.gamepad){
+  if(this.reader.unplugged&&(this.gamepad||this.padRiding)){
    this.clear();this.using(matchMedia('(pointer:coarse)').matches?'touch':'keyboard');this.disconnected();return;
   }
   if(this.reader.moved){this.using('xbox');this.unlock()}
@@ -239,12 +252,14 @@ export class Input {
   let physical=frame.bits&~this.padSuppress;
   const mode=this.isMenu();
   if(mode){
-   this.priorPad=0;
+   this.padRiding=false;
    if(pad&&this.gamepad)this.navigate(frame);
    return;
   }
-  let held=0,buttons=0;
-  if(pad&&this.gamepad){
+  let held=0,buttons=0,pressed=0;
+  const active=!!(physical||frame.x||frame.y||frame.rx||frame.ry);
+  this.padRiding=!!pad&&(this.gamepad||this.padRiding&&active);
+  if(this.padRiding){
    // Tap View for the map. A vertical stick movement while held instead
    // adjusts the camera and consumes the tap, including at the limits.
    if(button(frame.edge&physical,Button.View))this.viewHeld=true;
@@ -264,6 +279,7 @@ export class Input {
     if(i===Button.View)continue;
     const slot=this.layout.buttons[i];
     if(button(physical,i))buttons|=padBits[slot];
+    if(button(frame.edge&physical,i))pressed|=padBits[slot];
     if(!padCommand[slot]||!button(frame.edge&physical,i))continue;
     this.command(slot===Button.Down&&this.tracing()?'KeyP':padCommand[slot]);
     if(this.isMenu())return;
@@ -273,9 +289,8 @@ export class Input {
     this.tilt=tiltLimit(this.tilt+frame.ry*dt*1.28*this.sensitivity*(this.invert?-1:1));
     this.orbitTime=.41;
    }
-   this.push(buttons&~this.priorPad);
+   this.push(pressed);
   }
-  this.priorPad=buttons;
   for(const code of this.keys)held|=controls[code]||0;
   for(const code of this.touch.values())held|=controls[code]||0;
   this.held=held|buttons|(this.middle?Action.Jump:0);
@@ -292,10 +307,10 @@ export class Input {
   try{this.actuator.playEffect('dual-rumble',{duration,startDelay:0,strongMagnitude:strength*.7,weakMagnitude:strength})?.catch(()=>{})}catch{}
  }
  clear(){
-  this.keys.clear();this.touch.clear();
+  this.keys.clear();this.keyboard.clear();this.touch.clear();
   for(const el of this.buttons.values())el.classList.remove('held');
   this.buttons.clear();this.resetStick();
-  this.held=this.gas=this.look=this.turn=this.priorPad=this.orbitTime=0;
+  this.held=this.gas=this.look=this.turn=this.orbitTime=0;this.padRiding=false;
   this.gesture.clear();this.viewHeld=this.viewAdjusted=false;
   this.queued.clear();this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
