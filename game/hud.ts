@@ -229,8 +229,9 @@ export class HUD{
    set(f['job-info'],a.drill?(a.drill>=47?'Wall ride':a.drill>=43?'Rail grind':'Clean landing'):steps[i+1]?'Next   →   '+stepName(steps[i+1]):'Last step');
    f.job.classList.remove('urgent');
   }else if(a){
+   const rival=run.opponent??run.pacer;
    set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):
-    (run.opponent?'Vs '+crew[run.opponent.skater].nick+'  /  ':'')+shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':a.stations?'  /  '+(run.signals.length+1)+' of '+a.stations.length:''));
+    (rival?'Vs '+crew[rival.skater].nick+'  /  ':'')+shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':a.stations?'  /  '+(run.signals.length+1)+' of '+a.stations.length:''));
    set(f.mission,run.station?.name??a.title);set(f['job-info'],run.describe());
    f.job.classList.toggle('urgent',a.kind!==11&&c[C.limit]-c[C.elapsed]<10);
   }else{
@@ -242,7 +243,7 @@ export class HUD{
   f.split.hidden=!a||run.gapUntil<=c[C.elapsed];
   if(!f.split.hidden){
    f.split.classList.toggle('ahead',run.gap<=0);
-   set(f.split,(run.gap>0?'+':'−')+Math.abs(run.gap).toFixed(2)+'s  /  ghost');
+   set(f.split,(run.gap>0?'+':'−')+Math.abs(run.gap).toFixed(2)+'s  /  '+(run.pacer?crew[run.pacer.skater].nick:'ghost'));
   }
   f.pulse.hidden=a?.kind!==8;
   if(!f.pulse.hidden){

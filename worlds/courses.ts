@@ -1,3 +1,4 @@
+import {challengers} from './rivals';
 import {relays,type Station} from './relays';
 import {lessons,stepName,type Step} from './lessons';
 import nodes from './landmarks.json' with {type:'json'};
@@ -9,7 +10,7 @@ export type Gate=[x:number,y:number,z:number,radius:number,wall:number];
 export type Activity={
  id:string; title:string; zone:number; speaker:number; line:string; ending:string;
  kind:number; goal:number; target:number; seconds:number; start:Point; yaw:number;
- gates:Gate[]; chapter:number; index:number; drill?:number; steps?:readonly Step[]; stations?:Station[];
+ gates:Gate[]; chapter:number; index:number; drill?:number; rival?:number; steps?:readonly Step[]; stations?:Station[];
 };
 export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Flow trial','Pursuit','Beat session','Skill line','Festival relay','Endless Flow','Crew lesson','Radio relay'] as const;
 export const goals=['Gates','Points','Grind metres','Manual metres','Wall metres','Slide metres','Seconds airborne','Boost metres','Moves in one chain','Air tricks','On-beat jumps','Vinyl chips','Top speed','Metres','Rail catches','Flow'] as const;
@@ -112,8 +113,16 @@ export const sideEvents=extras.flatMap((titles,zone)=>titles.map((title,i)=>{
  if(card[3])card[3]+=Math.floor((card[3]||0)*zone*.085);
  const speaker=[9,2,6,5,3,10,7][zone];
  const intro=advice[card[0]];
- return design('side-'+zone+'-'+i,title,zone,speaker,card,intro,'That one goes on the wall at '+districts[zone].local+'. Come by any time to beat it.')
+ const id='side-'+zone+'-'+i;
+ const match=challengers.find(v=>v.id===id);
+ if(match){
+  const a=design(id,title,zone,match.skater,card,match.invite,match.reply);
+  a.rival=match.skater;return a;
+ }
+ return design(id,title,zone,speaker,card,intro,'That one goes on the wall at '+districts[zone].local+'. Come by any time to beat it.')
 }));
+// Start with the straight Old Quarter sprint before introducing turns.
+export const races=[9,5,3,1,4,8,7,11,2,0,6,10].map(i=>sideEvents.find(a=>a.id===challengers[i].id)!);
 export const activities=[...campaign,...sideEvents,...lessons,...relays];
 // Every district keeps a best line. The launch point belongs to this
 // attempt only, so a new line can start anywhere in free roam.

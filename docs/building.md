@@ -18,6 +18,7 @@ Visit [the site](http://127.0.0.1:4173/) or [the game](http://127.0.0.1:4173/pla
 | Site copy or styles | `npm run dev` for Vinext, `npm run build` for static hosting |
 | Game TypeScript, routes, dialogue, print painters, shaders | `npm run bundle` |
 | Engine, rig, district sources, material functions, additions | `npm run engine && npm run bundle` |
+| Crew race lines or rider tuning after the engine build | `npm run tapes && npm run bundle` |
 | Bloodshot geometry | `npm run assets && npm run engine && npm run bundle` |
 | Printed artwork sources | `bash tools/images.sh` |
 | All generated gameplay inputs, including thumbnails | `npm run rebuild` |

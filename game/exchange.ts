@@ -39,7 +39,7 @@ export class Exchange {
    ${guest}
    <p>Race a friend’s line from a .acghost file. Guest times stay separate from your records.</p>
    <input hidden type="file" id="race-file" accept=".acghost,application/octet-stream">
-   <div class="row">${b('loadghost',g?'Open another ghost':'Open ghost file')}</div>
+   <div class="row">${b('loadghost',g?'Open another ghost':'Open ghost file')}${b('races','Crew races')}</div>
    ${rows.length?`<label class="pref">My bests<select id="best-race" aria-label="Recorded route">${options}</select></label>
      ${b('saverace','Save ghost file')}`:'<p>Finish a route with gates to share your own ghost.</p>'}
    <p class="race-info" role="status"></p>

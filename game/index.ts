@@ -18,6 +18,7 @@ import { Run } from './mission';
 import { Atlas } from './map';
 import { Radio } from './audio';
 import { Photo } from './photo';
+import {loadPacer} from './pacer';
 import type {Opponent} from './racefile';
 import { Menu } from './menu';
 import { Markers } from './marks';
@@ -27,7 +28,7 @@ import { spawn,type Activity } from '../worlds/courses';
 export {showroom} from './showroom';
 import {collectMoves} from './moves';
 import {wardrobeView} from './showroom';
-import { districts } from '../website/lib/catalog';
+import { crew,districts } from '../website/lib/catalog';
 
 const fixedStep=1/120;
 export async function start(root:HTMLElement){
@@ -106,10 +107,10 @@ export async function start(root:HTMLElement){
   lastGood=[pos[0],pos[1],pos[2],yaw];
   playback.ready=false;camera.first=true;input.tilt=input.orbit=0;sparks.particles=[];
  };
- const reset=(zone:number,event?:Activity,replay:boolean|Opponent=false,initial=false,pier=false,mark?:Mark)=>{
+ const reset=(zone:number,event?:Activity,replay:boolean|Opponent=false,initial=false,pier=false,mark?:Mark,pacer?:Opponent)=>{
   bankChanges();here=zone;hud.onZone(zone,true);
-  bank=distance=0;k.rider.set(mark?.approach??R0);run.event=undefined;run.opponent=undefined;markers.practice=mark;
-  if(event){run.start(event,replay);markers.tracing=false;markers.draft=[];markers.pin=undefined}
+  bank=distance=0;k.rider.set(mark?.approach??R0);run.event=undefined;run.opponent=undefined;run.pacer=undefined;markers.practice=mark;
+  if(event){run.start(event,replay,pacer);markers.tracing=false;markers.draft=[];markers.pin=undefined}
   if(mark){
    const p=mark.approach;
    place([p[R.x],p[R.y],p[R.z]],p[R.yaw]);
@@ -125,19 +126,24 @@ export async function start(root:HTMLElement){
  const go=async(zone:number,event?:Activity,ghost:boolean|Opponent=false,pier=false)=>{
   menu.busy=true;input.clear();
   if(!city.zones.has(zone))progress(57,'Catching the tram to '+districts[zone].name+'…');
+  const challenge=event?.rival!==undefined&&!ghost?event:undefined;
+  const delay=challenge&&city.zones.has(zone)?
+   setTimeout(()=>progress(74,'Tuning in to '+crew[challenge.rival!].nick+'…'),200):undefined;
   try{
-   await city.load(zone);if(stopped)return;
-   reset(zone,event,ghost,false,pier);
+   const [,pacer]=await Promise.all([city.load(zone),challenge?loadPacer(challenge):undefined]);
+   if(stopped)return;
+   reset(zone,event,ghost,false,pier,undefined,pacer);
+   if(challenge&&!pacer)hud.notice('Crew recording offline  /  Time trial');
    menu.busy=false;menu.close();last=performance.now();debt=0;
   }catch{
    menu.busy=false;menu.close();hud.notice('Travel failed. Check your connection and try again.');
-  }finally{load.hidden=true}
+  }finally{clearTimeout(delay);load.hidden=true}
  };
  // A retry uses an already loaded district. Keep live steering held, but
  // never feed buffered taps from the old line into the new one.
  const restart=()=>{
   const event=run.event,mark=event?undefined:markers.practice;
-  reset(event?.zone??mark?.zone??here,event,run.opponent??run.replay,false,false,mark);
+  reset(event?.zone??mark?.zone??here,event,run.opponent??run.replay,false,false,mark,run.pacer);
   if(menu.open)menu.close();
   else input.discardEdges();
   last=performance.now();debt=0;

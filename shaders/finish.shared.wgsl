@@ -110,7 +110,8 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
         let tint:f32=dot(paint.rgb,vec3f(.24,.61,.15));
         let glow:f32=clamp(edge*.83+line*.17+tint*.42,0.,1.);
         let holo:vec3f=mix(vec3f(.014,.18,.66),vec3f(.12,1.85,2.8),glow);
-        return vec4f(packLight(holo),.584);
+        let uniformInk:vec3f=mix(paint.rgb*1.33,vec3f(1.83,.36,1.25),clamp(edge*.83+line*.29,.10,1.));
+        return vec4f(packLight(mix(holo,uniformInk,params.x)),.584);
     }
     if (m>=18&&m<=23){return castInk(p,baseNormal,vec2f(st.x,1.-st.y),paint,params,sunClip,pixelCoord,mirrored);}
     if (m==8&&baseNormal.y>.7){

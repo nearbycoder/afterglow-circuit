@@ -1,8 +1,9 @@
+import {pace,beaten} from './pacer';
 import {relays} from '../worlds/relays';
 import {lessons} from '../worlds/lessons';
 import {promptFor} from './bindings';
 import {crew,districts} from '../website/lib/catalog';
-import {campaign,sideEvents,customEvent,modes,walls,objective} from '../worlds/courses';
+import {campaign,sideEvents,races,customEvent,modes,walls,objective} from '../worlds/courses';
 import {chapters} from '../worlds/story';
 import {b,select,heads,siteRoot} from './book';
 import {icon,portrait,type HUD} from './hud';
@@ -36,19 +37,26 @@ export function cityPage(hud:HUD,id:number){
   <h3>Pin a Remix wall</h3><div class="row">${walls[id].map((w,i)=>b('pin-'+i,(lights&(1<<i)?'★ ':'')+['Street','West','East'][i]+(w[1]>(id===6?16:1)?' ↑':''))).join('')}</div>
   <p>Tap the map to place a waypoint. A job’s gates take priority while you ride.</p></div></div>`
 }
-export function jobs(player:Profile,zone:number,chap:number,category:'story'|'side'|'lessons'|'relays'){
- const side=category==='side',coach=category==='lessons',tour=category==='relays';
- const list=tour?relays:coach?lessons:side?sideEvents.filter(a=>a.zone===zone):campaign.filter(a=>a.chapter===chap);
- const progress=tour?relays.filter(a=>player.data.records[a.id]).length+' / '+relays.length+' relays   •   '+
+export function jobs(player:Profile,zone:number,chap:number,category:'story'|'side'|'lessons'|'relays'|'races'){
+ const side=category==='side',coach=category==='lessons',tour=category==='relays',matches=category==='races';
+ const list=matches?races:tour?relays:coach?lessons:side?sideEvents.filter(a=>a.zone===zone):campaign.filter(a=>a.chapter===chap);
+ const progress=matches?races.filter(a=>beaten(a,player.data.records[a.id]?.time)).length+' / '+races.length+' crew times matched or beaten   •   7 sprints, 5 circuits':tour?relays.filter(a=>player.data.records[a.id]).length+' / '+relays.length+' relays   •   '+
   relays.reduce((sum,a)=>sum+(player.data.records[a.id]?.signals??0),0)+' / '+relays.reduce((sum,a)=>sum+a.stations!.length,0)+' signals':coach?lessons.filter(a=>player.data.records[a.id]).length+' / 12 lessons   •   Any rider, any order':
   label(player.stage)+' / 52 story calls   •   '+sideEvents.filter(a=>player.data.records[a.id]).length+' / 105 local events';
- return heads(tour?'Prism FM':coach?'Crew lessons':'Dispatch',progress)+
- `<div class="row shelf">${b('story','Story',category==='story'?'on':'')}${b('side','Local events',side?'on':'')}${b('lessons','Lessons',coach?'on':'')}${b('relays','Radio relays',tour?'on':'')}
- ${tour?'':coach?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):side?select('District',districts.map(d=>d.name),zone,'events'):select('Chapter',[...chapters.map(([name],i)=>(i+1)+'   '+name),'8   The festival'],chap,'chapter')}</div>
+ return heads(matches?'Crew races':tour?'Prism FM':coach?'Crew lessons':'Dispatch',progress)+
+ `<div class="row shelf">${b('story','Story',category==='story'?'on':'')}${b('side','Local events',side?'on':'')}${b('lessons','Lessons',coach?'on':'')}${b('relays','Radio relays',tour?'on':'')}${b('races','Crew races',matches?'on':'')}
+ ${tour||matches?'':coach?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):side?select('District',districts.map(d=>d.name),zone,'events'):select('Chapter',[...chapters.map(([name],i)=>(i+1)+'   '+name),'8   The festival'],chap,'chapter')}</div>
  <div class="jobs">${list.map(a=>{
   const old=player.data.records[a.id];
+  if(matches){
+   const name=crew[a.rival!].nick;
+   return `<button data-act="job-${a.id}">
+   <img src="${portrait(a.rival!)}" alt=""><span><small>${a.kind===5?'Sprint':'Circuit'}   /   ${districts[a.zone].name}</small><strong>Vs ${name}</strong></span>
+   <span class="description">${esc(a.title)}   /   ${a.gates.length} gates</span>
+   <b>${beaten(a,old?.time)?'★ ':''}${time(pace(a))}${old?'<br>You '+time(old.time):''}</b></button>`;
+  }
   return `<button data-act="job-${a.id}" ${!side&&a.index>player.stage?'disabled':''}>
-   <img src="${portrait(a.speaker)}" alt=""><span><small>${coach?crew[a.speaker].nick:modes[a.kind]}   /   ${districts[a.zone].name}</small><strong>${esc(a.title)}</strong></span>
+   <img src="${portrait(a.speaker)}" alt=""><span><small>${a.rival!==undefined?'Vs '+crew[a.rival].nick:coach?crew[a.speaker].nick:modes[a.kind]}   /   ${districts[a.zone].name}</small><strong>${esc(a.title)}</strong></span>
    <span class="description">${objective(a)}</span><b>${old?'★ '+time(old.time)+(a.stations?'<br>'+(old.signals??0)+'/'+a.stations.length+' signals':''):!side&&a.index>player.stage?'Locked':'Open ↗'}</b></button>`
  }).join('')}</div>`;
 }

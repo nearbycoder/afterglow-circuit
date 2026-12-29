@@ -5,6 +5,7 @@
 ### On the street
 
 - Seven districts, 12 playable riders, 52 Night Shift calls, 105 optional events and 12 crew lessons.
+- Twelve local events now start with a crew opponent. Set your own best, watch the gap at every gate and win a star by matching their time. A fresh profile can race immediately.
 - Eight Prism FM radio relays with 43 host challenges across 419 gates. The last route connects all seven districts. Compare your best set of signals and your quickest finish.
 - Timed gate runs bring back collected chips in mint for the same Flow on repeat rides. Ghost races have a fixed finish time.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.

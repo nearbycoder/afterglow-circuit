@@ -11,7 +11,7 @@ import {suggestion} from '../worlds/approach';
 import {districts,tracks} from '../website/lib/catalog';
 
 export type RunDetail={distance:number,speed:number,air:number,jumps:number,landings:number,falls:number,grind:number,manual:number,wall:number,boost:number,styles:number,tricks:number};
-export type Result={signals?:boolean[];opponent?:Opponent,detail:RunDetail,splits:number[],previous:number[],event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
+export type Result={signals?:boolean[];pacer?:Opponent,opponent?:Opponent,detail:RunDetail,splits:number[],previous:number[],event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
 export const outcomes=['Over time','The package broke','Drone caught up','Chain dropped','Run ended'];
 export class Run {
  address:number;
@@ -34,6 +34,7 @@ export class Run {
  private styles=new Set<number>();
  replay=false;
  opponent?:Opponent;
+ pacer?:Opponent;
  approachStep=0;
  get guide(){
   const a=this.event;
@@ -60,9 +61,11 @@ export class Run {
   c[C.target]=amountOf(step);
  }
  get gate(){return this.event?.gates[this.state[C.reached]]}
- start(event:Activity,replay:boolean|Opponent=false){
+ start(event:Activity,replay:boolean|Opponent=false,pacer?:Opponent){
   const guest=typeof replay==='object'&&replay.event.id===event.id?replay:undefined;
   this.opponent=guest;
+  this.pacer=!replay&&pacer?.event.id===event.id&&pacer.skater===event.rival?pacer:undefined;
+  const rival=guest??this.pacer;
   this.signals=[];this.lastStop=0;
   this.styles.clear();this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=!!replay;
   const c=this.state;c.set(C0);
@@ -77,13 +80,13 @@ export class Run {
   new Float32Array(this.k.e.memory.buffer,this.course,gates.length).set(gates);
   this.count=event.gates.length;
   const old=this.player.data.records[event.id];
-  this.ghost.open(event.id,this.player,guest?.clip.duration??(this.count?old?.time:undefined),guest?.clip);
+  this.ghost.open(event.id,this.player,rival?.clip.duration??(this.count?old?.time:undefined),rival?.clip,!!this.pacer);
   if(event.stations){
    c[C.extension]=guest||replay&&old?0:6;
    this.tune(c);
   }
   if(guest)c[C.limit]=guest.clip.duration;
-  else if((replay||event.kind===5)&&old&&old.time>0)c[C.limit]=old.time;
+  else if(replay&&old&&old.time>0)c[C.limit]=old.time;
  }
  chip(id:number){
   this.newChips.add(id);this.state[C.chips]=this.newChips.size;
@@ -103,7 +106,7 @@ export class Run {
   if(state[C.reached]>before){
    if(this.event.steps){this.setStep(state);return}
    this.approachStep=0;
-   const elapsed=state[C.elapsed],split=(this.opponent?.splits??this.player.data.records[this.event.id]?.splits)?.[before];
+   const elapsed=state[C.elapsed],split=(this.opponent?.splits??this.pacer?.splits??this.player.data.records[this.event.id]?.splits)?.[before];
    this.splits[before]=elapsed;
    if(this.event.stations&&state[C.stage_count]>this.signals.length){
     const earned=state[C.value]>=state[C.target];
@@ -134,7 +137,7 @@ export class Run {
    styles:this.styles.size,tricks:c[C.tricks]
   };
   const old=data.records[a.id];
-  const opponent=this.opponent;
+  const opponent=this.opponent,pacer=this.pacer;
   const personal=!opponent&&win&&(!old||(a.kind===11?chain>old.chain||chain===old.chain&&score>old.score:
    a.gates.length>0||a.steps?elapsed<old.time:score>old.score));
   const rep=this.player.rep;
@@ -148,8 +151,8 @@ export class Run {
   }
   if(!opponent&&win&&a.index===51)data.story=true;
   this.player.save();
-  this.event=undefined;this.opponent=undefined;
-  return {opponent,signals:a.stations?this.signals.slice():undefined,detail,splits:this.splits.slice(),previous:opponent?.splits??old?.splits??[],event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
+  this.event=undefined;this.opponent=undefined;this.pacer=undefined;
+  return {opponent,pacer,signals:a.stations?this.signals.slice():undefined,detail,splits:this.splits.slice(),previous:opponent?.splits??pacer?.splits??old?.splits??[],event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
  }
  describe(){
   const a=this.event,c=this.state;if(!a)return '';

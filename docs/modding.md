@@ -8,6 +8,12 @@ Open Routes, start recording and skate through your desired start, turns and fin
 
 To contribute a built-in event, start with [courses.ts](../worlds/courses.ts). Route points are world XYZ positions in metres. A gate adds a capture radius and a wall reference. `design` builds the event and `story.ts` supplies the title, caller and dialogue. Keep IDs stable because records and recordings refer to them. Add hints for hidden approaches in [approach.ts](../worlds/approach.ts). Follow [the voice guide](voice.md). Validate the route on the street, then add the approach to [the automated rider](../tests/rides.ts).
 
+## Record a home race
+
+[The invitations](../worlds/rivals.ts) connect each crew member to their home district’s sprint or circuit. Set the starting lane, target speed in metres per second and trick choices in [the recording tool](../tools/rivals.ts). Move keys count gates already crossed. Keep the starting lane within five metres of the regular start. Use a free local slot when changing homes.
+
+Run `npm run tapes` after building the current city and physics. The tool drives real inputs into the Blood module with moving traffic. It rejects a missed gate, a fall or a file that fails the guest replay validator. Inspect an individual ride with `TRACE=Val npm run tapes`. Commit the generated files in [rivals](../website/public/game/rivals) and [pace.json](../worlds/pace.json) with the source. Rebuild the browser bundle and run the roster tests to check every rider can beat each time.
+
 ## Place new objects
 
 Run `npm run workshop` after installing the Node dependencies. Open [the editor](http://127.0.0.1:4823/), select Streets and pick a district. The map shows collision surfaces, rails, collectibles and installations. Click to focus. Choose a deck, launch ramp, roll-in, rail, palm or decorative mesh. Press **+ Add**. Moving the map cursor with an item selected moves the item. Deselect to change the focus alone.

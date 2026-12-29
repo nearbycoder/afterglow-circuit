@@ -20,6 +20,7 @@ test('download the full city, start offline, seek a track and remove only the do
  });
  expect(urls.filter(n=>n.endsWith('.mp3'))).toHaveLength(21);
  expect(urls.filter(n=>n.includes('/game/city/'))).toHaveLength(7);
+ expect(urls.filter(n=>n.includes('/game/rivals/'))).toHaveLength(12);
  expect(urls.filter(n=>n.includes('/film/'))).toHaveLength(0);
  const url=new URL('play/#zone-6',baseURL);
  const fresh=await context.newPage();await page.close();
@@ -41,6 +42,11 @@ test('download the full city, start offline, seek a track and remove only the do
  await expect(second.locator('#hud')).toBeVisible({timeout:35000});
  await second.keyboard.press('Escape');
  expect(await second.evaluate(()=>JSON.parse(localStorage.getItem('afterglow-circuit:1')!).skater)).toBe(11);
+ await second.locator('[data-act=tab-Jobs]').click();
+ await second.locator('[data-act=races]').click();
+ await second.locator('[data-act=job-side-6-5]').click();
+ await second.locator('[data-act=start]').click();
+ await expect(second.locator('#task')).toContainText('Vs Yara');
  await second.close();
  const remove=fresh.locator('#pack-city');
  await expect(remove).toHaveText('Remove offline download');

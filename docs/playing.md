@@ -112,6 +112,14 @@ Drift into a corner with Slide. At speed, press brake and Slide together for a t
 - **Routes** records the current start point. Add gates at least three metres apart. Choose rules and a time, give the route a name and save it. A line can have up to 42 points including the start. Import and export codes directly from Routes or the studio. Sharing a code is your choice.
 - **Photo mode** freezes the current frame and gives you an orbit camera, lens, exposure and composition controls. Hide the controls before framing if needed.
 
+## Race the crew
+
+Pick **Jobs → Crew races** or use the shortcut under **Routes → Ghost races**. The seven sprints and five circuits also appear under Local events. Each race keeps one record across both menus.
+
+Start with **Vs Val** in the Old Quarter. Push forward when you’re ready. Follow the yellow gates, watch the pink rider beside you and check the split after each gate. A minus sign means you’re ahead. The crew runs are recorded in the game and never block your line. You can finish after your opponent and still set a best before the event clock runs out.
+
+Match or beat a crew time to earn a star. **Next race** skips stars you already have. All twelve earn the **Photo finish** badge. **Race my ghost** puts your own time on the clock and brings back your best line in blue. Retry keeps the same opponent. The offline download includes every recording.
+
 ## Trade a ghost
 
 Gates bring back vinyl chips for each attempt. A mint chip gives the same Flow as the original pickup. It only counts in your collection once.

@@ -35,6 +35,9 @@ build('Prism kit',[...blood,'bloodshot/prismkit/*.blood','tools/kit.sh','tools/m
 build('Simulation and city',[...blood,'engine/*.blood','tools/wasm-toolchain.sh','tools/drafts.ts','worlds/additions.json','assets/generated/meshes.json','tools/engine.sh','tools/levels.mjs','tools/audit-zones.mjs','tools/surfaces.mjs'],[
  'game/schema.ts','worlds/landmarks.json','website/public/game/circuit.wasm','website/public/game/finish.png',
  ...Array.from({length:7},(_,i)=>'website/public/game/city/'+i+'.bin')],['bash','tools/engine.sh']);
+build('Crew race recordings',['website/public/game/circuit.wasm','website/public/game/city/*.bin','tools/rivals.ts','tests/bench.ts',
+ 'game/*.ts','worlds/*.ts','worlds/landmarks.json','website/lib/catalog.ts','tools/node.mjs','package-lock.json'],[
+ 'worlds/pace.json',...Array.from({length:12},(_,i)=>'website/public/game/rivals/'+i+'.bin')],['node','tools/node.mjs','tools/rivals.ts']);
 build('Printed art',['assets/source/art/*.png','tools/images.sh'],['website/public/icon*.png','website/public/art/*.webp'],['bash','tools/images.sh']);
 if(!process.argv.includes('--skip-stills')){
  build('Parts contact sheet',[...kit,'tools/catalog.mjs','bloodshot/prismkit/main.blood'],['assets/generated/parts.webp'],

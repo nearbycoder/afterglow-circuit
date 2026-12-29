@@ -1,6 +1,7 @@
 // Follow a route at normal difficulty with a virtual analogue stick and the
 // public controls. No teleporting, time credits, position edits or gate skips.
 import assert from 'node:assert/strict';
+import {pace} from '../game/pacer';
 import {readRace,writeRace} from '../game/racefile';
 import {CameraTest} from './chase';
 import {R,C} from '../game/schema';
@@ -95,6 +96,7 @@ for(const job of [...campaign,...sideEvents]){
  if(win)bench.run.finish();
  if(win&&job.gates.length){
   const record=bench.player.data.records[job.id];
+  if(job.rival!==undefined)assert.ok(record.time<pace(job),job.id+' too fast for rider '+id+' at '+record.time);
   const clip=await bench.run.ghost.best(job.id,record);
   assert.ok(clip,job.id);
   const copy=readRace(writeRace(job,record,clip));

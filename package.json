@@ -9,7 +9,8 @@
   "scripts": {
     "setup": "bash tools/setup.sh",
     "assets": "bash tools/kit.sh",
-    "engine": "bash tools/engine.sh",
+    "engine": "bash tools/engine.sh && npm run tapes",
+    "tapes": "node tools/node.mjs tools/rivals.ts",
     "bundle": "node tools/bundle.mjs",
     "dev": "npm run bundle && npm --prefix website run dev",
     "build": "npm run bundle && node tools/pages.mjs",

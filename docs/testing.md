@@ -34,6 +34,7 @@ ROSTER=1 node tools/node.mjs tests/stamps.ts
 ROSTER=1 node tools/node.mjs tests/framing.ts
 node tools/node.mjs tests/rig.ts
 node tools/node.mjs tests/ghost.ts
+node tools/node.mjs tests/rivals.ts
 node tools/node.mjs tests/race-clock.ts
 node tools/node.mjs tests/racefile.ts
 node tools/node.mjs tests/cables.ts
@@ -49,6 +50,8 @@ node tools/node.mjs tests/endless.ts
 `LIVE=1` includes moving objects. `STORY=1` preserves progression between calls. `ALL=1` reports every finish. `SECONDS_PER` changes the pilot’s maximum observation time for a long course. Test an edited landing by hand as well.
 
 [Gate recordings](../tests/lines.ts) cover 87 gated events across 12 riders. The full run writes and reads 1,044 files and compares every packed pose and split. [Guest races](../tests/racefile.ts) check a win, loss and exact tie, profile isolation, wrong-rider recordings and malformed files. [Clock migration](../tests/race-clock.ts) follows a 24-minute ride from an earlier build through a save and reload.
+
+[Home races](../tests/rivals.ts) check all twelve recordings against the correct rider, route and clock. A first run behind the crew still earns a best. The test switches between crew, personal and imported ghosts, then rejects a swapped recording and retries. The full roster must beat all twelve targets on [normal lines](../tests/lines.ts). The browser test starts by touch, retries on an Xbox layout and finishes by keyboard.
 
 [Radio relay tests](../tests/relays.ts) ride 419 gates three times per rider. A stick pass prioritizes the route, a second one attempts every local goal and the last makes binary keyboard decisions at 100 ms intervals. All three use the same controller, traffic, time limits, camera and packed ghost checks as a player. With the full roster that adds 288 finishes, including 516 signal attempts on the second pass. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
 

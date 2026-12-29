@@ -132,7 +132,9 @@ export class Ghost {
      (track.duration!==duration&&corrected(track.duration)!==duration))return;
   return {...track,duration};
  }
- open(id:string,profile:Profile,duration?:number,opponent?:Clip){
+ private crew=false;
+ open(id:string,profile:Profile,duration?:number,opponent?:Clip,crew=false){
+  this.crew=crew;
   const serial=++this.serial;
   this.tape.n=0;this.current=undefined;
   if(!duration)return;
@@ -184,10 +186,10 @@ export class Ghost {
   const ink=this.k.figure(g,this.look,d<16?1:0);
   const fade=Math.min(1,(d-.72)/1.35,(94-d)/15);
   for(let i=0;i<ink.length;i+=20){
-   ink[i+15]=24;ink[i+18]=fade;
+   ink[i+15]=24;ink[i+16]=this.crew?1:0;ink[i+18]=fade;
   }
   q.add(ink);
-  if(d>1.45)q.part(21,x,y+2.52,z,.34,.34,.15,0x74ffff,12,t*3.5);
+  if(d>1.45)q.part(21,x,y+2.52,z,.34,.34,.15,this.crew?0xff7ede:0x74ffff,12,t*3.5);
   return true;
  }
 }

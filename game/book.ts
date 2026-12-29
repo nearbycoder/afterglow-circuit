@@ -1,3 +1,4 @@
+import {pace,beaten,nextRace} from './pacer';
 import {challenge,nextRelay,relays} from '../worlds/relays';
 import {drills,lessons,nextLesson} from '../worlds/lessons';
 import {moves,type Move,type Layout} from './layout';
@@ -5,7 +6,7 @@ import {offlinePanel} from './offline';
 import {bindings,Button,glyph,type Binding} from './bindings';
 import {padDiagram} from './controller';
 import {crew,districts,tracks} from '../website/lib/catalog';
-import {campaign,sideEvents,modes,advice,objective,type Activity} from '../worlds/courses';
+import {campaign,sideEvents,races,modes,advice,objective,type Activity} from '../worlds/courses';
 import {suggestion} from '../worlds/approach';
 import {chapters} from '../worlds/story';
 import {tricks,number} from './tricks';
@@ -41,7 +42,7 @@ function report(result:Result){
  }).join('');
  return '<details class="breakdown"><summary>Run breakdown'+(splits?' & gate times':'')+'</summary><dl>'+
   rows.map(([key,n])=>'<div><dt>'+key+'</dt><dd>'+n+'</dd></div>').join('')+
-  '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs '+(result.opponent?'guest':'best')+'</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
+  '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs '+(result.opponent?'guest':result.pacer?crew[result.pacer.skater].nick:'best')+'</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
 }
 function stationList(a:Activity,signals?:boolean[]){
  if(!a.stations)return '';
@@ -58,31 +59,39 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
  const visitor=result?.opponent;
  const data=player.data,character=crew[visitor?.skater??a.speaker];
  const old=data.records[a.id],finish=!!result,win=result?.win,free=a.index<0,fest=a.index===51&&win;
- const infinite=a.kind===11;
+ const infinite=a.kind===11,rival=!visitor&&a.rival!==undefined;
+ const target=rival?pace(a):0;
+ const ahead=win&&rival&&result!.elapsed<=target;
+ const times=rival&&win?result!.elapsed===target?'Dead heat':Math.abs(result!.elapsed-target).toFixed(2)+' s '+(ahead?'ahead':'behind'):'';
+ const challengeLabel=win?(ahead?'★ ':'')+times+'   /   '+character.nick:'Crew race   /   '+character.nick;
+ const note='Match '+character.nick+'’s '+time(target)+' for a star. Finish within the event clock to set a record.';
+ const raceReply=ahead?a.ending:'You got the line! Try the pink ghost again, or chase your own best in blue.';
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
  const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
  const draw=visitor&&win&&visitor.clip.duration===result!.elapsed;
- const labelText=visitor?(draw?'Dead heat':win?'Ghost beaten':'Guest race')+'  /  '+character.nick:a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(a.stations?'Prism FM   /   Radio relay':free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ const labelText=rival?challengeLabel:visitor?(draw?'Dead heat':win?'Ghost beaten':'Guest race')+'  /  '+character.nick:a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(a.stations?'Prism FM   /   Radio relay':free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
   <div class="caller"><img src="${portrait(visitor?.skater??a.speaker)}" alt=""><b>${character.name}</b></div>
   <div class="call">
    <span class="eyebrow">${labelText}</span>
    <h2>${esc(a.title)}</h2>
-   <p class="talk">${visitor?`Guest time   ${time(visitor.clip.duration)}   /   ${draw?'You crossed on the same tick.':win?'You finished '+(visitor.clip.duration-result!.elapsed).toFixed(2)+' s ahead.':esc(result!.why)+'. Retry to follow the same ghost.'}`:win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
+   <p class="talk">${visitor?`Guest time   ${time(visitor.clip.duration)}   /   ${draw?'You crossed on the same tick.':win?'You finished '+(visitor.clip.duration-result!.elapsed).toFixed(2)+' s ahead.':esc(result!.why)+'. Retry to follow the same ghost.'}`:win?esc(rival?raceReply:a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
    ${finish?`<div class="results">${[['Time',time(result!.elapsed)],['Score',number(result!.score)],['Chain',String(result!.chain)],['Rep','+'+result!.rep]].map(([name,n])=>`<div>${name}<strong>${n}</strong></div>`).join('')}</div>`:
    `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite||a.steps?'No time limit':shortTime(seconds)}</b>
-   <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
+   <strong>${objective(a)}</strong>${rival?'<p>'+note+'</p>':a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
    ${a.steps&&!finish?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):''}
    ${stationList(a,result?.signals)}
    ${finish?report(result!):''}
    ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${a.stations?(old.signals??0)+' signals   /   ':''}${crew[old.skater]?.nick||'Local'}</p>`:''}
    <div class="row actions-call">
    ${!visitor&&finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
+   ${ahead?b('nextrace',nextRace(a,player)?'Next race →':'All crew races','main-action'):''}
    ${a.stations&&win&&!visitor?b('nextrelay',nextRelay(a)?'Next relay →':'All relays','main-action'):''}
    ${finish&&a.drill?b('trickbook','Trick book →','main-action'):finish&&a.steps?b('advance',nextLesson(a)?'Next lesson →':'All lessons','main-action'):''}
-   ${b('start',visitor?'Retry ghost':finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps&&!a.stations||visitor?'main-action':'soft')}
-   ${!visitor&&old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
+   ${b('start',visitor?'Retry ghost':rival?'Race '+character.nick+' ↗':finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps&&!a.stations&&!ahead||visitor?'main-action':'soft')}
+   ${!visitor&&old&&a.gates.length?b('ghost',rival?'Race my ghost':'Race ghost'):''}
    ${visitor?b('tab-Routes','Ghost races'):old&&a.gates.length&&old.splits?.length?b('saveghost','Save best ghost'):''}
+   ${rival&&(!ahead||nextRace(a,player))?b('races','Crew races'):''}
    ${a.stations&&!visitor&&(!win||nextRelay(a))?b('relays','Radio relays'):''}
    ${b('resume',finish?'Free roam':'Back to city')}</div>
    <p class="race-info" role="status"></p>
@@ -144,6 +153,7 @@ export function collection(player:Profile){
  const badges=[
   ['Digging crates',d.chips.length>=1,'Collect a vinyl chip'],
   ['Night Shift',player.stage>0,'Finish the first story call'],
+  ['Photo finish',races.every(a=>beaten(a,d.records[a.id]?.time)),'Match or beat all twelve crew race times'],
   ['Class photo',lessons.every(a=>d.records[a.id]),'Finish all twelve crew lessons'],
   ['Bay to bay',relays.every(a=>d.records[a.id]),'Finish all eight radio relays'],
   ['No dead air',relays.every(a=>d.records[a.id]?.signals===a.stations!.length),'Catch every signal on each relay'],
