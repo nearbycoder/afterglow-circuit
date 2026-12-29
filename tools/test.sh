@@ -11,9 +11,10 @@ if [[ ${AC_SKIP_BLOOD:-0} != 1 ]]; then
  fi
  (cd engine && blood test)
 fi
-for name in profile assets rig stream control sticks response layout practice camera stamps framing race-clock racefile lessons endless ghost cables clearance residents; do
+for name in profile assets rig stream control sticks response slalom layout practice camera stamps framing race-clock racefile lessons endless ghost cables clearance residents; do
  node tools/node.mjs "tests/$name.ts"
 done
 STORY=1 LIVE=1 LENS=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/lines.ts
 LIVE=1 LENS=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/relays.ts
 STYLE=1 LIVE=1 LENS=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/relays.ts
+KEYS=3 LIVE=1 LENS=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/relays.ts

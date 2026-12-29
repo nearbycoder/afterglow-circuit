@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {Action,Button} from '../game/bindings';
-import {Input} from '../game/input';
+import {Input,keyRise} from '../game/input';
 import {R,R0} from '../game/schema';
 import {engine} from './bench';
 
@@ -86,5 +86,32 @@ for(const hz of [30,50,60,75,90,100,120,144,165,240])for(const pace of [1,.75,.5
   seen++;
  }
 }
+// One short turn may start and end before the next simulation tick.
+const skate=()=>{
+ const edge=input.pending;
+ p[R.key_rise]=input.keySteering?keyRise[0]:0;
+ k.step(edge?.gas??input.gas,edge?.turn??input.turn,input.pressed|input.held,input.pressed);
+ input.consume();
+};
+for(const [code,sign] of [['KeyA',-1],['ArrowRight',1],['KeyD',1],['ArrowLeft',-1]] as const){
+ input.clear();p.set(R0);
+ down(code);up(code);
+ input.poll(1/240);tick();skate();
+ assert.ok(sign*p[R.yaw]>0&&Math.abs(p[R.yaw])<.02);
+ const ended=p[R.yaw];
+ for(let n=0;n<12;n++){tick();skate()}
+ assert.equal(p[R.yaw],ended);
+ down(code);up(code);input.discardEdges();tick();skate();assert.equal(p[R.yaw],ended);
+}
+input.clear();p.set(R0);down('KeyD');down('KeyJ');up('KeyD');up('KeyJ');tick();skate();
+assert.equal(p[R.trick],3,'a buffered right grab keeps its selection');
+input.clear();p.set(R0);pad.axes[0]=1;tick();skate();
+const full=p[R.yaw];
+assert.ok(full>.022&&p[R.key_rise]===0);
+down('KeyA');tick();skate();assert.ok(p[R.yaw]<full);up('KeyA');
+const left=p[R.yaw];tick();skate();assert.ok(p[R.yaw]-left>.022,'the held stick resumes at full speed');
+assert.equal(p[R.key_rise],0);
+pad.axes[0]=0;tick();input.clear();p.set(R0);
+down('KeyD');up('KeyD');win.dispatchEvent(new Event('blur'));tick();skate();assert.equal(p[R.yaw],0);
 abort.abort();
 console.log(seen+' first-tick jumps at 30–240 Hz, mixed device holds, key aliases, brake override and disconnect passed');

@@ -11,6 +11,8 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Input response](../tests/response.ts) dispatches 1,440 quick jumps across keyboard, mouse, touch, and gamepad listeners, ten display frequencies, three simulation speeds and twelve timing offsets. Each must trigger once on the next Blood tick. This test starts at input dispatch. It excludes hardware, browser sampling delays and screen presentation. The mixed-input browser test also checks a held stick during a mouse gesture, keyboard braking, and avoiding duplicate jumps on a device change. F3 shows both axes, total jumps and the held action mask in hexadecimal.
 
+[Keyboard slalom](../tests/slalom.ts) measures lateral error at 3,168 gates per steering curve. A pilot on level ground makes binary key decisions every 50 to 167 ms with each skater. The three lanes include minor corrections, alternating corners and large changes of direction. Compare the mean, 95th percentile and number of corrections with instant steering. These figures describe repeatable simulated inputs. Use hands-on testing to judge comfort.
+
 [Lesson runs](../tests/lessons.ts) use the ordinary skating controller with no position edits. The pilot waits 4, 7, 12, 17 or 23 frames at 30 Hz before responding to each new step. The full matrix includes 720 runs, separate from the 1,884 story and local rides.
 
 [Trick stamps](../tests/stamps.ts) checks all 40 moves against street contacts and a separate preview. It verifies independent rider state, clean stamps and backwards-compatible saves. [Preview framing](../tests/framing.ts) samples packed mesh vertices across the move and checks the slanted panel edges. The full roster covers 480 guided practices and 230,400 views.
@@ -48,10 +50,11 @@ node tools/node.mjs tests/endless.ts
 
 [Gate recordings](../tests/lines.ts) cover 87 gated events across 12 riders. The full run writes and reads 1,044 files and compares every packed pose and split. [Guest races](../tests/racefile.ts) check a win, loss and exact tie, profile isolation, wrong-rider recordings and malformed files. [Clock migration](../tests/race-clock.ts) follows a 24-minute ride from an earlier build through a save and reload.
 
-[Radio relay tests](../tests/relays.ts) ride 419 gates twice per rider. One pass prioritizes the route while the other attempts every local goal. Both use the same controller, traffic, time limits, camera and packed ghost checks as a player. With the full roster that adds 192 finishes, including 516 signal attempts on the second pass. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
+[Radio relay tests](../tests/relays.ts) ride 419 gates three times per rider. A stick pass prioritizes the route, a second one attempts every local goal and the last makes binary keyboard decisions at 100 ms intervals. All three use the same controller, traffic, time limits, camera and packed ghost checks as a player. With the full roster that adds 288 finishes, including 516 signal attempts on the second pass. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
 
 ```sh
 LIVE=1 LENS=1 STYLE=1 ROSTER=1 node tools/node.mjs tests/relays.ts
+LIVE=1 KEYS=3 LENS=1 ROSTER=1 node tools/node.mjs tests/relays.ts
 LIVE=1 STYLE=1 FILTER=relay-5 SKATER=6 TRACE=1 node tools/node.mjs tests/relays.ts
 ```
 
@@ -95,9 +98,13 @@ Use an active Vinext server on port 3000, or set `AC_URL`. Run a hardware probe 
 ```sh
 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gpu.json
 AC_GL=1 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gl.json
+SAMPLES=30 node tools/response.mjs .tools/response.json
+AC_GL=1 SAMPLES=30 node tools/response.mjs .tools/response-gl.json
 ```
 
 Pairs are district and rider IDs. Set `LEVEL` to 1–4 and `TIMING` to sample seconds per probe. Record the driver, adapter, viewport, graphics level and FPS cap with results. A desktop probe measures that configuration only. Recheck after a cold load and after visiting adjacent districts.
+
+[Input timing](../tools/response.mjs) starts at a dispatched Space key, middle button or touch contact, or a simulated standard gamepad A press. It waits for the frame callback that submits a scene with the first jump, using F3 and a mutation observer outside the game. Each sample checks that only one jump occurred and resets before the next input. It records samples, frame counts and millisecond percentiles for each device. Warmup takes three jumps. The timer excludes physical input, display scanout and the time taken to present a submitted frame. A physical controller and a real touchscreen still need hands-on tests.
 
 ## Hands-on checklist
 

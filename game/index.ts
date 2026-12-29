@@ -11,7 +11,7 @@ import { webgl } from './webgl';
 import { prints } from './prints';
 import {Playback,FrameGate} from './playback';
 import {Layout} from './layout';
-import { Input } from './input';
+import { Input,keyRise } from './input';
 import { Chase,clamp } from './camera';
 import { Profile } from './save';
 import { Run } from './mission';
@@ -95,7 +95,6 @@ export async function start(root:HTMLElement){
   input.reader.dead=clamp(s.deadzone*.01,.04,.38);
   input.reader.viewDead=clamp(s.viewDeadzone*.01,.04,.38);
   input.reader.response=s.response;
-  input.turnRate=clamp(s.steering,.4,1.6);
   input.vibration=s.vibration&&!s.reduced;input.autoPush=s.autoPush;
   input.floating=s.floating;input.stickRight=s.stickRight;
   camera.fov=s.fov;camera.reduced=s.reduced;
@@ -283,7 +282,7 @@ export async function start(root:HTMLElement){
    const limit=conserve?108:[0,141,192,247,315][quality];
    living.sample(city,q,worldTime,lights,limit);
    if(!p.length)p=k.rider;
-   const go=input.gas>0||input.pressed!==0||input.held!==0;
+   const go=input.gas>0||(input.pending?.gas??0)>0||input.pressed!==0||input.held!==0;
    const ticks=Math.floor(debt/fixedStep);
    const steer=ticks?input.look/ticks:0;
    if(ticks)input.look=0;
@@ -295,6 +294,7 @@ export async function start(root:HTMLElement){
     p[R.grip]=1-rain*.15;
     playback.capture(p);
     const action=input.pending;
+    p[R.key_rise]=input.keySteering?keyRise[settings.keyCurve]:0;
     k.step(action?.gas??input.gas,action?.turn??input.turn,input.held|input.pressed,input.pressed,steer);
     if(run.event)run.tick(lights[run.event.zone],go,p);
     input.consume();debt-=fixedStep;

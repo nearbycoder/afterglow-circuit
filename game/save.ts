@@ -10,7 +10,7 @@ export type RecordRun={time:number,score:number,chain:number,skater:number,signa
 export type Settings={
  lessonSpeed:number; difficulty:number; assist:number; autoBalance:boolean; reduced:boolean; contrast:boolean;
  renderer:'auto'|'webgpu'|'webgl'; quality:number; volume:number; fx:number; fov:number;
- hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; viewDeadzone:number; response:number; steering:number; vibration:boolean; smoothing:boolean; autoPush:boolean; floating:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
+ hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; viewDeadzone:number; response:number; steering:number; keyCurve:number; vibration:boolean; smoothing:boolean; autoPush:boolean; floating:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
 };
 export type Save={
  v:1; stamps:number[]; layout:LayoutData; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
@@ -19,7 +19,7 @@ export type Save={
  latestZone:number; seen:string[]; minutes:number; story:boolean; lastTrack:number;
 };
 export const defaults:Settings={lessonSpeed:0,difficulty:1,assist:1,autoBalance:false,reduced:false,contrast:false,
- renderer:'auto',quality:0,volume:44,fx:65,fov:66,hints:true,touch:false,invert:false,sensitivity:1,cap:0,weather:0,effects:4095,exposure:100,deadzone:15,viewDeadzone:15,response:0,steering:1,vibration:true,smoothing:true,autoPush:false,floating:false,stickRight:false,touchScale:100,touchOpacity:100};
+ renderer:'auto',quality:0,volume:44,fx:65,fov:66,hints:true,touch:false,invert:false,sensitivity:1,cap:0,weather:0,effects:4095,exposure:100,deadzone:15,viewDeadzone:15,response:0,steering:1,keyCurve:0,vibration:true,smoothing:true,autoPush:false,floating:false,stickRight:false,touchScale:100,touchOpacity:100};
 export const colors=[0x121126,0xfff6e4,0x474d75,0xe02b3f,0x60e8ff,0xffec17,0x04d49a,0xff6927,0xab6dff,0x0063f2,0xf2298b,0xa0ef3b,0x633954,0xf5b2c2,0x57a19a,0x743cf9,0xd26b3f,0xa9bed2,0x6029b0,0x34bbc0,0xb13d29,0xdef38a,0x214aa7,0xffb90c];
 export const swatches=['Ink','Rice','Slate','Hot sauce','Glacier','Volt','Cactus','Clementine','Wisteria','Lagoon','Punch','Lime','Plum','Sakura','Jade','Ultraviolet','Cinnamon','Chrome','Grape','Pool','Paprika','Pear','Denim','Honey'];
 export const closet=[
@@ -63,7 +63,7 @@ const amount=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)&&n
 const bounds:Partial<Record<keyof Settings,[number,number,boolean?]>>={
  lessonSpeed:[0,2],difficulty:[0,2],assist:[0,2],quality:[0,4],volume:[0,100],fx:[0,100],fov:[52,92],
  sensitivity:[.3,2.5,true],cap:[0,3],weather:[0,3],effects:[0,4095],exposure:[52,156],
- deadzone:[4,38],viewDeadzone:[4,38],response:[0,2],steering:[.4,1.6,true],touchScale:[85,115],touchOpacity:[35,100]
+ deadzone:[4,38],viewDeadzone:[4,38],response:[0,2],keyCurve:[0,2],steering:[.4,1.6,true],touchScale:[85,115],touchOpacity:[35,100]
 };
 function validSetting(key:keyof Settings,v:unknown){
  if(key==='renderer')return v==='webgl'||v==='auto'||v==='webgpu';
@@ -228,6 +228,7 @@ export class Profile {
   r[R.tolerance]=[1.43,1,.78][this.settings.difficulty]||1;
   r[R.assist]=this.settings.assist;
   r[R.auto_balance]=+this.settings.autoBalance;
+  r[R.turn_gain]=this.settings.steering;
  }
  get lights(){
   return Array.from({length:7},(_,i)=>[0,1,2].reduce((mask,j)=>mask|(this.data.murals[i*3+j]?(1<<j):0),0));

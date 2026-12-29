@@ -152,6 +152,9 @@ pub struct Rider {
     pub pending_b: f32 = 0.0
     pub clean_a: f32 = 0.0
     pub clean_b: f32 = 0.0
+    pub turn_gain: f32 = 1.0
+    pub key_rise: f32 = 0.0
+    pub key_age: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -254,6 +257,19 @@ priv fn pivot(mut p:Rider,gas:f32,turn:f32,held:u32,pressed:u32) {
     p.style_cd=0.48
     p.squash=p.squash.max(0.41)
 }
+// First-tick movement for a steering tap and full lock for a held key.
+// The signed age resets on release or reversal. A stick, touch steering
+// and a deliberate powerslide bypass the ramp entirely.
+priv fn carve(mut p:Rider,turn:f32) -> f32 {
+    if p.key_rise<=0.0 || turn==0.0 || p.mode==DRIFT || p.mode==WALL || p.mode==RAIL {
+        p.key_age=0.0
+        return turn
+    }
+    if p.key_age*turn<0.0 { p.key_age=0.0 }
+    let x=((p.key_age.abs()+0.5*DT)/p.key_rise).min(1.0)
+    p.key_age=(p.key_age+turn*DT).clamp(-p.key_rise,p.key_rise)
+    turn*(0.39+0.61*x*x*(3.0-2.0*x))
+}
 priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     let hot=p.high_flow>0.0
     let grounded=ground_mode(p.mode)
@@ -302,7 +318,7 @@ priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     p.lean=ease(p.lean,turn,8.2)
     if skate {
         let steering=if assisted { 0.69 } else { 1.0 }
-        p.yaw=angle(p.yaw+rate*turn*DT*steering+look)
+        p.yaw=angle(p.yaw+rate*turn*DT*steering*p.turn_gain.clamp(0.4,1.6)+look)
         let response=if drift { 3.2 } else if grounded { 18.0*p.grip } else if hot { 10.2 } else { 7.4 }
         p.travel=angle(p.travel+angle(p.yaw-p.travel)*response*DT)
     }
@@ -428,7 +444,10 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
             p.balance=0.0
         }
     }
-    roll(mut p,gas.clamp(-1.0,1.0),turn,held,look)
+    // Tricks, balance and takeoff direction keep the raw input. Turn
+    // sensitivity changes heading speed, including at full deflection.
+    let steering_turn=carve(mut p,turn)
+    roll(mut p,gas.clamp(-1.0,1.0),steering_turn,held,look)
     pop(mut p,turn)
     if p.mode==WHEELIE || p.mode==RAIL { steady(mut p,turn) }
     let window=0.147*p.tolerance

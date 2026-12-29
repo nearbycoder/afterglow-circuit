@@ -8,6 +8,7 @@ const clip=(n:number)=>Math.max(-1,Math.min(1,n));
 const activeFields='input,select,textarea,[contenteditable=true]';
 const pointerMode=(e:PointerEvent)=>e.pointerType==='touch'||e.pointerType==='pen'?'touch':'keyboard';
 const tiltLimit=(v:number)=>Math.min(.64,Math.max(-.42,v));
+export const keyRise=[.1,0,1/6] as const;
 const steerKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function controllers(){
  try{return navigator.getGamepads?.()??[]}
@@ -34,7 +35,10 @@ export class Input {
  get changingDistance(){return this.viewHeld||this.gesture.pinching}
  private dolly(delta:number){this.zoom=Math.max(-1.5,Math.min(2,this.zoom+delta))}
  invert=false;
- sensitivity=1;turnRate=1;
+ sensitivity=1;
+ private byKey=false;
+ private tap?:{bits:0,gas:number,turn:number,keys:boolean};
+ get keySteering(){return this.byKey||!!this.tap?.keys}
  vibration=true;autoPush=false;cruising=false;floating=false;stickRight=false;
  isMenu=()=>false;
  tracing=()=>false;
@@ -46,7 +50,7 @@ export class Input {
  private padRiding=false;
  private padSuppress=0;
  private queued=new IntentQueue();
- get pending(){return this.queued.first}
+ get pending(){return this.queued.first??this.tap}
  get pressed(){return this.queued.pressed}
  private middle=false;
  private actuator?:GamepadHapticActuator;
@@ -70,7 +74,8 @@ export class Input {
   const left=down('KeyA','ArrowLeft'),right=down('KeyD','ArrowRight');
   const forward=down('KeyW','ArrowUp'),back=down('KeyS','ArrowDown');
   const push=this.device==='touch'&&this.autoPush&&this.cruising&&this.joyY>=-.06?1:this.joyY;
-  this.turn=clip((left||right?right-left:(this.padRiding?x:0)+this.joyX)*this.turnRate);
+  this.byKey=!!(left||right);
+  this.turn=this.byKey?right-left:clip((this.padRiding?x:0)+this.joyX);
   this.gas=forward||back?forward-back:this.mouse.pushing?1:clip(push-(this.padRiding?y:0));
   this.queued.brake(this.gas,this.turn);
  }
@@ -78,8 +83,8 @@ export class Input {
   if(!bits)return;
   this.sampleAxes();this.queued.push(bits,this.gas,this.turn);
  }
- consume(){this.queued.consume()}
- discardEdges(){this.queued.clear();this.look=0}
+ consume(){this.queued.consume();this.tap=undefined}
+ discardEdges(){this.queued.clear();this.tap=undefined;this.look=0}
  private aim(x:number,y:number,orbit:boolean,touch=false){
   if(touch||orbit){
    this.orbit+=x*(touch?4.7/Math.max(320,this.canvas.clientWidth):.0053)*this.sensitivity;
@@ -131,7 +136,12 @@ export class Input {
      if(!this.keyboard.has(e.code))this.push(controls[code]);
      this.keyboard.set(e.code,code);
      this.keys.add(code);
-     if(steerKeys.has(code))this.sampleAxes();
+     if(steerKeys.has(code)){
+      this.sampleAxes();
+      // A short correction can begin and end between display frames.
+      // Keep one simulation sample, even if there's no trick in the queue.
+      this.tap={bits:0,gas:this.gas,turn:this.turn,keys:this.byKey};
+     }
     }
    }
   },opts);
@@ -369,6 +379,6 @@ export class Input {
   this.buttons.clear();this.resetStick();
   this.held=this.gas=this.look=this.turn=this.orbitTime=0;this.padRiding=false;
   this.gesture.clear();this.viewHeld=this.viewAdjusted=false;
-  this.queued.clear();this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
+  this.queued.clear();this.tap=undefined;this.byKey=false;this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
 }

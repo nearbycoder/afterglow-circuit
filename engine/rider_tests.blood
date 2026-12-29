@@ -200,3 +200,32 @@ test "a wall trick leaves room for the next kick without infinite wall time" {
     freestyle(mut p,1.0,0.0,64)
     assert p.wall_time==0.0 && p.last==48.0
 }
+
+test "digital carving responds immediately and never coasts through a key release" {
+    let g=[street()]
+    let p=Rider { speed:16.0,key_rise:0.1 }
+    let direct=Rider { speed:16.0 }
+    step(mut p,g,1.0,1.0,0,0,0.0)
+    step(mut direct,g,1.0,1.0,0,0,0.0)
+    assert p.yaw>0.0 && p.yaw<direct.yaw*0.5
+    for _ in 0..14 { step(mut p,g,1.0,1.0,0,0,0.0) }
+    let prior=p.yaw
+    step(mut p,g,1.0,-1.0,0,0,0.0)
+    assert p.yaw<prior && prior-p.yaw<direct.yaw*0.5
+    let released=p.yaw
+    step(mut p,g,1.0,0.0,0,0,0.0)
+    assert p.key_age==0.0 && (p.yaw-released).abs()<0.00001
+}
+
+test "turn gain scales a full stick without changing the selected trick" {
+    let g=[street()]
+    let low=Rider { speed:15.0,turn_gain:0.4 }
+    let high=Rider { speed:15.0,turn_gain:1.6 }
+    step(mut low,g,0.0,1.0,0,0,0.0)
+    step(mut high,g,0.0,1.0,0,0,0.0)
+    assert high.yaw>low.yaw*3.98
+    low.key_rise=0.16
+    step(mut low,g,0.0,0.5,32,32,0.0)
+    step(mut high,g,0.0,0.5,32,32,0.0)
+    assert high.trick==3.0 && low.trick==high.trick
+}

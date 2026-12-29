@@ -119,6 +119,7 @@ export function instructions(layout:Layout){
  ${b('remap','Remap controls ↗','remap-link')} ${b('lessons','Crew lessons ↗','remap-link')}
  <h3>Keyboard & mouse</h3>
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
+ <p>For smaller steering taps, choose Fine control under Settings → Keyboard turns. Instant gives a key its full turn rate from the first tick. All three settings use the same trick directions.</p>
  <p>Press F8 on the street for continuous mouse steering. Hold left to skate, middle click to jump and hold right to look around. F8 releases the pointer. Escape pauses.</p>
  ${mouseButton()}
  <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Turn on Floating joystick to start from a lower corner and drag to steer. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
@@ -188,6 +189,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${range('Touch size (%)','touchScale',85,115,5)}
  ${range('Touch opacity (%)','touchOpacity',35,100,5)}
  ${range('Steering response','steering',.4,1.6,.05)}
+ ${choice('Keyboard turns','keyCurve',['Progressive','Instant','Fine control'])}
  ${range('Camera sensitivity','sensitivity',.3,2.5,.1)}
  ${range('Steering dead zone (%)','deadzone',4,38)}
  ${range('Camera dead zone (%)','viewDeadzone',4,38)}

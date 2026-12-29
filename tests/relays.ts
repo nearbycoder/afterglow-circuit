@@ -8,6 +8,7 @@ import {R,C} from '../game/schema';
 import {CameraTest,blocked} from './chase';
 import {inZone} from '../game/space';
 import {Action} from '../game/bindings';
+import {keyRise} from '../game/input';
 import {readRace,writeRace} from '../game/racefile';
 
 const b=new Bench(await engine());
@@ -15,6 +16,7 @@ b.dynamic=!!process.env.LIVE;
 const lens=process.env.LENS?new CameraTest():undefined;
 const skaters=process.env.ROSTER?Array.from({length:12},(_,k)=>k):[+(process.env.SKATER||0)];
 const trace=!!process.env.TRACE,style=!!process.env.STYLE;
+const keys=Number(process.env.KEYS||0);
 let runs=0,wins=0,frames=0,hits=0,stops=0;
 const street=(v:number)=>+v.toFixed(1);
 for(const a of relays){
@@ -41,6 +43,8 @@ for(const a of relays){
   let best=Infinity,at=0,start=0,was=-1,stamp=0;
   const p=b.p,c=b.run.state;
   const tape:Controls[]=[];
+  let leftRight=0,forward=0;
+  if(keys)p[R.key_rise]=keyRise[0];
   const describe=()=>{
    const d=districts[Math.max(0,inZone(p[R.x],p[R.z]))],g=b.run.gate;
    return [street(b.time),'gate',c[C.reached]+1,d.short,'pos',street(p[R.x]-d.x),street(p[R.y]),street(p[R.z]-d.z),'target',g?[g[0]-d.x,g[2]-d.z].join(','):'end','heading',street(p[R.yaw]),'speed',street(p[R.speed]),'mode',p[R.mode],'bails',p[R.fail_count]].join(' ');
@@ -78,6 +82,15 @@ for(const a of relays){
    const look=process.env.AIM?clamp(diff*.28,-.103,.103):0;
    const magnitude=Math.max(1,Math.hypot(gas,turn));
    const sample:Controls=[gas/magnitude,turn/magnitude,hold,tap,look];
+   if(keys){
+    // Reconsider full keyboard presses every N samples without sub-key
+    // corrections. The default test uses 100 ms for each decision.
+    if(i%keys===0){
+     leftRight=aim>.015+keys*.014?Math.sign(diff):0;
+     forward=gas===.1?0:gas;
+    }
+    sample[0]=forward;sample[1]=leftRight;
+   }
    if(trace&&(i%15===0||start===i))console.log(describe());
    const previous=b.run.signals.length,amount=c[C.value];
    if(id===0&&style)tape.push(sample);
@@ -108,6 +121,7 @@ for(const a of relays){
    const saved=JSON.stringify(b.player.data);
    assert.equal(readSave(saved,true).records[a.id].signals,collected);
    b.start(a,false);b.run.start(a,copy);
+   if(keys)p[R.key_rise]=keyRise[0];
    for(const input of tape)b.step(input);
    assert.equal(c[C.limit],record.time);
    assert.equal(c[C.elapsed],record.time);
@@ -118,7 +132,7 @@ for(const a of relays){
   }
  }
 }
-console.log(wins+'/'+runs+' radio relays, '+frames+' street samples, '+hits+'/'+stops+' signals');
+console.log(wins+'/'+runs+(keys?' keyboard':' analog')+' radio relays, '+frames+' street samples, '+hits+'/'+stops+' signals');
 lens?.report();
 assert.equal(wins,runs);
 if(style)assert.equal(hits,stops);
