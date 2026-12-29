@@ -23,10 +23,21 @@ export class CameraTest {
  camera=new Chase();frames=0;inside=0;lost=0;short=0;jerk=0;
  minArm=9;worstDrop=0;maxPitch=0;maxLift=0;maxPan=0;maxStep=0;previous=new Float32Array(6);
  examples=new Map<string,string>();
+ cutaways=0;
+ constructor(readonly path:'follow'|'sweep'|'portrait'='follow'){}
+
  reset(){this.camera=new Chase()}
  sample(k:Kernel,name:string,t:number){
   const before=this.camera.arm;
-  const view=this.camera.update(k,idle,1/30,16/9);
+  const portrait=this.path==='portrait';
+  const input=this.path==='follow'?idle:{
+   orbiting:true,
+   orbit:portrait?-Math.sin(2.67*t)*2.85:Math.sin(1.7*t)*1.87,
+   tilt:portrait?.11+.38*Math.sin(t*1.61):.07+.21*Math.sin(t*1.4),
+   zoom:portrait?1.38*Math.sin(t*1.04):1.3*Math.sin(t*.7)
+  } as Input;
+  const view=this.camera.update(k,input,1/30,portrait?390/844:16/9);
+  if(view[55]<0)this.cutaways++;
   const r=k.rider,x=r[R.x],y=r[R.y],z=r[R.z];
   const mid=screen(view,x,y+1,z);
   if(!view.every(Number.isFinite)||!Number.isFinite(mid.x+mid.y))throw Error(name+' produced a non-finite camera frame.');
@@ -51,12 +62,13 @@ export class CameraTest {
    this.maxPitch=Math.max(this.maxPitch,pitch);
    this.worstDrop=Math.max(this.worstDrop,before-this.camera.arm);
    if(before-this.camera.arm>2){this.jerk++;flag('drop')}
+   if(this.path!=='follow'&&pan>.31){this.jerk++;flag('turn')}
   }
   this.previous.set(view.subarray(32,35));this.previous[3]=view[36];this.previous[4]=view[37];
   this.frames++;
  }
  report(){
-  console.log('Chase camera',JSON.stringify({frames:this.frames,inside:this.inside,lost:this.lost,short:this.short,jerk:this.jerk,minArm:this.minArm,worstDrop:this.worstDrop,pan:this.maxPan,pitch:this.maxPitch,vert:this.maxLift,step:this.maxStep}));
+  console.log('Chase camera',JSON.stringify({path:this.path,cutaways:this.cutaways,frames:this.frames,inside:this.inside,lost:this.lost,short:this.short,jerk:this.jerk,minArm:this.minArm,worstDrop:this.worstDrop,pan:this.maxPan,pitch:this.maxPitch,vert:this.maxLift,step:this.maxStep}));
   if(this.inside||this.lost||this.jerk||this.short){
    console.error('Chase lost framing, crossed scenery or pulled in too fast',Object.fromEntries(this.examples));
    process.exitCode=1;

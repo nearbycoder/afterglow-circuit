@@ -31,6 +31,12 @@ The keyboard carries a direction tap through the next simulation step, even if t
 
 [PadReader](../game/bindings.ts) applies independent radial dead zones and response curves, then emits a shared frame of edges and held states. [Test sticks](../game/sticks.ts) reads the raw and filtered values of that same frame. Measurements are temporary until accepted. A 450 ms settling period precedes sampling. Each suggested radius covers the peak tilt plus three percentage points, with a minimum of 6%. The panel rejects a large tilt, a moving stick or a controller change. The [floating stick](../game/gesture.ts) measures displacement in CSS pixels and moves its origin by any distance beyond full travel. Contacts that begin on buttons and active camera gestures keep their original owners.
 
+### Following the skater
+
+[Chase](../game/camera.ts) looks for a clear path from the skater to the lens. Under a tram span it checks the underside over the full horizontal reach of the camera. That keeps a fascia above the skater even if the center of the view already clears the structure. During a manual orbit it also probes ahead along the direction of travel. If an obstacle would force an abrupt turn, the camera tries a smaller step in angle and height and checks the new sight line at three heights on the rider.
+
+In a tight corner the lens can have room to move while the skater stays behind a pillar. For that frame the camera stores the moving vehicle mask size as `-(1 + size)` in `view[55]`. [Zone](../game/space.ts) adds 32 to the material field of nearby static scenery in the draw queue. The [shared shader](../shaders/finish.shared.wgsl) reads the original material from the lower five bits. The extra bit allows a halftone opening in front of the skater, above the ground. Clothing and wheels keep their normal coverage even when they share a material with a building. Reflections and shadows retain the full geometry.
+
 ### Photo replay
 
 [RideHistory](../game/history.ts) stores 961 time samples, including both ends of an eight second window at 120 Hz. Each sample holds rider fields, the street clock and weather. A separate interpolation buffer supplies the [photo camera](../game/photo.ts). It finds trick starts from the pose timer and sets a cue near full extension. [Four camera presets](../game/snap.ts) test sight lines against the loaded district shapes. A front view accounts for spins and flips at the selected instant.

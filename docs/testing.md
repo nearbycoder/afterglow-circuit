@@ -25,7 +25,9 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
-The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. The checks flag a zoom of more than two metres in one sample or a camera distance below 1.2 metres on the standard event lines. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
+[Camera checks](../tests/chase.ts) project the skater into the view at 30 Hz and check the lens against solids, ramps, banks and lifts. The ride test follows each line with an ordinary chase view, a landscape orbit and a faster portrait orbit. A drop of more than two metres in a single sample, a distance below 1.2 metres or a pan above 0.31 radians in one orbit sample fails the test. Relay runs use the chase view. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
+
+[Tram clearance](../tests/cover.ts) sends the crew under the Old Quarter span at 97 km/h. Across 4,272 views, rays from animated mesh vertices must clear the fascia without using a cutaway. The test checks both directions of rotation, three zoom levels, landscape and portrait and six refresh rates from 30 to 240 Hz.
 
 [Replay tests](../tests/history.ts) wrap the eight-second buffer four times, check every half tick and compare the original rider, contract and colliders after playback. [Crowd tests](../tests/crowd.ts) compare the two layouts for moving-scene output in all seven districts. The [browser replay test](../tests/browser/history.spec.ts) performs a real trick, switches among keyboard, Xbox and touch, checks camera angles, saves a picture and resumes the paused contract. On Chromium it also taps the angle control immediately after five camera swipes.
 
@@ -121,6 +123,8 @@ Use an active Vinext server on port 3000, or set `AC_URL`. Run a hardware probe 
 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gpu.json
 AC_GL=1 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gl.json
 node tools/first-light.mjs .tools/first-light.json
+node tools/visibility.mjs
+AC_GL=1 node tools/visibility.mjs
 SAMPLES=30 node tools/response.mjs .tools/response.json
 AC_GL=1 SAMPLES=30 node tools/response.mjs .tools/response-gl.json
 ```
@@ -128,6 +132,8 @@ AC_GL=1 SAMPLES=30 node tools/response.mjs .tools/response-gl.json
 Pairs are district and rider IDs. Set `LEVEL` to 1–4 and `TIMING` to sample seconds per probe. Record the driver, adapter, viewport, graphics level and FPS cap with results. A desktop probe measures that configuration only. Recheck after a cold load and after visiting adjacent districts.
 
 [First Light](../tools/first-light.mjs) opens six fresh Chromium sessions and plays the first call from the job card to the results screen. Keyboard and mouse each get a separate pass. An injected standard Xbox pad and the Chromium touch protocol each get centered and off-center passes. The tool compares saved gate splits and finish ticks, checks the Xbox prompts and inspects both motor requests. A request to the simulated actuator cannot measure the feel of a physical controller.
+
+[Visibility checks](../tools/visibility.mjs) render the same three scenes in pairs with a forced cutaway on and off. Juno’s hair must become visible behind the ramp and the tram sign. The unobstructed street must match within the color tolerance, including her clothing. Use the second command to check WebGL 2.
 
 [Input timing](../tools/response.mjs) starts at a dispatched Space key, middle button or touch contact, or a simulated standard gamepad A press. It waits for the frame callback that submits a scene with the first jump, using F3 and a mutation observer outside the game. Each sample checks that only one jump occurred and resets before the next input. It records samples, frame counts and millisecond percentiles for each device. Warmup takes three jumps. The timer excludes physical input, display scanout and the time taken to present a submitted frame. A physical controller and a real touchscreen still need hands-on tests.
 

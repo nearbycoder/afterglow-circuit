@@ -22,7 +22,7 @@ export type Shot={
  light?:number,rain?:number,exposure?:number,start?:number,fov?:number,angle?:number,speed?:number,live?:boolean,
  model?:boolean,portrait?:boolean,blackout?:boolean,theme?:number,pose?:Partial<Record<keyof typeof R,number>>,
  gear?:Partial<Record<keyof typeof L,number>>,input?:[ticks:number,gas:number,turn:number,held:number,tap:number][],
- time?:number,chase?:boolean,effects?:number,quality?:number,smoothing?:boolean
+ time?:number,chase?:boolean,cutaway?:boolean,effects?:number,quality?:number,smoothing?:boolean
 };
 export async function setup(width:number,height:number,gpu=true){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
@@ -91,7 +91,7 @@ export async function setup(width:number,height:number,gpu=true){
   const yaw=Math.atan2(ax-x,z-az),pitch=Math.atan2(y-ay,Math.hypot(ax-x,z-az));
   const span=shot.portrait?5:Math.max(30,Math.hypot(ax-x,ay-y,az-z)*1.58);
   const view=k.frame(area.x+x,y,area.z+z,yaw,pitch,width/height,(shot.fov??54)*Math.PI/180,span);
-  if(shot.chase)trafficWindow(view,k.world,k.count,p[R.x]+p[R.recoil_x],p[R.y]+p[R.recoil_y]+1,p[R.z]+p[R.recoil_z]);
+  if(shot.chase)trafficWindow(view,k.world,k.count,p[R.x]+p[R.recoil_x],p[R.y]+p[R.recoil_y]+1,p[R.z]+p[R.recoil_z],shot.cutaway);
   view[35]=time;view[40]=shot.light??0;view[41]=shot.rain??0;view[42]=p[R.thrust]+Math.max(0,p[R.speed]-18)*.036;
   view[43]=0;view[44]=width;view[45]=height;view[46]=[0,512,1024,2048,3072][quality];view[47]=1;
   const settings=profile.settings;settings.exposure=shot.exposure??100;settings.effects=shot.effects??4095;

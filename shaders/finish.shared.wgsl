@@ -72,7 +72,7 @@ fn harbor(p:vec3f,toEye:vec3f,t:f32,night:f32)->vec4f {
     return vec4f(packLight(water),spec*.33);
 }
 fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:vec4f,pixelCoord:vec2f,mirrored:bool)->vec4f {
-    let m:i32=i32(paint.a+.5);
+    let m:i32=i32(paint.a+.5)&31;
     let model:i32=i32(params.w+.5);
     let kind:i32=surfaceIndex(m,model);
     let night:f32=cam.weather.x;
@@ -89,17 +89,22 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
         let ink:vec2f=floor(pixelCoord);
         if (fract(ink.x*.5+ink.y*.25+floor(ink.x*.5)*.125)>=visibility){discard;}
     }
-    // Only moving traffic uses a negative layer. Cut away the part that
-    // crosses the sight line with a screen-print edge. Carriages keep
-    // their full collisions, shadows, reflections and photo silhouettes.
-    if (!mirrored&&params.z<-.5&&cam.subject.w>0.){
+    // A negative subject flag carries the traffic opening as -(1+size).
+    // Also clear the line to the player during a constrained camera turn.
+    // Keep the supporting surface, cast, mirror and shadow passes intact.
+    let tight:bool=cam.subject.w<0.;
+    let cover:bool=paint.a>=32.&&p.y>cam.subject.y-.92;
+    let traffic:f32=select(cam.subject.w,-cam.subject.w-1.,tight);
+    let carriage:bool=params.z<-.5&&traffic>0.;
+    if (!mirrored&&(cover||carriage)){
         let ray:vec3f=cam.subject.xyz-cam.eye.xyz;
         let segment:f32=max(.001,length(ray));
         let axis:vec3f=ray/segment;
         let offset:vec3f=p-cam.eye.xyz;
         let along:f32=dot(offset,axis);
         if (along>0.&&along<segment+.12){
-            let radius:f32=max(.001,(.34+along*.41)*cam.subject.w);
+            let road:f32=select(.001,(.34+along*.41)*traffic,carriage);
+            let radius:f32=max(road,select(.0,.12+1.78*along/segment,cover));
             let ratio:f32=length(offset-along*axis)/radius;
             let inkDot:vec2f=fract(pixelCoord*.2)-.5;
             if (ratio<.69+.81*dot(inkDot,inkDot)){discard;}

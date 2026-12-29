@@ -59,7 +59,7 @@ export function boom(shapes:Float32Array,end:number,x:number,y:number,z:number,a
 // Traffic can move faster than a smooth camera correction. Keep the full
 // collision response and expose the rider only where a car cuts the sight
 // line. Expand the opening as the vehicle comes right up to the lens.
-export function trafficWindow(view:Float32Array,world:Float32Array,count:number,x:number,y:number,z:number){
+export function trafficWindow(view:Float32Array,world:Float32Array,count:number,x:number,y:number,z:number,cutaway=false){
  const dx=x-view[32],dy=y-view[33],dz=z-view[34];
  let amount=0;
  for(let i=0;i<count*8;i+=8){
@@ -74,7 +74,78 @@ export function trafficWindow(view:Float32Array,world:Float32Array,count:number,
   }
   amount=Math.max(amount,clamp((.9-gap)*1.55,0,1)+clamp((1.26-start)*1.32,0,2.5));
  }
- view[52]=x;view[53]=y;view[54]=z;view[55]=amount;
+ view[52]=x;view[53]=y;view[54]=z;
+ // Preserve independent carriage coverage in the same uniform slot.
+ view[55]=cutaway?-1-amount:amount;
+}
+
+// The central boom can miss the fascia of a bridge while it covers
+// the rider's head. Bring the eye below a nearby deck before the boom
+// reaches it. The quadratic approach has zero slope at the edge.
+function underpass(s:Float32Array,end:number,x:number,y:number,z:number,eye:number){
+ let ceiling=Infinity;
+ for(let i=0;i<end;i+=8){
+  if(s[i]!==1&&s[i]!==6)continue;
+  const h=s[i+5];
+  if(h>1.8||s[i+4]<1.5||s[i+6]<1.5)continue;
+  const bottom=s[i+2]-h*.5;
+  if(bottom<y+.17||bottom>eye+.45)continue;
+  const dx=Math.max(0,Math.abs(x-s[i+1])-s[i+4]*.5);
+  const dz=Math.max(0,Math.abs(z-s[i+3])-s[i+6]*.5);
+  const gap=dx*dx+dz*dz;
+  ceiling=Math.min(ceiling,bottom-.22+gap*.018);
+ }
+ // Round the join between free motion and the height limit.
+ const edge=Math.max(0,.36-Math.abs(ceiling-eye));
+ return Math.min(eye,ceiling)-edge*edge/1.44;
+}
+
+// When an orbit grazes a corner, a hard ray alone can pull in an
+// appreciable distance in one sample. Ease toward the nearest clear
+// radius as the desired eye approaches the side of a wall or post.
+function orbitRoom(s:Float32Array,end:number,x:number,y:number,z:number,ux:number,uz:number,range:number){
+ let room=range;
+ for(let i=0;i<end;i+=8){
+  if((s[i]!==1&&s[i]!==6)||s[i+5]<1)continue;
+  const dx=x-s[i+1],dz=z-s[i+3],w=s[i+4]*.5,d=s[i+6]*.5;
+  const gap=Math.max(Math.abs(dx+range*ux)-w,Math.abs(dz+range*uz)-d,Math.abs(y-s[i+2])-s[i+5]*.5);
+  if(gap>=3.2)continue;
+  const a=Math.max(0,Math.abs(dx)-w),b=Math.max(0,Math.abs(dz)-d);
+  const radius=Math.sqrt(a*a+b*b)-.26;
+  if(radius<3.4||radius>=range)continue;
+  const u=Math.min(1,(3.2-gap)/2.91);
+  room=Math.min(room,range-Math.min(1.6,range-radius)*u*u*(3-2*u));
+ }
+ return room;
+}
+
+// Check a short distance along the skater's line before an orbit reaches
+// a wall. A small early correction avoids a hard swing past the rider.
+function approach(s:Float32Array,end:number,x:number,y:number,z:number,p:Float32Array,base:number,slope:number,length:number,dt:number){
+ const ahead=Math.min(.235,5.6/p[R.speed]);
+ const distance=p[R.speed]*ahead;
+ const xx=x+Math.sin(p[R.travel])*distance,zz=z-Math.cos(p[R.travel])*distance;
+ const yy=y+clamp(p[R.vy]*ahead,-.35,.35);
+ slope=clamp(slope,0,.11);
+ const clearance=Math.min(length*.8,3.9);
+ const mx=x+(xx-x)*.42,mz=z+(zz-z)*.42,my=y+(yy-y)*.42;
+ const ux=-Math.sin(base),uz=Math.cos(base);
+ if(boom(s,end,xx,yy,zz,ux,slope,uz,clearance)>=clearance&&
+    boom(s,end,mx,my,mz,ux,slope,uz,clearance)>=clearance)return 0;
+ let best=0,cost=Infinity;
+ for(const step of [.13,.32,.55,.8,1.06,1.35,1.65,1.94,2.28,2.6]){
+  if(step>=cost)break;
+  for(const sign of [-1,1]){
+   const change=step*sign;
+   const ux=-Math.sin(base+change),uz=Math.cos(base+change);
+   if(boom(s,end,xx,yy,zz,ux,slope,uz,clearance)<clearance)continue;
+   if(boom(s,end,mx,my,mz,ux,slope,uz,clearance)<clearance)continue;
+   if(boom(s,end,x,y,z,ux,slope,uz,clearance)<clearance)continue;
+   const penalty=step+Math.abs(angle(base+change-p[R.travel]))*.3;
+   if(penalty<cost){cost=penalty;best=change}
+  }
+ }
+ return clamp(best*(1-Math.exp(-dt*10)),-dt*7,dt*7);
 }
 
 export class Chase {
@@ -87,6 +158,7 @@ export class Chase {
   const speed=p[R.speed];
   const snap=this.first||dt>.5;
   this.first=false;
+  const previous=this.yaw+this.bias;
   const target=p[R.yaw]+input.orbit;
   const turnLimit=dt*(input.orbiting?14:this.reduced?6.9:8.9);
   const arc=angle(target-this.yaw)*(1-Math.exp(-dt*(input.orbiting?26:this.reduced?11:14.7)));
@@ -106,39 +178,49 @@ export class Chase {
   const shapes=k.world,end=k.count*8;
   // Let the camera pass under a canopy or rise over a ramp before zooming.
   const lift=snap?0:damp(this.lift,0,5,dt);
-  const bias=snap?0:damp(this.bias,0,5,dt);
+  let bias=snap?0:damp(this.bias,0,5,dt);
+  if(input.orbiting&&speed>4&&!snap)bias+=approach(shapes,end,cx,feetY,cz,p,yaw+bias,aim,range,dt);
   let ay=Math.max(-.155,aim+lift),side=bias;
   let ux=-Math.sin(yaw+side),uz=Math.cos(yaw+side);
+  // Use the unconstrained aim for the soft edge. Feeding the previous
+  // frame's correction back through it would lower the view at high Hz.
+  const desired=feetY+Math.max(ay,aim)*range;
+  const roof=underpass(shapes,end,cx+ux*range,feetY,cz+uz*range,desired);
+  ay=Math.min(ay,(roof-feetY)/range);
   let distance=boom(shapes,end,cx,feetY,cz,ux,ay,uz,range);
-  if(distance<range-.18){
+  // Preserve the direction of a deliberate orbit. A distant post can
+  // shorten the arm without dragging the view against the player's hand.
+  if(distance<range-(input.orbiting?1.26:.18)){
    const base=ay;
-   let score=distance;
+   const reach=Math.min(range-.22,Math.max(2.85,this.arm-1.17));
+   const weight=(d:number)=>d-4*Math.max(0,reach-d);
+   let score=weight(distance);
    // A slight yaw correction beats lifting three metres to clear the
    // outside corner of a bank. Prefer height changes for full-width walls.
-   for(const offset of [.08,.18,.31,.49,.7,.93,1.19,1.49]){
+   for(const offset of [.08,.18,.31,.49,.7,.93,1.19,1.49,1.83,2.18,2.56,2.94,3.14]){
     if(range-3.32*offset<=score)break;
     for(const sign of [-1,1]){
-     const next=bias+offset*sign;
-     if(Math.abs(next)>1.55)continue;
+     const next=angle(bias+offset*sign);
      const d=boom(shapes,end,cx,feetY,cz,-Math.sin(yaw+next),base,Math.cos(yaw+next),range);
-     const value=d-3.32*offset-.46*Math.abs(next);
+     const value=weight(d)-3.32*offset-.46*Math.abs(next);
      if(value>score+.045){side=next;distance=d;score=value}
     }
    }
    if(side!==bias){
-    let low=bias,high=side;
+    let low=bias,high=bias+angle(side-bias);
     for(let n=0;n<6;n++){
      const pivot=(low+high)*.5;
      const d=boom(shapes,end,cx,feetY,cz,-Math.sin(yaw+pivot),base,Math.cos(yaw+pivot),range);
      if(d>=distance)high=pivot;else low=pivot;
     }
-    side=high;
-    score=distance-3.32*Math.abs(side-bias)-.46*Math.abs(side);
+    side=angle(high);
+    score=weight(distance)-3.32*Math.abs(high-bias)-.46*Math.abs(side);
    }
    let best=distance;
    for(const slope of [.06,-.098,.34,.49,.68,.89,1.06,1.28,1.52]){
     const value=boom(shapes,end,cx,feetY,cz,ux,slope,uz,range);
-    if(value-Math.abs(slope-base)*3.1>score+.04){best=value;ay=slope;score=value-Math.abs(slope-base)*3.1}
+    const rank=weight(value)-Math.abs(slope-base)*3.1;
+    if(rank>score+.04){best=value;ay=slope;score=rank}
    }
    if(ay!==base){
     side=bias;distance=best;
@@ -152,25 +234,60 @@ export class Chase {
     ux=-Math.sin(yaw+side);uz=Math.cos(yaw+side);
    }
   }
+  if(input.orbiting&&distance>3.4)distance=Math.min(distance,orbitRoom(shapes,end,cx,feetY+ay*range,cz,ux,uz,range));
   // Keep the skater at roughly the same size while cresting a wall.
   distance=Math.min(distance,range*Math.sqrt((1+aim*aim)/(1+ay*ay)));
-  this.bias=side;this.lift=ay-aim;
-  this.arm=snap?distance:Math.min(distance,damp(this.arm,distance,8,dt));
-  // At the lip of a thin canopy, the ray can change from passing below
-  // to passing above in one frame. Ease the eye across using a clear line
-  // from the skater's head or waist while the shoulder is level with it.
-  const goal=feetY+ay*this.arm;
-  const step=dt*Math.max(Math.abs(p[R.vy])+5,20);
-  let eyeY=snap?goal:clamp(goal,this.eye-step,this.eye+step);
-  if(eyeY!==goal){
-   let clear=false;
-   for(const offset of [0,.55,-.48]){
-    const start=feetY+offset;
-    const slope=(eyeY-start)/this.arm;
-    if(boom(shapes,end,cx,start,cz,ux,slope,uz,this.arm)>=this.arm){clear=true;break}
+  let arm=snap?distance:Math.min(distance,damp(this.arm,distance,8,dt));
+  let eyeY=feetY+ay*arm;
+  // A clear ray may switch to the far side of a post in a single tick.
+  // Slide toward that view along the near side whenever the old heading
+  // still has room. Recheck shoulder and waist at the actual eye height.
+  const sweep=angle(yaw+side-previous);
+  const step=dt*Math.max(Math.abs(p[R.vy])+5,17);
+  const pan=dt*8.7;
+  let cutaway=false;
+  if(!snap&&(Math.abs(sweep)>pan||Math.abs(eyeY-this.eye)>step||arm<this.arm-1.28)){
+   const last=angle(previous-yaw),turn=clamp(sweep,-pan,pan);
+   const up=clamp(eyeY-this.eye,-step,step);
+   const room=Math.min(range,Math.max(1.86,this.arm-1.6));
+   const probe=Math.max(arm,room);
+   const dir=sweep<0?-pan:pan;
+   let found=false;
+   recover: for(const change of [turn,turn*.5,0,-dir*.5,-dir,dir]){
+    const next=angle(last+change);
+    const x=-Math.sin(yaw+next),z=Math.cos(yaw+next);
+    for(const dy of [up,Math.sign(up)*step,0,-Math.sign(up)*step]){
+     const height=this.eye+dy;
+     for(const offset of [0,.58,-.44]){
+      const origin=feetY+offset;
+      const slope=(height-origin)/probe;
+      const d=boom(shapes,end,cx,origin,cz,x,slope,z,probe);
+      if(d<room||Math.abs(origin+slope*d-this.eye)>step+.001)continue;
+      arm=d;ux=x;uz=z;side=next;eyeY=origin+slope*d;
+      ay=(eyeY-feetY)/arm;
+      found=true;break recover;
+     }
+    }
    }
-   if(!clear)eyeY=goal;
+   // Very tight crossings can have no clear sight line in this step.
+   // Keep a free eye position and open a small screen-print window for
+   // the skater while the camera moves to the next unobstructed position.
+   if(!found){
+    const reach=Math.min(range,Math.max(room,arm));
+    outside: for(const change of [turn,turn*.5,0,-dir*.5,-dir,dir]){
+     const next=angle(last+change),x=-Math.sin(yaw+next),z=Math.cos(yaw+next);
+     for(const h of [up,0,step,-step]){
+      for(const d of [reach,(reach+room)*.5,room]){
+       const height=this.eye+h;
+       if(boom(shapes,end,cx+x*d,height,cz+z*d,0,0,0,.25)<.25)continue;
+       arm=d;ux=x;uz=z;side=next;eyeY=height;cutaway=true;
+       break outside;
+      }
+     }
+    }
+   }
   }
+  this.arm=arm;this.bias=side;this.lift=ay-aim;
   this.eye=eyeY;
   const normal=Math.atan2(eyeY-this.y-1.33,this.arm+1.28)+.022+.019*clamp(-p[R.vy]/10,0,1);
   const close=Math.atan2(eyeY-feet-.99,this.arm);
@@ -180,7 +297,7 @@ export class Chase {
   const pitch=close+(normal-close)*clamp((this.arm-1.1)/2.8,0,1)+portrait*.071;
   const fov=(this.fov+(this.reduced?0:clamp(speed*.32,0,8)+this.boost*5))*.01745329;
   const view=k.frame(cx+ux*this.arm,eyeY,cz+uz*this.arm,yaw+side,pitch,aspect,fov,36);
-  trafficWindow(view,shapes,k.count,cx,feet+1,cz);
+  trafficWindow(view,shapes,k.count,cx,feet+1,cz,cutaway);
   return view;
  }
 }

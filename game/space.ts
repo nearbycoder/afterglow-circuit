@@ -59,7 +59,15 @@ export class Zone {
   for(const g of this.groups){
    const dx=g.x-x,dz=g.z-z,d=Math.hypot(dx,dz),forward=dx*s-dz*c,right=dx*c+dz*s;
    if(d-g.r>limit||(d-g.r>26 && forward*si-Math.abs(right)*co< -g.r))continue;
-   if(d<63+g.r){
+   if(view[55]<0&&d<12+g.r){
+    // Only architecture within reach of the lens may open up. Some
+    // jackets and wheel hubs use the same material numbers as buildings.
+    for(const i of g.offsets){
+     const group=queue.groups[it[i+19]];
+     group.append(it,i);
+     group.data[group.n*20-5]+=32;
+    }
+   }else if(d<63+g.r){
     for(const i of g.offsets)queue.groups[it[i+19]].append(it,i)
    } else {
     const threshold=d*.0095;
