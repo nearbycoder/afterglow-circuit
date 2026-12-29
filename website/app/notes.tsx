@@ -21,7 +21,7 @@ export function Notes(){
       <a href={doc+'CHANGELOG.md'}>Full changelog <ArrowUpRight/></a>
      </details>
      <details><summary>What’s next <Plus/></summary>
-      <p>We’re collecting ride times and feedback on tricky landings. Longer story routes, more community events and broader device testing are next on the board.</p>
+      <p>Tell us which line you rode and where you missed a landing. We’re working on longer story routes and testing more controllers and phones.</p>
       <a href={doc+'docs/roadmap.md'}>Development roadmap <ArrowUpRight/></a>
      </details>
      <details><summary>Built in Blood <Plus/></summary>

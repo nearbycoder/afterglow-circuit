@@ -53,7 +53,7 @@ Expand **Run breakdown** after a ride for your top speed, distance, air time, mo
 
 ## Getting around
 
-Every district is connected on footways or bridges. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.
+Every district is connected on footways or bridges. If a download fails at a border, your skater holds speed and the job clock pauses. Reconnect to resume, or use the map to travel back. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.
 
 Drift into a corner with Slide. At speed, press brake and Slide together for a tight half-turn. A wall ride begins when you skim a wall in the air, and another jump kicks you away. Leave the ground just before short obstacles for a vault. Use the directional control when doing tricks. The four air families each respond to neutral, left, right, forward, back, forward-left, forward-right and a backward diagonal. The same trick buttons do different moves on a rail.
 

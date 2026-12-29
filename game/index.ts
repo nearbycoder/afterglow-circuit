@@ -163,12 +163,12 @@ export async function start(root:HTMLElement){
   hud.settings();menu.mode(mode);photo.controls();
  };
  input.navigate=s=>photo.active?photo.navigate(s):menu.navigate(s);
- city.fault=message=>hud.notice(message);
  const pause=()=>{
   if(!photo.active&&!menu.open&&!menu.busy&&k.rider[R.distance]>1)menu.show('Ride');
   player.save();input.clear();
  };
  const opts={signal:events.signal};
+ window.addEventListener('online',()=>city.reconnect(),opts);
  window.addEventListener('pagehide',()=>player.save(),opts);
  window.addEventListener('resize',()=>menu.canvas(),opts);
  canvas.addEventListener('graphics-lost',()=>{
@@ -235,9 +235,16 @@ export async function start(root:HTMLElement){
   }else if(menu.isCrew){
    view=wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
   }else{
-   worldTime+=dt;data.minutes+=dt/60;debt+=dt;
-   const zone=city.stream(p[R.x],p[R.z]);
-   if(zone!==here&&city.zones.has(zone)&&inZone(p[R.x],p[R.z])>=0){
+   const zone=city.stream(p[R.x],p[R.z],p[R.speed],p[R.travel]);
+   const crossed=inZone(p[R.x],p[R.z]);
+   const waiting=crossed>=0&&!city.zones.has(crossed);
+   if(waiting){
+    debt=0;input.discardEdges();
+    const title=districts[crossed].name;
+    const key=hud.touch?'Minimap':input.gamepad?'View':input.layout.key('map');
+    hud.notice(city.retrying(crossed)?'Reconnecting to '+title+'   /   '+key+' for travel':'Opening '+title+'…',.75);
+   }else{worldTime+=dt;data.minutes+=dt/60;debt+=dt}
+   if(zone!==here&&city.zones.has(zone)&&crossed>=0){
     here=zone;player.visit(here);hud.onZone(here);radio.follow(here,!!run.event);
     if(!data.seen.includes('district-'+zone)){data.seen.push('district-'+zone);k.e.ac_reward(k.p,56,242)}
    }

@@ -81,26 +81,38 @@ export class City {
  active:Spot[]=[];
  lastZone=0;
  onload=(_zone:Zone)=>{};
- fault=(_message:string)=>{};
+ private failures=new Map<number,{count:number,next:number}>();
+ constructor(private request=getDistrict,private now=()=>performance.now()){}
+ reconnect(){this.failures.clear()}
+ retrying(id:number){return this.failures.has(id)}
  async load(id:number):Promise<Zone>{
   if(id<0||id>=districts.length)throw Error('Unknown district');
   const ready=this.zones.get(id);if(ready)return ready;
   const existing=this.pending.get(id);if(existing)return existing;
-  const request=getDistrict(id).then(data=>{
+  const request=this.request(id).then(data=>{
    const zone=new Zone(data);
-   this.zones.set(id,zone);this.key=Infinity;this.onload(zone);
+   this.failures.delete(id);this.zones.set(id,zone);this.key=Infinity;this.onload(zone);
    return zone;
+  }).catch(error=>{
+   const count=(this.failures.get(id)?.count??0)+1;
+   this.failures.set(id,{count,next:this.now()+Math.min(20000,1000*2**(count-1))});
+   throw error;
   }).finally(()=>this.pending.delete(id));
   this.pending.set(id,request);
   return request;
  }
- stream(x:number,z:number) {
+ stream(x:number,z:number,speed=0,yaw=0) {
   const here=nearest(x,z);this.lastZone=here;
+  if(this.zones.size===districts.length)return here;
+  // Keep a margin on every side and two extra seconds in front. Streaming
+  // retries back off, while an explicit trip from the map can always retry.
+  const lead=Math.min(68,speed*2),aheadX=x+Math.sin(yaw)*lead,aheadZ=z-Math.cos(yaw)*lead;
+  const near=(dx:number,dz:number)=>Math.max(0,Math.abs(dx)-144)**2+Math.max(0,Math.abs(dz)-144)**2<188**2;
   districts.forEach((d,id)=>{
-   const dx=Math.max(0,Math.abs(x-d.x)-144),dz=Math.max(0,Math.abs(z-d.z)-144);
-   if(dx*dx+dz*dz<188**2&&!this.zones.has(id)&&!this.pending.has(id)){
-    this.load(id).catch(()=>this.fault('Could not stream '+d.name));
-   }
+   if(this.zones.has(id)||this.pending.has(id))return;
+   if(!near(x-d.x,z-d.z)&&!near(aheadX-d.x,aheadZ-d.z))return;
+   const previous=this.failures.get(id);
+   if(!previous||this.now()>=previous.next)this.load(id).catch(()=>{});
   });
   return here;
  }

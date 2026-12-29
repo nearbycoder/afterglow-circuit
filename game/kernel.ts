@@ -17,8 +17,8 @@ export interface Exports {
 }
 export const root = new URL('./', import.meta.url);
 export function asset(file: string) { return new URL(file,root).href }
-export async function binary(path:string) {
- const r=await fetch(asset(path));
+export async function binary(path:string,signal?:AbortSignal) {
+ const r=await fetch(asset(path),{signal});
  if(!r.ok)throw Error('Could not load '+path+' ('+r.status+')');
  const raw=await r.arrayBuffer();
  if(new Uint8Array(raw,0,Math.min(raw.byteLength,1))[0]!==0x1f)return raw;
@@ -90,7 +90,10 @@ export interface District {
  shapes:Float32Array
 }
 export async function getDistrict(index:number):Promise<District>{
- return parseDistrict(index,await binary('city/'+index+'.bin'));
+ const request=new AbortController();
+ const timer=setTimeout(()=>request.abort(),15000);
+ try{return parseDistrict(index,await binary('city/'+index+'.bin',request.signal))}
+ finally{clearTimeout(timer)}
 }
 export function parseDistrict(index:number,b:ArrayBuffer):District{
  const [tag,ver,n,k]=new Uint32Array(b,0,4);

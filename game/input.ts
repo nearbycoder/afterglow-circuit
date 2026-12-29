@@ -70,6 +70,7 @@ export class Input {
   this.sampleAxes();this.queued.push(bits,this.gas,this.turn);
  }
  consume(){this.queued.consume()}
+ discardEdges(){this.queued.clear();this.look=0}
  constructor(public canvas:HTMLCanvasElement,signal:AbortSignal){
   const opts={signal};
   window.addEventListener('keydown',e=>{
