@@ -15,7 +15,7 @@ Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The
 | Move | Keyboard and mouse | Xbox layout | Touch |
 | --- | --- | --- | --- |
 | Push, brake, steer | WASD or arrows, left drag to steer | Left stick | Stick |
-| Look around | Right drag, wheel to zoom | Right stick | Drag the street |
+| Look around | Right drag, wheel to zoom | Right stick, hold View to zoom | Drag the street, pinch to zoom |
 | Jump twice | Space or middle click | A | Jump |
 | Grab / spin / flip / special | J / K / L / I | X / B / Y / RB | Grab / Spin / Flip / Pro |
 | Slide / manual / boost | Q / F / Shift | LB / LT / RT | Slide / Manual / Boost |
@@ -23,12 +23,12 @@ Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The
 | Turn back at speed | S + Q | Stick back + LB | Stick down + Slide |
 | Remix / map / pause | E / M / Esc | D-pad up / View / Menu | Remix / Minimap / Menu |
 
-See [the controls, accessibility options and scoring guide](docs/playing.md) for the rest. Settings includes an optional offline download, save transfer and separate graphics and input controls.
+See [the controls, accessibility options and scoring guide](docs/playing.md) for the rest. Settings includes keyboard and controller remapping, an optional offline download, save transfer and separate graphics and input controls.
 
 ## First broadcast · 0.1
 
 - Skate seven connected districts in Prism Bay with 12 playable riders, 32 directed air moves, rail and wall variations, vaults, transfers and Switchbacks.
-- Play 52 story calls and 105 local events. Race a recording of your best line, draw a custom route or ride without a timer.
+- Play 52 story calls and 105 local events. Race a recording of your best line, draw a custom route, or try Endless Flow from any street. Check split times and trick stats after a ride.
 - Find 126 chips, light 21 installations and dress each skater independently. Build layered artwork with the Remix editor. Exchange route and print codes directly.
 - Tune into 21 original instrumental tracks. Freeze a trick with Photo mode and save the frame.
 

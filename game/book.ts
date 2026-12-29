@@ -23,12 +23,31 @@ export function select(title:string,names:readonly string[],index:number,action:
 export function heads(title:string,sub:string){
  return `<div class="head-row"><h2>${title}</h2><p>${sub}</p></div>`;
 }
+function report(result:Result){
+ const d=result.detail;
+ const meters=(v:number)=>v.toFixed(1)+' m';
+ const rows=[
+  ['Distance',meters(d.distance)],['Top speed',Math.round(d.speed)+' km/h'],['Air time',d.air.toFixed(2)+' s'],
+  ['Jumps',d.jumps],['Landings',d.landings],['Bails',d.falls],
+  ['Grinding',meters(d.grind)],['Manuals',meters(d.manual)],['Wall rides',meters(d.wall)],
+  ['Boost',meters(d.boost)],['Air tricks',d.tricks],['Distinct moves',d.styles]
+ ];
+ const splits=result.splits.map((s,i)=>{
+  const last=result.previous[i],delta=s-last;
+  const split=Number.isFinite(last)?(delta<0?'−':'+')+Math.abs(delta).toFixed(2)+' s':'—';
+  return '<tr><td>'+label(i+1)+'</td><td>'+time(s)+'</td><td class="'+(delta<0?'gain':'')+'">'+split+'</td></tr>';
+ }).join('');
+ return '<details class="breakdown"><summary>Run breakdown'+(splits?' & gate times':'')+'</summary><dl>'+
+  rows.map(([key,n])=>'<div><dt>'+key+'</dt><dd>'+n+'</dd></div>').join('')+
+  '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs best</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
+}
 export function dialogue(a:Activity,player:Profile,result?:Result){
  const data=player.data,character=crew[a.speaker];
  const old=data.records[a.id],finish=!!result,win=result?.win,free=a.index<0,fest=a.index===51&&win;
+ const infinite=a.kind===11;
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
  const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
- const labelText=finish?win?(fest?'Festival live!':result.personal?'Personal best':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ const labelText=finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
   <div class="caller"><img src="${portrait(a.speaker)}" alt=""><b>${character.name}</b></div>
   <div class="call">
@@ -36,9 +55,10 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
    <h2>${esc(a.title)}</h2>
    <p class="talk">${win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
    ${finish?`<div class="results">${[['Time',time(result!.elapsed)],['Score',number(result!.score)],['Chain',String(result!.chain)],['Rep','+'+result!.rep]].map(([name,n])=>`<div>${name}<strong>${n}</strong></div>`).join('')}</div>`:
-   `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${shortTime(seconds)}</b>
+   `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite?'No time limit':shortTime(seconds)}</b>
    <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
-   ${old?`<p class="pb">Best  •  ${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
+   ${finish?report(result!):''}
+   ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
    <div class="row actions-call">
    ${finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
    ${b('start',finish?'Retry':'Start ride ↗',!win||free?'main-action':'soft')}
@@ -105,7 +125,8 @@ export function collection(player:Profile){
  ];
  const recent=Object.keys(d.records).reverse().map(id=>{
   const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id);
-  return `<tr><td>${a?esc(a.title):'Custom line'}</td><td>${crew[r.skater]?.nick||'Local'}</td><td>${time(r.time)}</td><td>${number(r.score)}</td></tr>`
+  const name=id.startsWith('endless-')?'∞ '+districts[+id.slice(8)].name+' • '+number(r.chain)+' moves':a?esc(a.title):'Custom line';
+  return `<tr><td>${name}</td><td>${crew[r.skater]?.nick||'Local'}</td><td>${time(r.time)}</td><td>${number(r.score)}</td></tr>`
  }).join('');
  return heads('Your record',player.rep+' rep   /   '+(player.available?'Saved on this device':'Session only'))+`
  <div class="totals">${stats.map(([name,v])=>`<div><span>${name}</span><b>${v}</b></div>`).join('')}</div>

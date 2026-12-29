@@ -4,7 +4,7 @@ import {attachPack} from './offline';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
-import {campaign,activities,customEvent,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
+import {campaign,activities,customEvent,endless,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
 import {districts} from '../website/lib/catalog';
 import {type Profile,type Save,readSave,closet,defaults,requirement} from './save';
 import {type Result} from './mission';
@@ -329,6 +329,12 @@ export class Menu {
    case 'quit':r.event=undefined;radio.follow(this.playerZone,false);this.close();h.notice('Back to free roam');break;
    case 'help':this.show('Help');break;
    case 'next':this.next();break;
+   case 'endless':{
+    const spot=r.k.rider;
+    const zone=this.playerZone;
+    const event=spot[R.y]<-1.5?endless(zone):endless(zone,[spot[R.x],spot[R.y],spot[R.z]],spot[R.yaw]);
+    this.call(event);break;
+   }
    case 'local':this.side=true;this.show('Jobs');break;
    case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,cmd==='ghost');break;
    case 'pier':this.host.go(2,undefined,false,true);break;

@@ -45,6 +45,12 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 
 **Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
 
+## Endless Flow and run results
+
+Choose **Ride → Endless Flow** in free roam to start from your current position. Take as long as you like to find a line. The first scored move starts the clock. Manuals, rails and wall rides keep a chain open. Coast on the pavement to bank it, or risk another move. A bail drops the chain. Each starting district keeps a record by number of moves, with points breaking ties. The shorter Flow trials in Jobs have fixed targets.
+
+Expand **Run breakdown** after a ride for your top speed, distance, air time, moves, landings and bails. On a course with gates you can compare every split to your previous best.
+
 ## Getting around
 
 Every district is connected on footways or bridges. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.

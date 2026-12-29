@@ -120,6 +120,7 @@ export class HUD{
    const icon=this.input.gamepad?glyph(Button.RS)+' ↕   ':'';
    return icon+'Follow distance   '+(4.85+this.input.zoom).toFixed(2)+' m';
   }
+  if(a?.kind===11&&run.player.settings.hints&&!run.state[C.best_chain])return this.touch?'Tap Grab to start your line':key('grab')+' Grab to start your line';
   if(this.touch){
    if(!run.player.settings.hints)return '';
    if(run.pending)return 'Push the stick up to start';
@@ -197,9 +198,10 @@ export class HUD{
   }
   const next=campaign[player.stage];
   if(a){
-   set(f.task,shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
+   set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):
+    shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
    set(f.mission,a.title);set(f['job-info'],run.describe());
-   f.job.classList.toggle('urgent',c[C.limit]-c[C.elapsed]<10);
+   f.job.classList.toggle('urgent',a.kind!==11&&c[C.limit]-c[C.elapsed]<10);
   }else{
    set(f.task,n.tracing?'Recording':next?'Story  '+label(player.stage+1)+' / 52':'Afterparty');
    set(f.mission,n.tracing?(n.draft.length-1)+(n.draft.length===2?' gate':' gates'):next?.title||'Free roam');

@@ -69,7 +69,7 @@ function validSetting(key:keyof Settings,v:unknown){
  const [min,max,continuous]=limits;
  return typeof v==='number'&&(continuous||Number.isInteger(v))&&v>=min&&v<=max;
 }
-const activityNames=new Set(activities.map(a=>a.id));
+const activityNames=new Set([...activities.map(a=>a.id),...districts.map((_,i)=>'endless-'+i)]);
 function record(id:string,r:unknown):r is RecordRun{
  if(!activityNames.has(id)&&!/^custom-\d{1,10}$/.test(id))return false;
  if(!dict(r)||!amount(r.score)||!amount(r.time)||!amount(r.chain)||!index(r.skater,crew.length))return false;

@@ -62,6 +62,12 @@ priv fn pursue(mut c: Contract,p:Rider) {
 @export("ac_contract")
 pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
     if c.outcome!=0.0 || c.launch<=0.0 { return }
+    // A district's untimed Flow line starts on the first scored move.
+    // Falling before the first move cannot invalidate a later clean run.
+    if c.kind==11.0 && c.best_chain==0.0 && p.chain==0.0 {
+        c.damage=p.fail_count
+        return
+    }
     c.elapsed+=DT
     c.points=p.bank+p.combo
     c.best_chain=c.best_chain.max(p.chain)
@@ -75,6 +81,16 @@ pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
         if p.last>=1.0 && p.last<=32.0 { c.tricks+=1.0 }
     }
     if p.mode==AIR { c.in_air+=DT }
+    if c.kind==11.0 {
+        c.value=c.best_chain
+        if p.fail_count>c.damage {
+            c.outcome= -4.0
+        } else if p.combo_count>0.0 {
+            c.finish=c.elapsed
+            c.outcome=1.0
+        }
+        return
+    }
     c.damage=p.fail_count
     if c.kind==2.0 && c.damage>=3.0 { c.outcome= -2.0; return }
     if c.kind==7.0 {
@@ -165,4 +181,27 @@ test "a pursuit recognises losing the tail on rails" {
     p.mode=0.0
     for _ in 0..260 { contract(mut c,p,course,0) }
     assert c.outcome== -3.0
+}
+
+test "untimed Flow starts at first credit, ignores the clock and ends on a bank or bail" {
+    let p=Rider { fail_count:1.0 }
+    let c=Contract { launch:1.0,kind:11.0,limit:0.01 }
+    let course=[Gate { x:75.0 }]
+    for _ in 0..120 { contract(mut c,p,course,0) }
+    assert c.elapsed==0.0 && c.outcome==0.0
+    credit(mut p,1,125.0)
+    contract(mut c,p,course,0)
+    credit(mut p,10,174.0)
+    for _ in 0..360 { contract(mut c,p,course,0) }
+    assert c.elapsed>2.99 && c.outcome==0.0 && c.value==2.0
+    let lost=c
+    let fallen=p
+    stumble(mut fallen)
+    contract(mut lost,fallen,course,0)
+    assert lost.outcome== -4.0 && lost.best_chain==2.0 && lost.points==0.0
+    finish_combo(mut p)
+    contract(mut c,p,course,0)
+    assert c.outcome==1.0 && c.finish==c.elapsed && c.points==p.bank && c.best_chain==2.0
+    contract(mut c,p,course,0)
+    assert c.finish==c.elapsed
 }

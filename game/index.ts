@@ -256,7 +256,7 @@ export async function start(root:HTMLElement){
     playback.capture(p);
     const action=input.pending;
     k.step(action?.gas??input.gas,action?.turn??input.turn,input.held|input.pressed,input.pressed,steer);
-    if(run.event)run.tick(lights[run.event.zone],go);
+    if(run.event)run.tick(lights[run.event.zone],go,p);
     input.consume();debt-=fixedStep;
     if(run.event&&run.state[C.outcome])break;
    }

@@ -9,9 +9,10 @@ export type Activity={
  kind:number; goal:number; target:number; seconds:number; start:Point; yaw:number;
  gates:Gate[]; chapter:number; index:number;
 };
-export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Endless Flow','Pursuit','Beat session','Skill line','Festival relay'] as const;
+export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Flow trial','Pursuit','Beat session','Skill line','Festival relay','Endless Flow'] as const;
 export const goals=['Gates','Points','Grind metres','Manual metres','Wall metres','Slide metres','Seconds airborne','Boost metres','Moves in one chain','Air tricks','On-beat jumps','Vinyl chips','Top speed','Metres','Rail catches','Flow'] as const;
 export function objective(a:Activity){
+ if(a.kind===11)return 'Keep one chain alive. Bank it on a clean landing.';
  const line=a.gates.length?(a.kind===3||a.kind===4?'Visit and light '+a.gates.length+(a.gates.length===1?' mural':' murals'):'Pass '+a.gates.length+' gates in order'):'';
  const detail=a.goal?goals[a.goal]+' × '+a.target.toLocaleString('en-US'):'';
  return [line,detail].filter(Boolean).join('  /  ');
@@ -27,7 +28,8 @@ export const advice=[
  'Stay away from the scanner. Walls, jumps and grinds shake off its signal.',
  'Jump with the pulse. Aim for the beat when the outer ring touches the star.',
  'Follow the goal counter. Any route through the city counts.',
- 'Follow the relay across district borders. Jump or boost to keep your speed.'
+ 'Follow the relay across district borders. Jump or boost to keep your speed.',
+ 'Start with any scored move. Use manuals and grinds to keep it going. Coast until the chain banks. A bail drops the whole line.'
 ] as const;
 export function spawn(zone:number):Point{
  const d=districts[zone];return [d.x,zone===6?16:0,d.z+(zone===6?93:97)];
@@ -107,6 +109,15 @@ export const sideEvents=extras.flatMap((titles,zone)=>titles.map((title,i)=>{
  return design('side-'+zone+'-'+i,title,zone,speaker,card,intro,'That one goes on the wall at '+districts[zone].local+'. Come by any time to beat it.')
 }));
 export const activities=[...campaign,...sideEvents];
+// Every district keeps a best line. The launch point belongs to this
+// attempt only, so a new line can start anywhere in free roam.
+export function endless(zone:number,start:Point=spawn(zone),yaw=0):Activity{
+ const speaker=[9,2,6,5,3,10,7][zone];
+ const event=design('endless-'+zone,'Endless Flow',zone,speaker,[11,0,8,0],
+  'No gates, no curfew. Give me the longest line you can link from right here.',
+  'Clean all the way through. Think you can squeeze another move in there?');
+ return {...event,start,yaw};
+}
 export type Course={name:string,points:Point[],seconds:number,kind:number,target:number};
 export function customEvent(c:Course):Activity{
  const start=c.points[0],next=c.points[1];

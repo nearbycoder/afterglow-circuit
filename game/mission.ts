@@ -7,7 +7,8 @@ import type {Queue} from './mesh';
 import {suggestion} from '../worlds/approach';
 import {districts,tracks} from '../website/lib/catalog';
 
-export type Result={event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
+export type RunDetail={distance:number,speed:number,air:number,jumps:number,landings:number,falls:number,grind:number,manual:number,wall:number,boost:number,styles:number,tricks:number};
+export type Result={detail:RunDetail,splits:number[],previous:number[],event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
 export const outcomes=['Over time','The package broke','Drone caught up','Chain dropped','Run ended'];
 export class Run {
  address:number;
@@ -19,6 +20,7 @@ export class Run {
  gap=0;gapUntil=0;
  samples=0;
  newChips=new Set<number>();
+ private styles=new Set<number>();
  replay=false;
  approachStep=0;
  get guide(){
@@ -40,7 +42,7 @@ export class Run {
  get pending(){return this.event!==undefined&&this.state[C.launch]===0}
  get gate(){return this.event?.gates[this.state[C.reached]]}
  start(event:Activity,replay=false){
-  this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=replay;
+  this.styles.clear();this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=replay;
   const c=this.state;c.set(C0);
   c[C.kind]=event.kind;c[C.goal]=event.goal;c[C.target]=event.target;
   c[C.limit]=event.seconds*([1.55,1,.8][this.player.settings.difficulty]||1);
@@ -58,12 +60,13 @@ export class Run {
  chip(id:number){
   this.newChips.add(id);this.state[C.chips]=this.newChips.size;
  }
- tick(mask:number,go:boolean){
+ tick(mask:number,go:boolean,rider=this.k.rider){
   if(!this.event)return;
   const state=this.state;
   if(go)state[C.launch]=1;
   if(!state[C.launch])return;
   const before=state[C.reached];
+  if(rider[R.serial]>state[C.last_serial])this.styles.add(rider[R.last]);
   this.k.e.ac_contract(this.address,this.k.p,this.course,this.count,mask);
   if(state[C.reached]>before){
    this.approachStep=0;
@@ -84,9 +87,16 @@ export class Run {
   if(!c[C.outcome])return;
   this.k.e.ac_bank(this.k.p);
   const data=this.player.data,win=c[C.outcome]===1;
-  const elapsed=c[C.elapsed],score=Math.floor(this.k.rider[R.bank]),chain=c[C.best_chain];
+  const p=this.k.rider;
+  const elapsed=c[C.elapsed],score=Math.floor(p[R.bank]),chain=c[C.best_chain];
+  const detail:RunDetail={
+   distance:p[R.distance],speed:p[R.max_speed]*3.6,air:c[C.in_air],jumps:p[R.jump_count],landings:p[R.land_count],
+   falls:p[R.fail_count],grind:p[R.rail_m],manual:p[R.manual_m],wall:p[R.wall_m],boost:p[R.boost_m],
+   styles:this.styles.size,tricks:c[C.tricks]
+  };
   const old=data.records[a.id];
-  const personal=win&&(!old||(a.gates.length>0?elapsed<old.time:score>old.score));
+  const personal=win&&(!old||(a.kind===11?chain>old.chain||chain===old.chain&&score>old.score:
+   a.gates.length>0?elapsed<old.time:score>old.score));
   const rep=this.player.rep;
   if(personal){
    data.records[a.id]={score,time:elapsed,chain,skater:this.player.active,splits:this.splits.slice()};
@@ -95,10 +105,14 @@ export class Run {
   if(win&&a.index===51)data.story=true;
   this.player.save();
   this.event=undefined;
-  return {event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
+  return {detail,splits:this.splits.slice(),previous:old?.splits??[],event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
  }
  describe(){
   const a=this.event,c=this.state;if(!a)return '';
+  if(a.kind===11){
+   const best=this.player.data.records[a.id]?.chain;
+   return (c[C.best_chain]?c[C.best_chain]+' in a row':'Land your first move')+(best?'   •   Best '+best:'');
+  }
   let line=a.gates.length?((a.kind===3||a.kind===4)?'Wall ':'Gate ')+Math.min(a.gates.length,c[C.reached]+1)+' / '+a.gates.length:'';
   if(a.goal)line+=(line?'   •   ':'')+goals[a.goal]+' '+Math.floor(c[C.value])+' / '+a.target;
   if(a.kind===2)line+='   •   Parcel '+(3-c[C.damage])+'/3';

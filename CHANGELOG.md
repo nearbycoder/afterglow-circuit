@@ -6,12 +6,14 @@
 
 - Seven districts, 12 playable riders, 52 Night Shift calls and 105 optional events.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
+- Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.
 - 126 discoverable chips, 21 persistent installations, a layered print editor, player routes and animated local ghost races with splits.
 - An adaptive 21-track radio, procedural wheel and impact sounds, a live city clock, weather and a photo camera.
 
 ### Controls and access
 
 - Keyboard and mouse, standard gamepads with Xbox-style prompts, and a multi-touch layout with adjustable size, opacity and handedness.
+- Saved key and gamepad remapping. Zoom with the wheel, hold View and use the right stick, or pinch the street.
 - Separate difficulty, assist, balance, steering, camera, vibration, contrast, reduced motion, quality and effect settings.
 - Local saves with validated export and import. An optional offline download stores the city and radio.
 
