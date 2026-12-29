@@ -75,6 +75,8 @@ Run `npm run desktop` and then `bash tools/test-desktop.sh` in a Linux desktop s
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
 
+[Controller calibration](../tests/sticks.ts) checks drift rejection, both dead zones, the three response curves and migration from one shared zone. The [controller screen](../tests/browser/sticks.spec.ts) exercises the full measurement and confirmation flow. [Floating stick](../tests/browser/floating.spec.ts) uses browser taps plus Chromium multi-touch injection to check simultaneous acceleration and jumping, cancellation and a change of direction on both sides.
+
 [Mouse controls](../tests/browser/mouse.spec.ts) holds a drag across a middle click, checks steering on both sides of the jump and exercises pointer lock when available. The test also simulates a denied request and checks that keyboard input still works.
 
 [Two-player exchange](../tests/browser/exchange.spec.ts) transfers a custom route through the actual download and file picker, replaces the active save with confirmation, keeps a line by touch and runs a rematch with an emulated Xbox pad.

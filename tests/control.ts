@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {R,R0} from '../game/schema';
 import {Playback,FrameGate} from '../game/playback';
 import {Action,Button,controls,button,PadReader,bindings,stick,padBits,padCommand} from '../game/bindings';
-import {CameraGesture} from '../game/gesture';
+import {CameraGesture,Thumb} from '../game/gesture';
 import {IntentQueue} from '../game/intent';
 import {engine} from './bench';
 const eps=(a:number,b:number,t=.0001)=>assert.ok(Math.abs(a-b)<t,`${a} ≠ ${b}`);
@@ -86,6 +86,22 @@ assert.deepEqual(gesture.move(at(3,210,50)),{x:4,y:6,zoom:0});
 gesture.end(1);assert.ok(gesture.active);gesture.end(3);assert.equal(gesture.active,false);
 assert.ok(gesture.begin(at(1,50)));assert.ok(gesture.begin(at(2,50)));assert.equal(gesture.move(at(1,50))?.zoom,0);
 gesture.clear();assert.ok(!gesture.active&&!gesture.pinching);
+for(const [w,h] of [[320,568],[390,844],[844,390],[768,1024],[1200,900]]){
+ for(const right of [true,false]){
+  const x=right?w*.8:w*.2,y=h*.8;
+  assert.ok(Thumb.accepts(x,y,w,h,right));
+  assert.ok(!Thumb.accepts(x,y,w,h,!right));
+  assert.ok(!Thumb.accepts(w*.5,y,w,h,right));
+  assert.ok(!Thumb.accepts(x,h*.3,w,h,right));
+  const pad=new Thumb(x,y,36,true);
+  assert.deepEqual(pad.drag(x,y),{x:0,y:0});
+  for(let i=1;i<32;i++)eps(pad.drag(x,y-i*9).y,Math.max(-1,-i*.25));
+  eps(pad.drag(x,y-279+72).y,1);
+  const old=new Thumb(x,y,36,false);
+  eps(old.drag(x,y-279).y,-1);eps(old.drag(x,y-279+72).y,-1);
+  const diag=pad.drag(x+500,0);eps(Math.hypot(diag.x,diag.y),1);
+ }
+}
 const probe=new Playback(),a=Float32Array.from(R0);
 a[R.x]=2;a[R.yaw]=Math.PI-.12;probe.capture(a);
 a[R.x]=3;a[R.yaw]=-Math.PI+.12;

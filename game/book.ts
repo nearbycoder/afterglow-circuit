@@ -106,8 +106,9 @@ export function instructions(layout:Layout){
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
  <p>Press F8 on the street for continuous mouse steering. Hold left to skate, middle click to jump and hold right to look around. F8 releases the pointer. Escape pauses.</p>
  ${mouseButton()}
- <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
+ <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Turn on Floating joystick to start from a lower corner and drag to steer. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
  </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
+ ${b('sticks','Test sticks ↗','remap-link')}
  <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
  <h3>Practice marks</h3><p>Mark an approach in free roam, then use Reset to retry at the same speed. The Ride menu can move or clear your mark. Starting a job, recording a route or traveling clears it.</p>
  <h3>Trick book</h3>${b('trickbook','Watch & practice ↗','remap-link')}<p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
@@ -150,9 +151,10 @@ function mouseButton(){
  return typeof HTMLCanvasElement!=='undefined'&&typeof HTMLCanvasElement.prototype.requestPointerLock==='function'&&matchMedia('(any-pointer:fine)').matches?
   b('mouselock','Ride with mouse steering   /   F8','remap-link'):'';
 }
+export const slider=(s:Settings,name:string,k:keyof Settings,min:number,max:number,step=1)=>`<label class="pref">${name}<span><input aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${s[k]}" data-set="${k}"><b>${s[k]}</b></span></label>`;
 export function settings(player:Profile,radio:Radio,gpu:string){
  const s=player.settings;
- const range=(name:string,k:keyof Settings,min:number,max:number,step=1)=>`<label class="pref">${name}<span><input aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${s[k]}" data-set="${k}"><b>${s[k]}</b></span></label>`;
+ const range=(name:string,k:keyof Settings,min:number,max:number,step=1)=>slider(s,name,k,min,max,step);
  const check=(name:string,k:keyof Settings)=>`<label class="pref">${name}<input aria-label="${name}" type="checkbox" ${s[k]?'checked':''} data-set="${k}"></label>`;
  const choice=(name:string,k:keyof Settings,values:string[])=>select(name,values,Number(s[k]),'set-'+k);
  const t=tracks[radio.index];
@@ -164,15 +166,17 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${check('Control hints','hints')}
  ${check('Touch controls','touch')}
  ${check('Touch auto-push','autoPush')}
+ ${check('Floating joystick','floating')}
  ${check('Right-hand joystick','stickRight')}
  ${range('Touch size (%)','touchScale',85,115,5)}
  ${range('Touch opacity (%)','touchOpacity',35,100,5)}
  ${range('Steering response','steering',.4,1.6,.05)}
  ${range('Camera sensitivity','sensitivity',.3,2.5,.1)}
- ${range('Stick dead zone (%)','deadzone',4,38)}
+ ${range('Steering dead zone (%)','deadzone',4,38)}
+ ${range('Camera dead zone (%)','viewDeadzone',4,38)}
  ${check('Controller vibration','vibration')}
  ${check('Invert camera tilt','invert')}
- ${b('remap','Remap controls ↗','remap-link')}
+ ${b('remap','Remap controls ↗','remap-link')} ${b('sticks','Test sticks ↗','remap-link')}
  ${mouseButton()}
  <h3>Display</h3>
  ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}

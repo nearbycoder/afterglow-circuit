@@ -52,9 +52,13 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 
 **Keyboard shortcuts** include T for Jobs, U for Routes, H for Help, B for a clean screen, O for Photo mode, F3 for local telemetry and F11 for fullscreen where supported. Press Escape to leave a panel. The mouse wheel zooms only while riding.
 
+**Test sticks** is in Settings and Help. The white ring tracks the stick and the yellow dot shows how much input reaches the skater or camera. Each turquoise circle is a dead zone. If you see movement with the sticks at rest, press X or choose **Measure rest** and let go of both sticks. Review both suggested values before selecting **Apply**. If you prefer to set them yourself, use the sliders. **Reset sticks** restores both to 15% and the standard curve. Earlier saves copy your existing dead zone to both sticks.
+
+Use the D-pad to navigate this screen so you can move both sticks freely. **Standard** softens small movements. **Direct** follows your movement in a straight line from the dead zone to the edge. **Fine control** leaves more room for small corrections near the center. All three reach full input at the edge.
+
 **Gamepad menus** use the D-pad or left stick to move focus, A to choose, B to return and the bumpers to cycle pages. Right stick aims on the map and in the art editor. RT draws a mark, LT slows the cursor, X undoes and Y saves. Photo mode uses RS to orbit, the triggers for the lens, X to capture and Y to hide controls. Use a keyboard or the operating system’s picker for external files.
 
-**Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
+**Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. **Floating joystick** is optional. Start anywhere on the open street in the lower corner on your joystick side. Drag up to push and back to brake. The center follows long swipes, so you can reverse with a short movement. Start camera gestures nearer the center. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
 
 ## Trick book
 

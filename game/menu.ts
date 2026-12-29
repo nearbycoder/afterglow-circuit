@@ -2,6 +2,7 @@ import {nextLesson} from '../worlds/lessons';
 import {Capture,controlPage} from './rebind';
 import {layoutDefaults} from './layout';
 import {attachPack} from './offline';
+import {StickTest,stickPage} from './sticks';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
@@ -30,7 +31,7 @@ export interface Host {
  renderer:()=>string;
 }
 const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
-type Page=typeof tabs[number]|'Call'|'Controls'|'Tricks';
+type Page=typeof tabs[number]|'Call'|'Controls'|'Tricks'|'Sticks';
 export class Menu {
  box:HTMLElement;
  player:Profile;
@@ -44,6 +45,7 @@ export class Menu {
  private previous:'Ride'|'Help'|'Crew'='Ride';
  private board=new PadKeyboard();
  private capture:Capture;
+ sticks?:StickTest;
  private back:'Help'|'Settings'='Settings';
  private incoming?:Save;
  private mapPin?:ReturnType<typeof pointCursor>;
@@ -90,7 +92,7 @@ export class Menu {
  close(){
   if(this.busy)return;
   this.capture.cancel();this.board.close();this.mapPin=this.painting=undefined;
-  this.book.detach();
+  this.book.detach();this.sticks=undefined;
   this.box.hidden=true;this.box.replaceChildren();this.open=false;
   this.hud.el.hidden=this.hud.hide;this.hud.radio.pause(false);this.hud.input.clear();
   this.canvas();
@@ -121,7 +123,7 @@ export class Menu {
   if(!keep)this.confirmation='';
   const prev=this.box.querySelector('.menu-body');
   const focus=prev&&keep?Array.from(prev.querySelectorAll('button,input,select,textarea')).indexOf(document.activeElement as Element):-1;
-  this.incoming=undefined;
+  this.incoming=undefined;this.sticks=undefined;
   if(tab!=='Tricks')this.book.detach();
   this.tab=tab;this.mapPin=this.painting=undefined;
   const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
@@ -138,12 +140,13 @@ export class Menu {
    case 'Records':body=collection(p);break;
    case 'Settings':body=settings(p,this.hud.radio,this.host.renderer());break;
    case 'Help':body=instructions(this.hud.input.layout);break;
+   case 'Sticks':body=stickPage(p.settings);break;
    case 'Controls':body=controlPage(this.hud.input.layout);break;
    case 'Call':body=dialogue(this.event!,p,this.result);break;
   }
   this.box.innerHTML=`<div class="menu-frame ${tab==='Call'?'scene':''}"><div class="menu-chrome">
    <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
-   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'?this.back:tab==='Tricks'?this.previous:tab)}">${t}</button>`).join('')}</nav>
+   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'||tab==='Sticks'?this.back:tab==='Tricks'?this.previous:tab)}">${t}</button>`).join('')}</nav>
    <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
   </div><div class="menu-body" data-page="${tab}">${body}</div><footer class="pad-guide"></footer></div>`;
   const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
@@ -153,6 +156,7 @@ export class Menu {
   if(tab==='Routes')this.exchange.attach(this.box,()=>this.show('Routes',true));
   if(tab==='Map')this.map();
   if(tab==='Settings')attachPack(this.box);
+  if(tab==='Sticks')this.sticks=new StickTest(q('.stick-test'),this.hud.input.reader,p.settings,this.host.set);
   if(tab==='Tricks')this.book.attach(this.box);
   if(this.hasModel){
    const pad=q('#model');
@@ -206,7 +210,8 @@ export class Menu {
   const bar=this.box.querySelector('.pad-guide');
   const body=this.box.querySelector<HTMLElement>('.menu-body');
   if(device==='xbox'&&bar&&body){
-   const extras=this.tab==='Studio'?promptRow(Button.RS,'Aim')+promptRow(Button.RT,'Draw')+promptRow(Button.X,'Undo')+promptRow(Button.Y,'Save'):
+   const extras=this.tab==='Sticks'?promptRow(Button.Up,'Navigate')+promptRow(Button.X,'Measure'):
+    this.tab==='Studio'?promptRow(Button.RS,'Aim')+promptRow(Button.RT,'Draw')+promptRow(Button.X,'Undo')+promptRow(Button.Y,'Save'):
     this.tab==='Tricks'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Play')+promptRow(Button.X,'Practice'):
     this.tab==='Crew'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Zoom'):
     this.tab==='Map'?promptRow(Button.RS,'Aim')+promptRow(Button.X,'Pin'):promptRow(Button.RS,'Scroll');
@@ -223,7 +228,7 @@ export class Menu {
    if(this.tab==='Tricks'&&button(s.edge,Button.B))this.show(this.previous);
    else if(this.tab==='Call'&&this.result?.opponent&&button(s.edge,Button.B))this.show('Routes');
    else if(this.tab==='Call'&&this.event?.drill&&button(s.edge,Button.B))this.act('trickbook');
-   else if(this.tab==='Controls'&&button(s.edge,Button.B))this.show(this.back);
+   else if((this.tab==='Controls'||this.tab==='Sticks')&&button(s.edge,Button.B))this.show(this.back);
    else if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
    else this.close();
    return;
@@ -231,11 +236,18 @@ export class Menu {
   if(button(s.edge,Button.View)){this.tab==='Map'?this.close():this.show('Map');return}
   if(button(s.edge,Button.LB)||button(s.edge,Button.RB)){
    const step=button(s.edge,Button.LB)?-1:1;
-   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'?this.back:this.tab==='Tricks'?this.previous:this.tab;
+   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'||this.tab==='Sticks'?this.back:this.tab==='Tricks'?this.previous:this.tab;
    this.show(tabs[(tabs.indexOf(page)+tabs.length+step)%tabs.length]);
    return;
   }
   const panel=this.box.querySelector<HTMLElement>('.menu-body')!;
+  if(this.sticks){
+   // Keep both axes free to test. Only the D-pad moves focus here.
+   if(button(s.edge,Button.X))this.sticks.action('measure');
+   const dx=button(s.bits,Button.Left)||button(s.bits,Button.Right)?s.dx:0;
+   const dy=button(s.bits,Button.Up)||button(s.bits,Button.Down)?s.dy:0;
+   nav(panel,{...s,dx,dy});return;
+  }
   if(this.tab==='Help')feedback(panel,s);
   if(this.hasModel){
    this.angle-=s.rx*s.dt*3.78;
@@ -329,7 +341,11 @@ export class Menu {
    }
    if(cmd==='try'){const a=this.book.activity;this.host.go(a.zone,a);return}
   }
-  if(cmd==='remap'){this.back=this.tab==='Help'?'Help':'Settings';this.show('Controls');return}
+  if(cmd==='remap'||cmd==='sticks'){
+   this.back=this.tab==='Help'?'Help':'Settings';this.show(cmd==='sticks'?'Sticks':'Controls');return;
+  }
+  if(cmd==='stickback'){this.show(this.back);return}
+  if(this.sticks&&['measure','accept','stocksticks'].includes(cmd)){this.sticks.action(cmd);return}
   if(this.tab==='Controls'){
    if(cmd==='bound'){this.show(this.back);return}
    this.capture.action(cmd,arg);
@@ -473,7 +489,7 @@ export class Menu {
   if(key==='F11'){this.host.fullscreen();return}
   if(key==='F3'){h.profile=!h.profile;return}
   if(this.open){
-   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls')this.show(this.back);else if(this.tab==='Tricks')this.show(this.previous);else this.close();return}
+   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls'||this.tab==='Sticks')this.show(this.back);else if(this.tab==='Tricks')this.show(this.previous);else this.close();return}
 
    if(key.startsWith('Arrow')){
     moveFocus(this.board.target?this.board.root:this.box,+(key==='ArrowRight')-+(key==='ArrowLeft'),+(key==='ArrowDown')-+(key==='ArrowUp'));return;

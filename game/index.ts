@@ -92,8 +92,12 @@ export async function start(root:HTMLElement){
   prepFace(k.outfit);
   if(input.layout.data!==data.layout)input.layout=new Layout(data.layout);
   input.invert=s.invert;input.sensitivity=s.sensitivity;
-  input.reader.dead=clamp(s.deadzone*.01,.04,.38);input.turnRate=clamp(s.steering,.4,1.6);
+  input.reader.dead=clamp(s.deadzone*.01,.04,.38);
+  input.reader.viewDead=clamp(s.viewDeadzone*.01,.04,.38);
+  input.reader.response=s.response;
+  input.turnRate=clamp(s.steering,.4,1.6);
   input.vibration=s.vibration&&!s.reduced;input.autoPush=s.autoPush;
+  input.floating=s.floating;input.stickRight=s.stickRight;
   camera.fov=s.fov;camera.reduced=s.reduced;
   hud.settings();radio.settings();player.save();
  };
@@ -210,6 +214,7 @@ export async function start(root:HTMLElement){
   handle=requestAnimationFrame(tick);
   const settings=player.settings;
   input.poll(clamp((now-lastInput)/1000,0,.096));lastInput=now;
+  menu.sticks?.refresh();
   const cap=[0,30,60,120][settings.cap];
   let show=true;
   const wallDelta=Math.max(0,(now-last)/1000);

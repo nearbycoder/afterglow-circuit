@@ -92,3 +92,60 @@
  #pause .bind-row strong {font-size:.88em}
  #pause .bind-info {gap:.5em;padding:.56em .68em}
 }
+
+/* Both sticks stay live on this page. Only the D-pad moves focus. */
+.stick-test {display:grid;gap:.78em}
+.stick-pair,.stick-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:1.3em}
+.stick-pair article {padding:1em 1.22em .72em;background:radial-gradient(#48467060 1.2px,transparent 1.3px) 2px 2px/7px 7px,linear-gradient(124deg,#233676 35%,#1e2a59 35%);border:1px solid #456aff66}
+.stick-pair article+article {background:radial-gradient(#7c63885c 1.2px,transparent 1.3px) 2px 2px/7px 7px,linear-gradient(124deg,#482271 35%,#321e52 35%);border-color:#9c6deb66}
+.stick-pair header {display:flex;align-items:center;gap:.57em;font:var(--display);font-size:1.62em;text-transform:uppercase}
+.stick-pair header strong {margin-left:auto;color:var(--ac);font:700 .56em/1.2 'Barlow',sans-serif;white-space:pre;font-variant-numeric:tabular-nums}
+.stick-readout {display:flex;justify-content:space-evenly;align-items:center;gap:1em;padding:.9em 0}
+.stick-disc {background:linear-gradient(90deg,transparent 49.6%,#7c80a4 49.6% 50.4%,transparent 50.4%),linear-gradient(0deg,transparent 49.6%,#7c80a4 49.6% 50.4%,transparent 50.4%),radial-gradient(circle closest-side,#131426 48%,#4c4e76 48.5% 49.5%,#17172a 50%);width:clamp(6.2em,22dvh,11.75em);aspect-ratio:1;position:relative;border-radius:50%;box-shadow:0 0 0 2px #aeabd4,0 3px 0 4px #030310}
+.stick-disc i {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:1;border-radius:50%}
+.stick-rest {border:1.5px solid var(--sea);background:#38ffc82b}
+.stick-raw {border:2px solid white;width:1.24em;box-shadow:0 0 0 1px #0c0e27}
+.stick-output {background:var(--ac);width:.74em;box-shadow:0 0 0 1px #0c0e27}
+.stick-numbers {width:43%;display:grid;grid-template-columns:1fr auto;row-gap:.43em;font-weight:700;font-variant-numeric:tabular-nums}
+.stick-numbers>b {text-align:right}
+.stick-numbers>:nth-child(3),.stick-numbers>:nth-child(4) {color:var(--ac)}
+.stick-numbers>div {margin-top:.38em;grid-column:1/-1;display:flex;align-items:center;gap:.56em}
+.stick-numbers i {flex:1;height:.62em;background:var(--base);transform:skewX(-10deg)}
+.stick-numbers i span {display:block;height:100%;background:var(--sea)}
+.stick-numbers div b {min-width:2.75em;text-align:right}
+.rest-scan {display:flex;align-items:center;gap:1em;flex-wrap:wrap;min-height:2.5em}
+.rest-signal {font:var(--display);font-size:1.28em;text-transform:uppercase;padding:.28em .7em;color:white;background:#4b4971;transform:skewX(-6deg)}
+.rest-signal.on {color:var(--base);background:var(--sea)}
+.rest-scan progress {accent-color:var(--ac);max-width:100%}
+#pause .rest-scan p {font-weight:700;color:white}
+#pause .stick-tip {font-size:.96em}
+#pause .stick-pair .pref {gap:.7em}
+#pause .stick-pair .pref input {width:min(9.4em,13vw)}
+@media (max-width:825px) {
+ .stick-pair,.stick-options {gap:.84em}
+ .stick-pair article {padding:.8em}
+ .stick-pair header {font-size:1.36em}
+ .stick-disc {width:clamp(5.9em,15vw,9.25em)}
+ .stick-readout {gap:.44em}
+ .stick-numbers {width:46%}
+}
+@media (max-width:680px) {
+ .stick-pair,.stick-options {grid-template-columns:1fr}
+ .stick-options {gap:.1em}
+ .stick-disc {width:min(28vw,8.5em)}
+ #pause .stick-pair .pref input {width:26vw}
+ .rest-scan {gap:.5em}
+ .rest-scan p {flex:1}
+}
+@media (min-width:681px) and (max-height:790px) {
+ #pause [data-page=Sticks] {padding-block:1em 1.3em}
+ #pause [data-page=Sticks] .head-row {margin-bottom:.72em}
+ #pause [data-page=Sticks] h2 {font-size:2.25em}
+ .stick-pair article {padding:.66em 1em .32em}
+ .stick-test {gap:.49em}
+ .stick-pair header {font-size:1.4em}
+ .stick-disc {width:clamp(5.8em,17.6dvh,9em)}
+ .stick-readout {padding:.5em 0 .55em}
+ #pause .stick-test .row button {padding-block:.42em}
+ .rest-scan {min-height:2.1em}
+}

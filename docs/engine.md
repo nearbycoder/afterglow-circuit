@@ -19,6 +19,8 @@ The project uses two platform hosts. The browser loads a self-contained Wasm mod
 
 [Flow](../engine/flow.blood) keeps pending and completed moves in two pairs of 20-bit masks. Each integer fits in one 32-bit float without rounding. IDs 1–32 use slots 0–31 and IDs 43–50 use slots 32–39. A clean landing or a completed surface pose commits the pending mask. A bail clears it. [The host](../game/index.ts) merges new bits into profile stamps. A fresh drill starts with empty masks and requires its own successful contact.
 
+[PadReader](../game/bindings.ts) applies independent radial dead zones and response curves, then emits a shared frame of edges and held states. [Test sticks](../game/sticks.ts) reads the raw and filtered values of that same frame. Measurements are temporary until accepted. A 450 ms settling period precedes sampling. Each suggested radius covers the peak tilt plus three percentage points, with a minimum of 6%. The panel rejects a large tilt, a moving stick or a controller change. The [floating stick](../game/gesture.ts) measures displacement in CSS pixels and moves its origin by any distance beyond full travel. Contacts that begin on buttons and active camera gestures keep their original owners.
+
 ## Coordinates and records
 
 Distances are metres. The origin is the center of the Old Quarter, +X points east, +Y is up, and north is −Z. Yaw zero faces north and positive yaw turns right. Angles use radians. The rider position is the skate contact point. A district is 288 m across. [The catalog](../website/lib/catalog.ts) and `center` in [city.blood](../engine/city.blood) agree on district IDs and offsets.

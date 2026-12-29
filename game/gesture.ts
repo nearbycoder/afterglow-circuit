@@ -33,3 +33,20 @@ export class CameraGesture {
  }
  clear(){this.a=this.b=undefined}
 }
+
+// A floating stick starts at rest under the finger. Once the finger moves
+// beyond full throw the center follows, so reversing takes the same travel
+// after a short nudge and a long swipe.
+export class Thumb {
+ static accepts(x:number,y:number,w:number,h:number,right:boolean){
+  const near=right?w-x:x;
+  return y>=h*.56&&near<Math.min(w*.43,Math.max(224,w*.33));
+ }
+ constructor(public x:number,public y:number,private radius:number,readonly floating:boolean){}
+ drag(px:number,py:number){
+  const x=(px-this.x)/this.radius,y=(py-this.y)/this.radius;
+  const len=Math.max(1,Math.hypot(x,y));
+  if(this.floating&&len>1){this.x=px-x/len*this.radius;this.y=py-y/len*this.radius}
+  return {x:x/len,y:y/len};
+ }
+}

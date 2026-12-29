@@ -1,6 +1,6 @@
 import {Layout} from './layout';
 import {MouseSteer} from './mouse';
-import {CameraGesture} from './gesture';
+import {CameraGesture,Thumb} from './gesture';
 import {IntentQueue} from './intent';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
@@ -35,7 +35,7 @@ export class Input {
  private dolly(delta:number){this.zoom=Math.max(-1.5,Math.min(2,this.zoom+delta))}
  invert=false;
  sensitivity=1;turnRate=1;
- vibration=true;autoPush=false;cruising=false;
+ vibration=true;autoPush=false;cruising=false;floating=false;stickRight=false;
  isMenu=()=>false;
  tracing=()=>false;
  command:(code:string)=>void=()=>{};
@@ -51,6 +51,7 @@ export class Input {
  private middle=false;
  private actuator?:GamepadHapticActuator;
  private resetStick:()=>void=()=>{};
+ private floatStart?:(e:PointerEvent)=>boolean;
  get gamepad(){return this.device==='xbox'}
  get orbiting(){return this.gesture.active||this.orbitTime>0}
  private using(next:Device){
@@ -143,6 +144,7 @@ export class Input {
    this.keys.delete(code);
   },opts);
   window.addEventListener('blur',()=>this.clear(),opts);
+  window.addEventListener('resize',()=>{if(this.stickId!==-1)this.resetStick()},opts);
   // Removing the gamepad footer on pointerdown can move a button out
   // from under a finger before click is delivered. Finish the gesture first.
   let menuPointer=-1;
@@ -160,7 +162,10 @@ export class Input {
   window.addEventListener('pointerup',settle,{...opts,capture:true});
   window.addEventListener('pointercancel',()=>{menuPointer=-1},opts);
   canvas.addEventListener('pointerdown',e=>{
-   if(this.isMenu()||this.mouse.active||!this.gesture.begin(e))return;
+   if(this.isMenu()||this.mouse.active)return;
+   if(this.floating&&!this.gesture.active&&e.pointerType==='touch'&&
+      Thumb.accepts(e.clientX,e.clientY,canvas.clientWidth,canvas.clientHeight,this.stickRight)&&this.floatStart?.(e))return;
+   if(!this.gesture.begin(e))return;
    canvas.focus({preventScroll:true});
    canvas.setPointerCapture(e.pointerId);
    if(e.button===1){e.preventDefault();jump()}
@@ -251,9 +256,10 @@ export class Input {
  }
  joystick(el:HTMLElement){
   const thumb=el.firstElementChild as HTMLElement;
+  let anchor:Thumb|undefined,baseX=0,baseY=0,width=0;
   const move=(e:PointerEvent)=>{
-   const r=el.getBoundingClientRect();
-   const x=(e.clientX-r.x-r.width*.5)/(r.width*.36),y=(e.clientY-r.y-r.height*.5)/(r.height*.36);
+   if(!anchor||e.pointerId!==this.stickId)return;
+   const {x,y}=anchor.drag(e.clientX,e.clientY);
    const p=stick(x,-y,.088,1.08);
    this.joyX=p.x;this.joyY=p.y;
    if(this.autoPush){
@@ -261,16 +267,32 @@ export class Input {
     if(p.y<-.16)this.cruising=false;
    }
    this.sampleAxes();
-   const l=Math.max(1,Math.hypot(x,y));
-   thumb.style.transform='translate('+(x/l*r.width*.296)+'px,'+(y/l*r.height*.296)+'px)';
+   if(anchor.floating){
+    // The visual pad stays in its half of the screen. Calculate the
+    // actual throw from the finger even near the bezel.
+    const w=this.canvas.clientWidth,h=this.canvas.clientHeight,r=width*.4;
+    const cx=Math.max(r,Math.min(w*.5-r,this.stickRight?w-anchor.x:anchor.x));
+    const cy=Math.max(h*.51,Math.min(h-r,anchor.y));
+    el.style.translate=((this.stickRight?w-cx:cx)-baseX)+'px '+(cy-baseY)+'px';
+   }
+   thumb.style.transform='translate('+(x*width*.296)+'px,'+(y*width*.296)+'px)';
   };
-  el.onpointerdown=e=>{
-   if(this.stickId!==-1||this.isMenu())return;
-   e.preventDefault();this.stickId=e.pointerId;el.setPointerCapture(e.pointerId);move(e);
-   el.classList.add('engaged');
+  this.floatStart=el.onpointerdown=e=>{
+   if(this.stickId!==-1||this.isMenu())return false;
+   const box=el.getBoundingClientRect();
+   if(!box.width)return false;
+   width=box.width;baseX=box.x+width*.5;baseY=box.y+box.height*.5;
+   const free=this.floating&&e.pointerType==='touch';
+   anchor=new Thumb(free?e.clientX:baseX,free?e.clientY:baseY,width*(free?.29:.36),free);
+   e.preventDefault();this.stickId=e.pointerId;el.setPointerCapture(e.pointerId);
+   el.classList.add('engaged');el.classList.toggle('floating',free);move(e);
+   return true;
   };
-  el.onpointermove=e=>{if(e.pointerId===this.stickId)move(e)};
-  this.resetStick=()=>{this.stickId=-1;this.joyX=this.joyY=0;thumb.style.transform='';el.classList.remove('engaged')};
+  el.onpointermove=move;
+  this.resetStick=()=>{
+   this.stickId=-1;anchor=undefined;this.joyX=this.joyY=0;
+   el.style.translate='';thumb.style.transform='';el.classList.remove('engaged','floating');
+  };
   const end=(e:PointerEvent)=>{if(e.pointerId===this.stickId)this.resetStick()};
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=end;
  }

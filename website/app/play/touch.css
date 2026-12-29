@@ -9,6 +9,8 @@
 #stick:before,#stick:after {content:"";position:absolute;top:2.8%;height:94%;width:9%;pointer-events:none;background:#f6f8fd;clip-path:polygon(50% 0,100% 6%,0% 6%,50% 0,50% 100%,100% 94%,0% 94%,50% 100%)}
 #stick:after {transform:rotate(90deg)}
 #stick.engaged {border-color:var(--ac)}
+#stick.floating {scale:.8;pointer-events:none;border-color:var(--sea);background:#0a0c249c}
+#stick.floating i {display:none}
 #stick.engaged b {background:var(--ac)}
 #stick i {display:none}
 #stick.cruising i {position:absolute;bottom:-1.85em;display:block;background:var(--ac);color:#0d0a15;padding:.25em .66em;transform:skewX(-7deg);font-size:.84em}

@@ -15,6 +15,8 @@
 
 ### Controls and access
 
+- Test sticks shows live steering, camera and trigger inputs. Adjust the two dead zones independently, try one of three response curves or measure drift at rest before applying a suggestion.
+- Floating joystick lets a thumb start in either lower corner. The center follows a long swipe so you can brake with a short return stroke.
 - F8 enables continuous mouse steering during a ride. Hold the left button to skate, the right button to look and middle click to jump. Releasing the middle button keeps an existing drag going.
 - Manual weather switches immediately with reduced motion enabled. Other lighting transitions now use real elapsed time even when rendering slows down.
 - Held controls survive a switch between stick, mouse and keyboard. Keys take over one axis at a time. F3 also shows push, turn, jump count and held actions.

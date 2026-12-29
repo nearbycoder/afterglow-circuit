@@ -143,7 +143,11 @@ export class HUD{
    if((a?.goal===2||a?.goal===14)&&p[R.mode]!==2)return 'Hold Grind near a rail';
    if(a?.goal===8&&p[R.mode]!==4)return 'Hold Manual to link tricks';
    if(a?.goal===9)return 'Slide from Jump to a trick';
-   if(!a&&this.hintTime<5)return p[R.speed]<.5?'Stick up to skate   •   Swipe to look':'Slide from Jump to a trick';
+   if(!a&&this.hintTime<5){
+    if(p[R.speed]>=.5)return 'Slide from Jump to a trick';
+    if(this.input.floating)return 'Drag up from the lower '+(this.input.stickRight?'right':'left');
+    return 'Stick up to skate   •   Swipe to look';
+   }
    if(!a&&this.hintTime<10)return 'Swipe to look   •   Pinch to zoom';
    return '';
   }

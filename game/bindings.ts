@@ -80,21 +80,32 @@ export class PadReader {
  moved=false;
  unplugged=false;
  dead=.15;
+ viewDead?:number;
+ response=0;
+ readonly raw=new Float32Array(4);
  private origin=emptyPad();
  poll(pads:readonly(Gamepad|null)[],dt:number){
   this.unplugged=this.active&&!pads.some(p=>p?.connected&&p.index===this.value.id);
   let pad:Gamepad|undefined,score=-1;
+  const rightDead=this.viewDead??this.dead;
   for(const p of pads){
    if(!p?.connected||p.buttons.length<4)continue;
-   const busy=p.buttons.some(b=>b.pressed||b.value>.33)||p.axes.slice(0,4).some(x=>Math.abs(x)>this.dead+.05);
+   const busy=p.buttons.some(b=>b.pressed||b.value>.33)||
+    Math.hypot(p.axes[0]||0,p.axes[1]||0)>this.dead+.05||
+    Math.hypot(p.axes[2]||0,p.axes[3]||0)>rightDead+.05;
    const rating=(busy?4:0)+(p.index===this.value.id?2:0)+(p.mapping==='standard'?1:0);
    if(rating>score){pad=p;score=rating}
   }
   this.moved=false;this.active=!!pad;
+  for(let i=0;i<4;i++){
+   const sample=pad?.axes[i]??0;
+   this.raw[i]=Number.isFinite(sample)?Math.max(-1,Math.min(1,sample)):0;
+  }
   if(!pad){this.repeat=this.direction=0;this.value=emptyPad();return}
   const last=this.value.id===pad.index?this.value:emptyPad();
-  const left=stick(pad.axes[0]||0,pad.axes[1]||0,this.dead,1.17);
-  const right=stick(pad.axes[2]||0,pad.axes[3]||0,this.dead,1.42);
+  const a=this.raw;
+  const left=stick(a[0],a[1],this.dead,this.response===1?1:this.response===2?1.57:1.17);
+  const right=stick(a[2],a[3],rightDead,this.response===1?1:this.response===2?1.94:1.42);
   let bits=0;
   for(let i=0;i<Math.min(16,pad.buttons.length);i++){
    const b=pad.buttons[i];
