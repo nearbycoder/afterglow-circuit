@@ -187,7 +187,9 @@ pub fn surface(q: Shape, x: f32, z: f32) -> f32 {
     q.y+q.h*((if q.kind==4.0 { t*t } else { t })-0.5)
 }
 
-pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
+pub fn resolve(mut p: Rider, shapes: [Shape], start: V, held: u32) {
+    let before=start.y
+    let floor_rise=0.0f32
     let was_ground=ground_mode(p.mode)
     p.grade_x=0.0
     p.grade_z=0.0
@@ -224,9 +226,16 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
         }
         let top=surface(q,p.x,p.z)
         let bottom=q.y-q.h*0.5
-        if top<=before+ground_dist && (ox>= -0.035 && oz>= -0.035 || !was_ground) {
+        // An uphill surface can overtake a rising skater. Compare both
+        // ends of the step in the ramp's frame, or the side resolver can
+        // eject the rider the entire width of the bank at the apex.
+        let slope=q.kind==2.0 || q.kind==4.0
+        let old_top=if slope { surface(q,start.x,start.z) } else { top }
+        let above=top<=before+ground_dist || slope && old_top<=before+0.055
+        if above && (ox>= -0.035 && oz>= -0.035 || !was_ground) {
             if top>floor {
                 floor=top
+                floor_rise=top-old_top
                 ramp_speed=0.0
                 cushion=q.kind==5.0
                 floor_push=if q.kind==5.0 { if q.tag==2.0 { 30.0 } else { 20.8 } } else if q.kind==6.0 { q.tag } else { 0.0 }
@@ -250,7 +259,7 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
             }
             continue
         }
-        if top<=before+ground_dist { continue }
+        if above { continue }
         if before+1.63<=bottom+0.03 {
             if p.y+1.63>bottom && p.vy>0.0 { p.y=bottom-1.63; p.vy= -1.0 }
             continue
@@ -294,7 +303,7 @@ pub fn resolve(mut p: Rider, shapes: [Shape], before: f32, held: u32) {
         p.detach=0.19
         p.coyote=0.10
     }
-    if p.vy<=0.0 && p.y<=floor+(if was_ground { 0.39 } else { 0.001 }) {
+    if p.vy*DT<=floor_rise.max(0.0) && p.y<=floor+(if was_ground { 0.39 } else { 0.001 }) {
         if !was_ground { touch_down(mut p,cushion); p.mode=0.0 }
         p.y=floor+if cushion { 0.0 } else { floor_push*DT }
         p.vy=0.0
@@ -319,7 +328,7 @@ test "a crossing or overhead rail cannot mask the current line" {
     elevated.h=5.0
     let transverse=Shape { kind:3.0, x: -6.0, w:6.0, y:0.91, h:0.91 }
     let tracks=[r,elevated,transverse]
-    resolve(mut p,tracks,0.0,0)
+    resolve(mut p,tracks,v(p.x,0.0,p.z),0)
     assert p.mode==RAIL && p.rail_count==1.0
     assert p.rail_tz< -0.99 && p.y<1.0
 }

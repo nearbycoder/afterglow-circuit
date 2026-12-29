@@ -341,7 +341,11 @@ priv fn pop(mut p: Rider, turn:f32) {
             p.travel=angle(p.travel+turn*0.214)
             credit(mut p,33,145.0)
         }
-        rise(mut p,base+p.launch*0.25,true)
+        // Push off relative to the moving contact point, preserving the
+        // vertical component on the way up a steep ramp or rising rail.
+        let uphill=(p.travel.sin()*p.grade_x-p.travel.cos()*p.grade_z)*p.speed
+        let kick=(base+p.launch*0.25).max(uphill+base*0.55)
+        rise(mut p,kick,true)
     } else if p.double_used<0.5 && p.airtime>0.13 && (p.vy> -2.8 || p.y-p.ground>0.54) {
         p.vy=base*0.94
         p.double_used=1.0
@@ -457,7 +461,7 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
     } else {
         p.vy=(p.vy-25.3*p.gravity*DT).max(-33.0)
     }
-    let before=p.y
+    let before=v(p.x,p.y,p.z)
     p.x+=p.travel.sin()*p.speed*DT
     p.z-=p.travel.cos()*p.speed*DT
     p.y+=p.vy*DT

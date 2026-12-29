@@ -2,6 +2,33 @@
 /// visual geometry and a matching contact proxy in the same record set.
 namespace circuit
 
+// These cars hang from the top rail. The original public walkway is
+// still a continuous route beneath the service, including the end stops.
+pub fn Scene.monorail(mut s:Scene,base:f32,z:f32,hue:u32) {
+    let y=base+8.17
+    s.solid(v(0.0,y,z),v(123.1,0.42,1.46),STEEL,4.0)
+    s.rail(v(-60.98,y+0.38,z),v(60.98,y+0.38,z),hue,false)
+    for side in [-1.0f32,1.0f32] {
+        s.block(v(0.0,y-0.052,z+0.739*side),v(123.1,0.174,0.042),hue,5.0)
+        for i in 0..4 {
+            let x=side*(9.5+14.93*i.to_f32())
+            s.block(v(x,y-0.21,z),v(0.389,0.62,2.06),INK)
+            s.draw(M_LOOP,Frame {p:v(x,y-0.19,z)}.yaw(std.f32.HALF_PI),v(2.69,1.28,0.213),hue,5.0)
+        }
+        let hub=v(side*54.13,y-0.231,z)
+        s.solid(hub,v(14.48,0.343,5.38),INK,4.0)
+        for rim in [-1.0f32,1.0f32] {
+            s.block(hub.plus(v(0.0,-0.8,2.48*rim)),v(14.57,1.56,0.32),hue,11.0)
+            s.block(hub.plus(v(0.0,-2.41,2.47*rim)),v(14.53,1.91,0.178),0x284473,6.0)
+            s.block(hub.plus(v(0.0,-3.55,2.47*rim)),v(14.62,0.397,0.4),INK)
+            for i in 0..5 {
+                let x=hub.x+i.to_f32()*3.56-7.12
+                s.block(v(x,hub.y-2.41,z+rim*2.46),v(0.17,2.64,0.314),PAPER,4.0)
+            }
+        }
+    }
+}
+
 priv fn train(mut s: Scene, carriage: Frame, tint:u32,across:bool) {
     let dim=v(3.26,3.06,12.21)
     s.draw(M_SOFT,carriage,dim,PAPER)
@@ -21,6 +48,12 @@ priv fn train(mut s: Scene, carriage: Frame, tint:u32,across:bool) {
             s.draw(M_BOX,carriage.shift(1.66*x,-0.16,d*3.72),v(0.085,2.46,1.05),tint)
         }
     }
+    if across {
+        for dir in [-1.0f32,1.0f32] {
+            s.draw(M_BOX,carriage.shift(0.0,1.76,3.985*dir),v(1.021,0.446,2.631),INK)
+            s.draw(M_BOX,carriage.shift(0.0,1.89,3.985*dir),v(1.149,0.134,2.812),tint,5.0)
+        }
+    }
     s.collider(7.0,carriage.p,if across { v(12.21,3.12,3.26) } else { dim })
 }
 priv fn traffic(mut s:Scene,r:Rider,id:u32,t:f32) {
@@ -34,7 +67,7 @@ priv fn traffic(mut s:Scene,r:Rider,id:u32,t:f32) {
             }
         }
     } else if id==0 || id==1 {
-        let height=if id==0 { 7.25 } else { 7.68 }
+        let height=if id==0 { 11.62 } else { 12.04 }
         let z=if id==0 { 11.5 } else { -5.0 }
         for i in 0..3 {
             let x=(t*8.0+i.to_f32()*13.05+58.0).rem_euclid(130.0)-65.0

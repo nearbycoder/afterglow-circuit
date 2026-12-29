@@ -40,6 +40,20 @@ test "grind can be acquired in either direction and kicked out of" {
         assert r.mode==AIR && r.vy>8.0 && r.detach>0.0
     }
 }
+test "a rising ramp catches an airborne rider without pushing them sideways" {
+    for kind in [2.0f32,4.0f32] {
+        let ramp=Shape { kind,y:8.0,w:18.0,h:16.0,d:43.0 }
+        let z= -2.0f32
+        let r=Rider { mode:AIR,z,y:surface(ramp,0.0,z)+0.006,vy:1.0,speed:29.0,airtime:0.47 }
+        let g=[street(),ramp]
+        step(mut r,g,1.0,0.0,0,0,0.0)
+        assert r.mode==0.0 && r.land_count==1.0 && r.x.abs()<0.001
+        assert (r.y-surface(ramp,r.x,r.z)).abs()<0.001 && r.speed>26.0
+        step(mut r,g,1.0,0.0,0,JUMP,0.0)
+        assert r.mode==AIR && r.vy>5.0 && r.x.abs()<0.001
+    }
+}
+
 test "kick ramp launches without a jump key" {
     let r=Rider { z:5.0,speed:16.0 }
     let g=[street(),Shape { kind:2.0,y:1.0,w:5.0,h:2.0,d:8.0,tag:4.0 }]
