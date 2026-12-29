@@ -13,6 +13,8 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Control layout](../tests/layout.ts) checks all 81 touch slot pairs alongside the keyboard and Xbox assignments. [The browser test](../tests/browser/thumb.spec.ts) moves Jump and Grab with tap, drag and gamepad inputs, reloads, performs the new swipe and checks that an immediate tap on Help is recognized. It verifies one audio toggle per tap and checks for accidental activation after a canceled tap.
 
+[Straight pushes](../tests/straight.ts) compares all ten opening splits from centered controls with 120 runs using signed 3°, 6° and 9° offsets across the roster. [Input changes](../tests/browser/straight.spec.ts) exercises the same control on a simulated Xbox pad and, in Chromium, moves a touch contact through the on-screen stick. Blood checks both edges of the curve, symmetry, response during a slide and raw balance input.
+
 [Keyboard slalom](../tests/slalom.ts) measures lateral error at 3,168 gates per steering curve. A pilot on level ground makes binary key decisions every 50 to 167 ms with each skater. The three lanes include minor corrections, alternating corners and large changes of direction. Compare the mean, 95th percentile and number of corrections with instant steering. These figures describe repeatable simulated inputs. Use hands-on testing to judge comfort.
 
 [Lesson runs](../tests/lessons.ts) use the ordinary skating controller with no position edits. The pilot waits 4, 7, 12, 17 or 23 frames at 30 Hz before responding to each new step. The full matrix includes 720 runs, separate from the 1,884 story and local rides.
@@ -65,11 +67,12 @@ node tools/node.mjs tests/endless.ts
 
 [Home races](../tests/rivals.ts) check all twelve recordings against the correct rider, route and clock. A first run behind the crew still earns a best. The test switches between crew, personal and imported ghosts, then rejects a swapped recording and retries. The full roster must beat all twelve targets on [normal lines](../tests/lines.ts). The browser test starts by touch, retries on an Xbox layout and finishes by keyboard.
 
-[Radio relay tests](../tests/relays.ts) ride 419 gates three times per rider. A stick pass prioritizes the route, a second one attempts every local goal and the last makes binary keyboard decisions at 100 ms intervals. All three use the same controller, traffic, time limits, camera and packed ghost checks as a player. With the full roster that adds 288 finishes, including 516 signal attempts on the second pass. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
+[Radio relay tests](../tests/relays.ts) ride 419 gates seven times per rider. Direct input and binary keyboard presses at 100 ms intervals each get one pass focused on the route and a second pursuing every signal. The other three passes use the controller, touch and wide forward angles. All seven use the same physics, traffic, time limits, camera and packed ghosts as a player. The full roster adds 672 finishes and 516 signal attempts on each of five passes. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
 
 ```sh
 LIVE=1 LENS=1 STYLE=1 ROSTER=1 node tools/node.mjs tests/relays.ts
-LIVE=1 KEYS=3 LENS=1 ROSTER=1 node tools/node.mjs tests/relays.ts
+LIVE=1 KEYS=3 STYLE=1 LENS=1 ROSTER=1 node tools/node.mjs tests/relays.ts
+LIVE=1 STICK=touch STYLE=1 LENS=1 ROSTER=1 node tools/node.mjs tests/relays.ts
 LIVE=1 STYLE=1 FILTER=relay-5 SKATER=6 TRACE=1 node tools/node.mjs tests/relays.ts
 ```
 
@@ -117,11 +120,14 @@ Use an active Vinext server on port 3000, or set `AC_URL`. Run a hardware probe 
 ```sh
 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gpu.json
 AC_GL=1 SIZE=1920x1080 PROBES=0-0,1-2,2-1,3-5,4-3,5-4,6-11 node tools/performance.mjs .tools/gl.json
+node tools/first-light.mjs .tools/first-light.json
 SAMPLES=30 node tools/response.mjs .tools/response.json
 AC_GL=1 SAMPLES=30 node tools/response.mjs .tools/response-gl.json
 ```
 
 Pairs are district and rider IDs. Set `LEVEL` to 1–4 and `TIMING` to sample seconds per probe. Record the driver, adapter, viewport, graphics level and FPS cap with results. A desktop probe measures that configuration only. Recheck after a cold load and after visiting adjacent districts.
+
+[First Light](../tools/first-light.mjs) opens six fresh Chromium sessions and plays the first call from the job card to the results screen. Keyboard and mouse each get a separate pass. An injected standard Xbox pad and the Chromium touch protocol each get centered and off-center passes. The tool compares saved gate splits and finish ticks, checks the Xbox prompts and inspects both motor requests. A request to the simulated actuator cannot measure the feel of a physical controller.
 
 [Input timing](../tools/response.mjs) starts at a dispatched Space key, middle button or touch contact, or a simulated standard gamepad A press. It waits for the frame callback that submits a scene with the first jump, using F3 and a mutation observer outside the game. Each sample checks that only one jump occurred and resets before the next input. It records samples, frame counts and millisecond percentiles for each device. Warmup takes three jumps. The timer excludes physical input, display scanout and the time taken to present a submitted frame. A physical controller and a real touchscreen still need hands-on tests.
 

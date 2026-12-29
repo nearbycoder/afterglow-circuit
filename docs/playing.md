@@ -50,7 +50,9 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 
 **Keyboard turns** in Settings controls the first part of a turn. Progressive starts moving immediately and reaches full lock in a tenth of a second. Instant starts at full lock. Fine control gives you a little longer for small taps when lining up a rail. Release the key to stop turning. Switching sides starts the new turn immediately.
 
-**Steering response** sets the turn speed at the wheels. It also affects full stick tilts and held keys. Analog and touch sticks keep their direct range. Keyboard turns and steering speed leave trick selection, balance and jump timing alone.
+**Steering response** sets the turn speed at the wheels. It also affects full stick tilts and held keys. Keyboard turns and steering speed leave trick selection, balance and jump timing alone.
+
+**Straight pushes** helps you hold a rail approach when your thumb wanders either side of straight ahead. Auto allows 3° on a controller or 6° on the touch stick. A wider tilt eases into a direct turn. You can set both devices to 3°, 6° or 9° or select Off. The setting leaves braking, slides, trick directions and balance corrections alone. For a tiny adjustment at speed, ease off the push and tilt sideways.
 
 **Mouse steering** has two modes. By default, left drag to aim and right drag to look around. Middle click jumps even during a drag. Press F8 while skating, or choose **Ride with mouse steering** in Help or Settings, to capture the pointer. In that mode moving the mouse steers, holding the left button pushes and holding the right button orbits the camera. Keys still work, including S to brake. Press F8 to return to drag controls, or Escape to pause. Opening a menu or moving to the pad or touch screen also releases the cursor. Browsers that decline capture keep the drag controls.
 

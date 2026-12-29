@@ -8,7 +8,7 @@ import {R,C} from '../game/schema';
 import {CameraTest,blocked} from './chase';
 import {inZone} from '../game/space';
 import {Action} from '../game/bindings';
-import {keyRise} from '../game/input';
+import {keyRise,pushZone} from '../game/input';
 import {readRace,writeRace} from '../game/racefile';
 
 const b=new Bench(await engine());
@@ -17,6 +17,13 @@ const lens=process.env.LENS?new CameraTest():undefined;
 const skaters=process.env.ROSTER?Array.from({length:12},(_,k)=>k):[+(process.env.SKATER||0)];
 const trace=!!process.env.TRACE,style=!!process.env.STYLE;
 const keys=Number(process.env.KEYS||0);
+const device=keys?'keyboard':process.env.STICK||'direct';
+const steady=device!=='direct';
+const zone=device==='xbox'?pushZone(0,false):device==='touch'?pushZone(0,true):device==='wide'?pushZone(4,true):0;
+function apply(p:Float32Array){
+ p[R.key_rise]=keys?keyRise[0]:0;
+ p[R.push_zone]=zone;
+}
 let runs=0,wins=0,frames=0,hits=0,stops=0;
 const street=(v:number)=>+v.toFixed(1);
 for(const a of relays){
@@ -44,7 +51,7 @@ for(const a of relays){
   const p=b.p,c=b.run.state;
   const tape:Controls[]=[];
   let leftRight=0,forward=0;
-  if(keys)p[R.key_rise]=keyRise[0];
+  apply(p);
   const describe=()=>{
    const d=districts[Math.max(0,inZone(p[R.x],p[R.z]))],g=b.run.gate;
    return [street(b.time),'gate',c[C.reached]+1,d.short,'pos',street(p[R.x]-d.x),street(p[R.y]),street(p[R.z]-d.z),'target',g?[g[0]-d.x,g[2]-d.z].join(','):'end','heading',street(p[R.yaw]),'speed',street(p[R.speed]),'mode',p[R.mode],'bails',p[R.fail_count]].join(' ');
@@ -55,7 +62,9 @@ for(const a of relays){
    const dx=g[0]-p[R.x],dz=g[2]-p[R.z],dist=Math.hypot(dx,dz);
    if(was!==no){was=no;start=i;best=dist;at=i}
    if(dist<best-.85){best=dist;at=i}
-   if(i-at>135||i-start>299||p[R.y]<-5)break;
+   // Four moving carriages can occupy a crossing for more than four
+   // seconds. Keep looking for the exit within the actual event clock.
+   if(i-at>225||i-start>299||p[R.y]<-5)break;
    const diff=angle(Math.atan2(dx,-dz)-p[R.yaw]);
    const aim=Math.abs(diff);
    const next=a.gates[no+1];
@@ -76,7 +85,9 @@ for(const a of relays){
     if(s.skill==='boost'&&straight&&p[R.flow]>2)hold=Action.Boost;
     if(['score','tricks','air'].includes(s.skill)||s.skill==='boost'&&p[R.flow]<5){
      if(mode===0&&straight&&i-stamp>19&&speed>5){tap=Action.Jump;stamp=i}
-     else if(mode===1&&i-stamp>4){tap|=i%2===0?Action.Flip:Action.Spin;stamp=i}
+     // The direct run stresses late presses. In the other passes
+     // start the spin near takeoff so the rider can finish it.
+     else if(mode===1&&i-stamp>4&&(!steady||p[R.vy]>-1.7)){tap|=i%2===0?Action.Flip:Action.Spin;stamp=i}
     }
    }
    const look=process.env.AIM?clamp(diff*.28,-.103,.103):0;
@@ -121,7 +132,7 @@ for(const a of relays){
    const saved=JSON.stringify(b.player.data);
    assert.equal(readSave(saved,true).records[a.id].signals,collected);
    b.start(a,false);b.run.start(a,copy);
-   if(keys)p[R.key_rise]=keyRise[0];
+   apply(p);
    for(const input of tape)b.step(input);
    assert.equal(c[C.limit],record.time);
    assert.equal(c[C.elapsed],record.time);
@@ -132,7 +143,7 @@ for(const a of relays){
   }
  }
 }
-console.log(wins+'/'+runs+(keys?' keyboard':' analog')+' radio relays, '+frames+' street samples, '+hits+'/'+stops+' signals');
+console.log(wins+'/'+runs+' '+device+' radio relays, '+frames+' street samples, '+hits+'/'+stops+' signals');
 lens?.report();
 assert.equal(wins,runs);
 if(style)assert.equal(hits,stops);

@@ -308,6 +308,7 @@ export async function start(root:HTMLElement){
     playback.capture(p);
     const action=input.pending;
     p[R.key_rise]=input.keySteering?keyRise[settings.keyCurve]:0;
+    p[R.push_zone]=input.straight(settings.straight);
     k.step(action?.gas??input.gas,action?.turn??input.turn,input.held|input.pressed,input.pressed,steer);
     if(run.event)run.tick(lights[run.event.zone],go,p);
     input.consume();debt-=fixedStep;

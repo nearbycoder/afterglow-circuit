@@ -157,6 +157,7 @@ pub struct Rider {
     pub key_age: f32 = 0.0
     pub settle_left: f32 = 0.0
     pub settle_step: f32 = 0.0
+    pub push_zone: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -271,6 +272,19 @@ priv fn carve(mut p:Rider,turn:f32) -> f32 {
     let x=((p.key_age.abs()+0.5*DT)/p.key_rise).min(1.0)
     p.key_age=(p.key_age+turn*DT).clamp(-p.key_rise,p.key_rise)
     turn*(0.39+0.61*x*x*(3.0-2.0*x))
+}
+// The forward cone scales with the length of the push. A cubic joins
+// the center (flat) to direct steering (unit slope) without a time filter.
+pub fn push_turn(turn:f32,gas:f32,zone:f32) -> f32 {
+    if zone<=0.0 || gas<=0.0 { return turn }
+    let x=turn.abs()
+    let start=gas*zone
+    let end=gas*(0.18+zone*1.5)
+    if x<=start { return 0.0 }
+    if x>=end { return turn }
+    let u=(x-start)/(end-start)
+    let value=u*u*(end*(3.0-2.0*u)+(end-start)*(u-1.0))
+    if turn<0.0 { -value } else { value }
 }
 priv fn roll(mut p: Rider, gas: f32, turn: f32, held: u32, look: f32) {
     let hot=p.high_flow>0.0
@@ -474,8 +488,14 @@ priv fn integrate(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: 
     }
     // Tricks, balance and takeoff direction keep the raw input. Turn
     // sensitivity changes heading speed, including at full deflection.
-    let steering_turn=carve(mut p,turn)
-    roll(mut p,gas.clamp(-1.0,1.0),steering_turn,held,look)
+    let thrust=gas.clamp(-1.0,1.0)
+    let aim=if p.mode==DRIFT || p.mode==WALL || p.mode==HANG { turn }
+        else { push_turn(turn,thrust,p.push_zone) }
+    // A centered diagonal keeps the magnitude of the original push.
+    let drive=if aim==turn { thrust }
+        else { (thrust*thrust+turn*turn-aim*aim).sqrt().min(1.0) }
+    let steering_turn=carve(mut p,aim)
+    roll(mut p,drive,steering_turn,held,look)
     pop(mut p,turn)
     if p.mode==WHEELIE || p.mode==RAIL { steady(mut p,turn) }
     let window=0.147*p.tolerance

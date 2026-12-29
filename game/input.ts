@@ -13,6 +13,11 @@ const pointerMode=(e:PointerEvent)=>e.pointerType==='touch'||e.pointerType==='pe
  (e.target as Element|null)?.closest?.('#pad')?'touch':'keyboard';
 const tiltLimit=(v:number)=>Math.min(.64,Math.max(-.42,v));
 export const keyRise=[.1,0,1/6] as const;
+// Half-angles relative to forward. Keep both axes raw for tricks and balance.
+const cone=[0,0,3,6,9].map(degrees=>Math.tan(degrees*Math.PI/180));
+export function pushZone(setting:number,touch:boolean){
+ return cone[setting===0?(touch?3:2):setting]??0;
+}
 const steerKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 function controllers(){
  try{return navigator.getGamepads?.()??[]}
@@ -68,6 +73,11 @@ export class Input {
  private pulse={bits:0 as const,turn:0,gas:0};
  private flick:'idle'|'fresh'|'sampled'='idle';
  get keySteering(){return this.byKey||!!this.tap?.keys}
+ straight(setting:number){
+  if(this.keySteering)return 0;
+  if(this.stickId!==-1||this.device==='touch'&&!this.padRiding)return pushZone(setting,true);
+  return this.padRiding?pushZone(setting,false):0;
+ }
  vibration=true;autoPush=false;cruising=false;floating=false;stickRight=false;
  isMenu=()=>false;
  tracing=()=>false;

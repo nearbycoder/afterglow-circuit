@@ -28,7 +28,7 @@ const bad=[
  {records:{'relay-0':{...sample.records['relay-0'],signals:5}}},
  {records:{'custom-12345':{...sample.records['custom-12345'],signals:1}}},
  {v:2},{settings:{sensitivity:0}},{settings:{renderer:'javascript'}},{settings:{effects:8192}},
- {settings:{lessonSpeed:-1}},{settings:{lessonSpeed:3}},{settings:{keyCurve:-1}},{settings:{keyCurve:3}},{settings:{cap:1.5}},{settings:{deadzone:100}},{outfits:{11:{gear:5}}},{lastTrack:400},
+ {settings:{lessonSpeed:-1}},{settings:{lessonSpeed:3}},{settings:{keyCurve:-1}},{settings:{keyCurve:3}},{settings:{straight:5}},{settings:{straight:-1}},{settings:{cap:1.5}},{settings:{deadzone:100}},{outfits:{11:{gear:5}}},{lastTrack:400},
  {skater:-1},{visits:[4,9]},{latestZone:90},{murals:{23:fresh(1)}},
  {chips:[-1]},{seen:['x']},{designs:[null]},{courses:[{}]},{records:{'custom-12345':null}},
  {records:{bad:{time:2,score:2,chain:0,skater:1}}},{story:1},{settings:null},

@@ -232,6 +232,43 @@ test "digital carving responds immediately and never coasts through a key releas
     assert p.key_age==0.0 && (p.yaw-released).abs()<0.00001
 }
 
+test "forward assistance has no jump at either edge and preserves deliberate cuts" {
+    for zone in [0.0524078f32,0.1051042f32,0.1583844f32] {
+        for gas in [0.1f32,0.5f32,1.0f32] {
+            let inner=gas*zone
+            let outer=gas*(0.18+zone*1.5)
+            assert push_turn(inner,gas,zone)==0.0
+            assert push_turn(inner+0.00001,gas,zone)<0.0000001
+            assert push_turn(outer,gas,zone)==outer
+            assert (outer-push_turn(outer-0.00001,gas,zone)-0.00001).abs()<0.0000002
+            let prev=0.0
+            for i in 0..1001 {
+                let x=i.to_f32()*0.001
+                let y=push_turn(x,gas,zone)
+                assert y>=prev && y<=x+0.000001 && y-prev<0.0025
+                assert push_turn(-x,gas,zone)== -y
+                assert push_turn(x,-gas,zone)==x && push_turn(x,gas,0.0)==x
+                prev=y
+            }
+        }
+    }
+}
+
+test "straight pushes keep balance, tricks and powerslides responsive" {
+    let g=[street()]
+    let raw=Rider { speed:14.0 }
+    let soft=Rider { speed:14.0,push_zone:0.1583844 }
+    step(mut raw,g,0.98,0.13,MANUAL,0,0.0)
+    step(mut soft,g,0.98,0.13,MANUAL,0,0.0)
+    assert soft.mode==WHEELIE && soft.balance==raw.balance && soft.balance>0.0
+    assert soft.yaw==0.0 && raw.yaw>0.0
+    step(mut soft,g,0.98,0.13,SLIDE,0,0.0)
+    assert soft.mode==DRIFT && soft.yaw>0.0
+    let trick=Rider { speed:14.0,push_zone:0.1583844 }
+    step(mut trick,g,0.98,0.13,32,32,0.0)
+    assert trick.chain_turn==0.13 && trick.chain_gas==0.98
+}
+
 test "turn gain scales a full stick without changing the selected trick" {
     let g=[street()]
     let low=Rider { speed:15.0,turn_gain:0.4 }

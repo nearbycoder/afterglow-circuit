@@ -59,7 +59,7 @@ export function stickPage(s:Settings){
     <button class="main-action" data-act="accept" hidden>Apply</button>
     ${b('stocksticks','Reset sticks')} ${b('stickback','Back')}
    </div>
-   <p class="stick-tip">The white ring shows the physical stick. The yellow dot shows the game input. Motion inside the turquoise circle is ignored.</p>
+   <p class="stick-tip">The white ring shows the physical stick. The yellow dot shows the response before Straight pushes. Motion inside the turquoise circle is ignored.</p>
   </div>`;
 }
 
