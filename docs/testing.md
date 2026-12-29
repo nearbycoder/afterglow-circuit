@@ -7,7 +7,7 @@ npm test
 npm run test:roster
 ```
 
-The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, replay tests, cable rides, rail clearance, pedestrian sampling and all 157 activities with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, keyboard and controller remapping, replay tests, cable rides, rail clearance, pedestrian sampling and all 157 activities with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
 
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
@@ -49,7 +49,7 @@ The static test command starts its own loopback host on port 4174 and closes it 
 | `vulkan` | Chromium WebGPU on a GPU with native Vulkan support |
 | `dawn` | Chromium WebGPU via software Vulkan where available |
 
-The browser suite exercises first launch, movement, Xbox prompts, menus, hot swap and disconnect, a recorded ghost, mouse controls, touch chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
+The browser suite exercises first launch, movement, Xbox prompts, swapping keys and buttons across reloads, menus, hot swap and disconnect, a recorded ghost, mouse controls, touch chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
 

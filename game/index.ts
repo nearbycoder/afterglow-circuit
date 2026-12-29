@@ -9,6 +9,7 @@ import { webgpu } from './webgpu';
 import { webgl } from './webgl';
 import { prints } from './prints';
 import {Playback,FrameGate} from './playback';
+import {Layout} from './layout';
 import { Input } from './input';
 import { Chase,clamp } from './camera';
 import { Profile } from './save';
@@ -81,6 +82,7 @@ export async function start(root:HTMLElement){
   const s=player.settings;
   player.apply(k.rider,k.outfit);
   prepFace(k.outfit);
+  if(input.layout.data!==data.layout)input.layout=new Layout(data.layout);
   input.invert=s.invert;input.sensitivity=s.sensitivity;
   input.reader.dead=clamp(s.deadzone*.01,.04,.38);input.turnRate=clamp(s.steering,.4,1.6);
   input.vibration=s.vibration&&!s.reduced;input.autoPush=s.autoPush;

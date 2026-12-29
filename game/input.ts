@@ -1,3 +1,4 @@
+import {Layout} from './layout';
 import {IntentQueue} from './intent';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
@@ -15,6 +16,8 @@ export class Input {
  touch=new Map<number,string>();
  buttons=new Map<number,HTMLElement>();
  reader=new PadReader();
+ layout=new Layout();
+ captureKey?:(code:string)=>void;
  device:Device=matchMedia('(pointer:coarse)').matches?'touch':'keyboard';
  held=0;gas=0;turn=0;look=0;
  orbit=0;tilt=0;orbitTime=0;
@@ -66,25 +69,47 @@ export class Input {
    if(e.metaKey||e.ctrlKey||e.altKey)return;
    this.using('keyboard');
    const menu=this.isMenu();
+   if(menu&&this.captureKey){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!e.repeat)this.captureKey(e.code);
+    return;
+   }
+   const code=menu?e.code:this.layout.code(e.code);
+   if(!code)return;
    if(e.code==='F11'||e.code==='F3')e.preventDefault();
    if(menu&&e.target instanceof HTMLElement){
     if(e.target.matches(activeFields)&&e.code!=='Escape')return;
     if((e.code==='Enter'||e.code==='Space')&&e.target.matches('button,a,summary'))return;
     if(e.code.startsWith('Arrow'))e.preventDefault();
    }
-   if(!menu&&(steerKeys.has(e.code)||controls[e.code]||e.code==='Tab'||e.code==='Enter'))e.preventDefault();
-   if(!e.repeat||(menu&&e.code.startsWith('Arrow'))){
-    this.unlock();this.command(e.code);
+   if(!menu&&(steerKeys.has(code)||controls[code]||code==='Tab'||code==='Enter'))e.preventDefault();
+   if(!e.repeat||(menu&&code.startsWith('Arrow'))){
+    this.unlock();this.command(code);
     if(!menu&&!this.isMenu()){
-     if(!this.keys.has(e.code))this.push(controls[e.code]);
-     this.keys.add(e.code);
-     if(steerKeys.has(e.code))this.sampleAxes();
+     if(!this.keys.has(code))this.push(controls[code]);
+     this.keys.add(code);
+     if(steerKeys.has(code))this.sampleAxes();
     }
    }
   },opts);
-  window.addEventListener('keyup',e=>this.keys.delete(e.code),opts);
+  window.addEventListener('keyup',e=>this.keys.delete(this.layout.code(e.code)),opts);
   window.addEventListener('blur',()=>this.clear(),opts);
-  window.addEventListener('pointerdown',e=>{this.using(pointerMode(e));this.unlock()},{...opts,capture:true});
+  // Removing the gamepad footer on pointerdown can move a button out
+  // from under a finger before click is delivered. Finish the gesture first.
+  let menuPointer=-1;
+  window.addEventListener('pointerdown',e=>{
+   if(this.gamepad&&this.isMenu())menuPointer=e.pointerId;
+   else this.using(pointerMode(e));
+   this.unlock();
+  },{...opts,capture:true});
+  const settle=(e:PointerEvent)=>{
+   if(e.pointerId!==menuPointer)return;
+   menuPointer=-1;
+   const next=pointerMode(e);
+   window.setTimeout(()=>{if(!signal.aborted)this.using(next)},0);
+  };
+  window.addEventListener('pointerup',settle,{...opts,capture:true});
+  window.addEventListener('pointercancel',()=>{menuPointer=-1},opts);
   let lastX=0,lastY=0;
   canvas.addEventListener('pointerdown',e=>{
    if(this.isMenu()||this.pointer!==-1)return;
@@ -189,9 +214,10 @@ export class Input {
   let held=0,buttons=0;
   if(pad&&this.gamepad){
    for(let i=0;i<16;i++){
-    if(button(physical,i))buttons|=padBits[i];
-    if(!padCommand[i]||!button(frame.edge&physical,i))continue;
-    this.command(i===Button.Down&&this.tracing()?'KeyP':padCommand[i]);
+    const slot=this.layout.buttons[i];
+    if(button(physical,i))buttons|=padBits[slot];
+    if(!padCommand[slot]||!button(frame.edge&physical,i))continue;
+    this.command(slot===Button.Down&&this.tracing()?'KeyP':padCommand[slot]);
     if(this.isMenu())return;
    }
    if(frame.rx||frame.ry){

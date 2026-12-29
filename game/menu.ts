@@ -1,3 +1,5 @@
+import {Capture,controlPage} from './rebind';
+import {layoutDefaults} from './layout';
 import {attachPack} from './offline';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
@@ -23,7 +25,7 @@ export interface Host {
  renderer:()=>string;
 }
 const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
-type Page=typeof tabs[number]|'Call';
+type Page=typeof tabs[number]|'Call'|'Controls';
 export class Menu {
  box:HTMLElement;
  player:Profile;
@@ -33,6 +35,8 @@ export class Menu {
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
  private board=new PadKeyboard();
+ private capture:Capture;
+ private back:'Help'|'Settings'='Settings';
  private incoming?:Save;
  private mapPin?:ReturnType<typeof pointCursor>;
  private painting?:ReturnType<typeof studio>;
@@ -40,6 +44,9 @@ export class Menu {
  confirmation='';
  constructor(readonly hud:HUD,readonly host:Host){
   this.box=hud.dialog;this.player=hud.hints.run.player;
+  this.capture=new Capture(this.box,hud.input,layout=>{
+   this.player.data.layout=layout;this.host.set();this.show('Controls',true);
+  });
   this.box.onclick=e=>{
    const target=(e.target as Element).closest<HTMLElement>('[data-act]');
    if(target){this.act(target.dataset.act!,target);return}
@@ -72,7 +79,7 @@ export class Menu {
  get isCrew(){return this.open&&this.tab==='Crew'}
  close(){
   if(this.busy)return;
-  this.board.close();this.mapPin=this.painting=undefined;
+  this.capture.cancel();this.board.close();this.mapPin=this.painting=undefined;
   this.box.hidden=true;this.box.replaceChildren();this.open=false;
   this.hud.el.hidden=this.hud.hide;this.hud.radio.pause(false);this.hud.input.clear();
   this.canvas();
@@ -92,6 +99,7 @@ export class Menu {
  }
  show(tab:Page,keep=false){
   if(this.busy)return;
+  this.capture.cancel();
   if(!this.open){
    this.zone=this.playerZone;this.chapter=Math.min(7,Math.floor(this.player.stage/7));
    this.side=false;
@@ -116,15 +124,17 @@ export class Menu {
    case 'Routes':body=lines(this.hud);break;
    case 'Records':body=collection(p);break;
    case 'Settings':body=settings(p,this.hud.radio,this.host.renderer());break;
-   case 'Help':body=instructions();break;
+   case 'Help':body=instructions(this.hud.input.layout);break;
+   case 'Controls':body=controlPage(this.hud.input.layout);break;
    case 'Call':body=dialogue(this.event!,p,this.result);break;
   }
   this.box.innerHTML=`<div class="menu-frame ${tab==='Call'?'scene':''}"><div class="menu-chrome">
    <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
-   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===tab}">${t}</button>`).join('')}</nav>
+   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'?this.back:tab)}">${t}</button>`).join('')}</nav>
    <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
   </div><div class="menu-body" data-page="${tab}">${body}</div><footer class="pad-guide"></footer></div>`;
   const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
+  if(tab==='Controls')q('.menu-body').before(q('.bind-info'));
   q('.menu-body').scrollTop=y;
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   if(tab==='Map')this.map();
@@ -165,8 +175,12 @@ export class Menu {
   if(keep&&focus>=0&&(this.hud.input.gamepad||this.hud.input.device==='keyboard')){
    const next=q('.menu-body').querySelectorAll<HTMLElement>('button,input,select,textarea')[focus];
    if(next&&!next.matches(':disabled'))next.focus({preventScroll:true});
-  }else if(this.hud.input.gamepad)focusFirst(q('.menu-body'));
+  }else if(tab==='Controls'){
+   if(!keep)aim(q(this.hud.input.gamepad?'[data-act=pad-jump]':'[data-act=key-push]'));
+  }
+  else if(this.hud.input.gamepad)focusFirst(q('.menu-body'));
   else if(!keep)primary?.focus({preventScroll:true});
+  if(keep&&tab==='Controls')q('.menu-body').scrollTop=y;
  }
  mode(device:Device){
   this.box.dataset.device=device;
@@ -180,20 +194,24 @@ export class Menu {
     this.tab==='Crew'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Zoom'):
     this.tab==='Map'?promptRow(Button.RS,'Aim')+promptRow(Button.X,'Pin'):promptRow(Button.RS,'Scroll');
    bar.innerHTML=promptRow(Button.LB,'')+promptRow(Button.RB,'Tabs')+extras+promptRow(Button.A,'Select')+promptRow(Button.B,'Back');
-   if(!body.contains(document.activeElement))focusFirst(body);
+   if(!body.contains(document.activeElement)){
+    if(this.tab==='Controls')aim(body.querySelector<HTMLElement>('[data-act=pad-jump]')!);
+    else focusFirst(body);
+   }
   }
  }
  navigate(s:PadState){
-  if(this.busy||!this.open||this.board.navigate(s))return;
+  if(this.busy||!this.open||this.capture.poll(s)||this.board.navigate(s))return;
   if(button(s.edge,Button.Menu)||button(s.edge,Button.B)){
-   if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
+   if(this.tab==='Controls'&&button(s.edge,Button.B))this.show(this.back);
+   else if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
    else this.close();
    return;
   }
   if(button(s.edge,Button.View)){this.tab==='Map'?this.close():this.show('Map');return}
   if(button(s.edge,Button.LB)||button(s.edge,Button.RB)){
    const step=button(s.edge,Button.LB)?-1:1;
-   const page=this.tab==='Call'?'Jobs':this.tab;
+   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'?this.back:this.tab;
    this.show(tabs[(tabs.indexOf(page)+tabs.length+step)%tabs.length]);
    return;
   }
@@ -260,6 +278,11 @@ export class Menu {
   const [cmd,arg]=action.split('-'),n=+arg;
   const q=<T extends HTMLElement=HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
   if(cmd==='tab'){this.show(arg as Page);return}
+  if(cmd==='remap'){this.back=this.tab==='Help'?'Help':'Settings';this.show('Controls');return}
+  if(this.tab==='Controls'){
+   if(cmd==='bound'){this.show(this.back);return}
+   this.capture.action(cmd,arg);
+  }
   if(cmd==='job'){
    const a=activities.find(e=>e.id===action.slice(4));
    if(a&&(a.index<0||a.index<=p.stage))this.call(a);
@@ -374,7 +397,7 @@ export class Menu {
     if(location.hash)history.replaceState(null,'',location.pathname+location.search);
     location.reload();break;
    }
-   case 'defaults':d.settings={...defaults};this.host.set();this.show('Settings',true);break;
+   case 'defaults':d.layout=layoutDefaults();d.settings={...defaults};this.host.set();this.show('Settings',true);break;
    case 'reload':p.save();location.reload();break;
   }
  }
@@ -384,7 +407,7 @@ export class Menu {
   if(key==='F11'){this.host.fullscreen();return}
   if(key==='F3'){h.profile=!h.profile;return}
   if(this.open){
-   if(key==='Escape'){if(this.board.target)this.board.close(true);else this.close();return}
+   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls')this.show(this.back);else this.close();return}
 
    if(key.startsWith('Arrow')){
     moveFocus(this.board.target?this.board.root:this.box,+(key==='ArrowRight')-+(key==='ArrowLeft'),+(key==='ArrowDown')-+(key==='ArrowUp'));return;

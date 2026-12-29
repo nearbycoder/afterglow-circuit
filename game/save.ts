@@ -1,3 +1,4 @@
+import {layoutDefaults,validLayout,type LayoutData} from './layout';
 import { crew,tracks,districts } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
 import { activities,campaign, safeCourse, type Course } from '../worlds/courses';
@@ -9,7 +10,7 @@ export type Settings={
  hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; steering:number; vibration:boolean; smoothing:boolean; autoPush:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
 };
 export type Save={
- v:1; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
+ v:1; layout:LayoutData; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
  murals:Record<string,Design>; designs:Design[]; courses:Course[];
  records:Record<string,RecordRun>; settings:Settings; total:number; best:number; far:number;
  latestZone:number; seen:string[]; minutes:number; story:boolean; lastTrack:number;
@@ -49,7 +50,7 @@ export function requirement(slot:Slot,i:number){
  return Math.max(1,Math.round((i-2)*(.89+(group%5)*.27)+(group%3)));
 }
 export function emptySave():Save {
- return {v:1,skater:0,outfits:{},chips:[],visits:[0],murals:{},designs:[],courses:[],records:{},
+ return {v:1,layout:layoutDefaults(),skater:0,outfits:{},chips:[],visits:[0],murals:{},designs:[],courses:[],records:{},
   settings:{...defaults},total:0,best:0,far:0,latestZone:0,seen:[],minutes:0,story:false,lastTrack:0};
 }
 const key='afterglow-circuit:1';
@@ -124,6 +125,10 @@ export function readSave(raw:string,strict=false):Save{
    const {time,score,chain,skater,splits}=value;
    d.records[id]={time,score,chain,skater,...(splits?{splits}:{})};
   }else valid(false);
+ }
+ if(o.layout!==undefined&&valid(validLayout(o.layout))){
+  const {keys,pad}=o.layout as LayoutData;
+  d.layout={keys,pad};
  }
  if(dict(o.settings)){
   for(const k of Object.keys(defaults) as (keyof Settings)[]){

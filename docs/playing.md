@@ -14,6 +14,8 @@ A red balance warning is a good time to jump out. Repeating the same trick pays 
 
 The prompts follow the active input. Press a controller button after connecting it so the browser can expose the gamepad. The on-screen layout uses standard Xbox-style letters, shoulder names and stick icons. Vibration depends on the browser and hardware.
 
+Use **Settings → Remap controls** or **Help → Remap controls** to change skating inputs. Select the current key or Xbox button and press its replacement. Two assigned actions swap places. Press Esc or the controller Menu button to cancel. Changes are saved locally. **Restore controls** returns to the defaults below. The arrows, stick axes, D-pad, menu navigation, photo and drawing controls stay fixed.
+
 | Action | Keyboard / mouse | Xbox layout | Touch |
 | --- | --- | --- | --- |
 | Skate and steer | WASD or arrows, drag left mouse to aim | Left stick | Stick |

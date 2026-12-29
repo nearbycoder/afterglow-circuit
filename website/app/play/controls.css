@@ -63,3 +63,32 @@
  #ui[data-device=xbox] #photo .shutter {font-size:10.5px}
  .console-keys section {font-size:13px}
 }
+
+/* Remapping keeps navigation and menu buttons on their original controls. */
+#pause .remap-link {display:block;width:100%;margin:.86em 0}
+#pause .bind-info {display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.65em 1em;min-height:3.67em;background:#12294c;border-left:4px solid var(--sea);position:relative;flex-shrink:0}
+#pause .bind-info p {color:white;font-weight:600}
+#pause .bind-info button {flex-shrink:0;color:var(--base);background:var(--ac);font:var(--display);font-size:1.16em;padding:.4em .8em}
+#pause .bind-grid {margin:.5em 0 1.2em;gap:1.35em}
+#pause :is(.bind-row,.bind-head) {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,5.4em);align-items:center;gap:.38em;min-height:3.1em;padding:.21em .48em .21em .85em}
+#pause .bind-head {color:var(--muted);font-weight:700}
+#pause .bind-head h3 {margin:0;font-size:1.38em}
+#pause .bind-head span {text-align:center}
+#pause .bind-row {border-bottom:1px solid #37354c}
+#pause .bind-row:nth-child(even) {background:var(--coal)}
+#pause .bind-row strong {font-size:.96em;font-weight:600}
+#pause .bind-row>div {display:flex;align-items:center;justify-content:center;gap:.28em}
+#pause .bind-row .xb {font-size:.94em}
+#pause .menu-body .bind-grid .bind-row button {width:100%;min-height:2.52em;margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;transform:none;background:#393951;color:#fff;border:1px solid #656581;font-family:inherit;font-weight:700;line-height:1.15;padding:.27em .22em;font-size:1em}
+#pause .menu-body .bind-grid .bind-row button:is(:hover,:focus-visible) {border-color:var(--sea);background:#104c56;color:#fff}
+#pause .menu-body .bind-grid .bind-row button.listening {background:var(--ac);color:var(--base);border-color:var(--ac);outline:2px solid var(--ac);outline-offset:2px}
+#pause .bind-actions {margin-top:1.04em}
+@media(max-width:940px){
+ #pause .bind-grid {display:block}
+ #pause .bind-grid section + section {margin-top:.9em}
+}
+@media(max-width:480px){
+ #pause :is(.bind-row,.bind-head){grid-template-columns:minmax(0,1fr) repeat(2,4.44em);padding-inline:.45em}
+ #pause .bind-row strong {font-size:.88em}
+ #pause .bind-info {gap:.5em;padding:.56em .68em}
+}

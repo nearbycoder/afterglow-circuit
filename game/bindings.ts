@@ -54,7 +54,6 @@ export const promptFor=(action:Binding,device:Device)=>{
 };
 export const promptRow=(button:Button,words:string)=>'<span>'+glyph(button)+' '+words+'</span>';
 export const button=(bits:number,id:Button)=>(bits&(1<<id))!==0;
-export const movement=(device:Device)=>device==='xbox'?glyph(Button.LS):device==='touch'?'Stick':'<kbd>WASD</kbd>';
 export const axis=(v:number,d=.15)=>Math.abs(v)>d?Math.sign(v)*Math.min(1,(Math.abs(v)-d)/(1-d)):0;
 
 export function stick(x:number,y:number,dead=.15,curve=1){

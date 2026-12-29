@@ -1,3 +1,4 @@
+import {moves,type Move,type Layout} from './layout';
 import {offlinePanel} from './offline';
 import {bindings,Button,glyph,type Binding} from './bindings';
 import {padDiagram} from './controller';
@@ -46,21 +47,22 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
   </div></article>`;
 }
 
-export function instructions(){
- const action=(id:Binding,what?:string,k?:string,t?:string)=>{
+export function instructions(layout:Layout){
+ const action=(id:Binding,what?:string,t?:string)=>{
   const b=bindings[id];
-  return [what??b.title,k??b.label,glyph(b.pad),t??b.touch];
+  const name=moves.includes(id as Move)?layout.keys(id as Move):b.label;
+  return [what??b.title,name,glyph(layout.pad(id)),t??b.touch];
  };
  const controlsList=[
-  ['Push / brake','W / S',glyph(Button.LS)+' ↑ ↓','Stick ↑ ↓'],
-  ['Carve & balance','A / D',glyph(Button.LS)+' ← →','Stick ← →'],
+  ['Push / brake',layout.key('push')+' / '+layout.key('brake'),glyph(Button.LS)+' ↑ ↓','Stick ↑ ↓'],
+  ['Carve & balance',layout.key('left')+' / '+layout.key('right'),glyph(Button.LS)+' ← →','Stick ← →'],
   ['Look around','Right drag',glyph(Button.RS),'Swipe'],
-  action('jump','Jump twice / kick off','Space'),
+  action('jump','Jump twice / kick off'),
   action('boost','Boost with Flow'),action('slide','Drift / slide'),action('manual','Manual'),
-  ['Quick 180','S + Q',glyph(Button.LS)+' ↓ + '+glyph(Button.LB),'Stick ↓ + Slide'],
-  action('grind','Grind assist'),action('grab',undefined,'J / Z'),action('spin',undefined,'K / X'),
-  action('flip',undefined,'L / C'),action('special',undefined,'I / V'),
-  action('reset','Retry / respawn','R','↻'),action('remix','Paint / studio'),
+  ['Quick 180',layout.key('brake')+' + '+layout.key('slide'),glyph(Button.LS)+' ↓ + '+glyph(layout.pad('slide')),'Stick ↓ + Slide'],
+  action('grind','Grind assist'),action('grab'),action('spin'),
+  action('flip'),action('special'),
+  action('reset','Retry / respawn','↻'),action('remix','Paint / studio'),
   action('map'),action('story','Story call'),action('gate','Drop a gate'),
   ['Change track','[ / ]',glyph(Button.Left)+glyph(Button.Right),'Settings'],
   action('pause')
@@ -70,11 +72,12 @@ export function instructions(){
  return heads('Field guide','Your momentum carries through jumps, transfers and wall kicks.')+`
  <div class="columns manual"><div><h3>Controls</h3>
  <table class="keymap"><thead><tr><th>Action</th><th>Keys</th><th>Xbox</th><th>Touch</th></tr></thead><tbody>${rows}</tbody></table>
+ ${b('remap','Remap controls ↗','remap-link')}
  <h3>Keyboard & mouse</h3>
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
  <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
- </div><div><h3>Xbox controls</h3>${padDiagram()}
- <p>Click the left stick for extra rail assist and the right stick to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
+ </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
+ <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
  <h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>
  <table><thead><tr><th>Stick</th><th>Grab</th><th>Spin</th><th>Flip</th><th>Pro</th></tr></thead><tbody>${dirs.map((s,i)=>`<tr><td>${s}</td>${[1,9,17,25].map(j=>'<td>'+tricks[j+i]+'</td>').join('')}</tr>`).join('')}
  ${['Rail','Wall'].map((s,i)=>`<tr><td>${s}</td>${[0,1,2,3].map(j=>'<td>'+tricks[43+i*4+j]+'</td>').join('')}</tr>`).join('')}</tbody></table>
@@ -130,6 +133,7 @@ export function settings(player:Profile,radio:Radio,gpu:string){
  ${range('Stick dead zone (%)','deadzone',4,38)}
  ${check('Controller vibration','vibration')}
  ${check('Invert camera tilt','invert')}
+ ${b('remap','Remap controls ↗','remap-link')}
  <h3>Display</h3>
  ${choice('Detail','quality',['Auto','Low','Medium','High','Ultra'])}
  ${select('Renderer',['Auto','WebGPU','WebGL 2'],['auto','webgpu','webgl'].indexOf(s.renderer),'renderer')}

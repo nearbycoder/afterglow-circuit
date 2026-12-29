@@ -1,4 +1,4 @@
-import {bindings,movement,promptFor,Button,glyph,type Binding} from './bindings';
+import {bindings,Button,glyph,type Binding} from './bindings';
 import {campaign} from '../worlds/courses';
 import {districts,tracks} from '../website/lib/catalog';
 import {angle,clamp,screen} from './camera';
@@ -114,7 +114,8 @@ export class HUD{
  }
  guide(p:Float32Array){
   const run=this.hints.run,a=run.event,d=this.touch?'touch':this.input.device;
-  const key=(name:Binding)=>promptFor(name,d);
+  const layout=this.input.layout;
+  const key=(name:Binding)=>layout.prompt(name,d);
   if(this.touch){
    if(!run.player.settings.hints)return '';
    if(run.pending)return 'Push the stick up to start';
@@ -127,16 +128,16 @@ export class HUD{
   if(this.hints.tracing)return key('gate')+' Drop gate   •   '+(d==='xbox'?key('pause')+' Routes':'<kbd>U</kbd> Edit route');
   if(!run.player.settings.hints)return '';
   if(p[R.mode]===6)return key('jump')+' Pull up';
-  if(run.pending)return (d==='xbox'?movement(d)+' ↑':'<kbd>W</kbd>')+' Push off to start the clock';
+  if(run.pending)return (d==='xbox'?layout.movement(d)+' ↑':layout.direction('push'))+' Push off to start the clock';
   if(run.guide&&run.approach()&&(p[R.speed]<2||run.state[C.elapsed]-run.state[C.last_touch]<6))return run.guide.note;
   if(a?.kind===8)return key('jump')+' Jump on the pulse';
-  if(a?.goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?movement(d):'<kbd>A</kbd> <kbd>D</kbd>')+' Balance';
+  if(a?.goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?layout.movement(d):layout.direction('left')+' '+layout.direction('right'))+' Balance';
   if(a?.goal===7)return 'Build Flow, then hold '+key('boost')+' to boost';
   if(a?.goal===2||a?.goal===14)return 'Land on a rail   •   Hold '+key('grind')+' for assist';
   if(a?.goal===5)return key('slide')+' Hold to slide';
   if((p[R.mode]===2||p[R.mode]===3)&&this.hintTime<75)return key('jump')+' Jump off   '+key('grab')+' Trick';
   if(a&&this.hintTime>4)return '';
-  if(this.hintTime<45&&p[R.speed]<.5||this.hintTime<4)return movement(d)+' Skate   '+key('jump')+' Jump   '+(d==='xbox'?key('grab')+' Grab   '+key('spin')+' Spin':'<kbd>H</kbd> Controls');
+  if(this.hintTime<45&&p[R.speed]<.5||this.hintTime<4)return layout.movement(d)+' Skate   '+key('jump')+' Jump   '+(d==='xbox'?key('grab')+' Grab   '+key('spin')+' Spin':'<kbd>H</kbd> Controls');
   if(this.hintTime<10)return key('jump')+' Jump twice   '+key('grab')+' Grab   '+key('spin')+' Spin';
   if(this.hintTime<18)return key('flip')+' Flip   '+key('special')+' Special   '+key('boost')+' Boost';
   if(this.hintTime<26)return key('map')+' Map   '+key('reset')+' Reset   '+key('pause')+' Menu';
