@@ -1,6 +1,7 @@
 import {amountOf,skillOf,type Step} from '../worlds/lessons';
 import type {Binding,Device} from './bindings';
 import type {Layout} from './layout';
+import {commandFor,inPose} from './moves';
 import {R} from './schema';
 
 // The lesson is identical on every device. Only the physical prompt changes.
@@ -16,6 +17,13 @@ export function coach(step:Step,p:Float32Array,device:Device,layout:Layout,stall
  const skill=skillOf(step);
  if(stalled&&['rail','transfer','pop','grindTrick','wall','wallTrick','kick'].includes(skill)&&!wall&&!onRail)return retry;
  switch(skill){
+  case 'master':{
+   const id=amountOf(step);
+   if(inPose(p,id))return air?'Land on both skates':'Hold the line';
+   if(id>=47&&!wall)return stalled?retry:p[R.speed]<8?push+'   Build up speed':push+' + '+jump+'   Jump onto the wall';
+   if(id>=43&&id<47&&!onRail)return stalled?retry:plant();
+   return commandFor(id,device,layout);
+  }
   case 'speed':return amountOf(step)>75?(touch?'Hold Boost':key('boost')+'   Hold Boost'):push+'   Push straight ahead';
   case 'jump':return touch?'Tap Jump':jump+'   Jump';
   case 'double':return jump+(air?'   Jump again':'   Tap twice');

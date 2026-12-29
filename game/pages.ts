@@ -20,7 +20,7 @@ export function ride(hud:HUD,here:number){
   <div class="row">${b('resume','Resume ↗','main-action')}${job?b('restart','Retry')+b('quit','Leave event'):b(next?'next':'local','View call')}${!job&&!hud.hints.tracing?b('endless','Endless Flow'):''}</div>
   ${job?.steps?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):''}
   <div class="ride-tip"><h3>${run.guide?'Suggested approach':'Locals say'}</h3><p>${run.guide?.note??d.guide}</p></div>
-  ${!job&&!hud.hints.tracing?'<div class="row practice">'+b('lessons','Crew lessons')+b('mark',mark?'Move practice mark':'Set practice mark')+(mark?b('reset','Retry line')+b('unmark','Clear mark'):'')+'</div>':''}
+  ${!job&&!hud.hints.tracing?'<div class="row practice">'+b('lessons','Crew lessons')+b('trickbook','Trick book')+b('mark',mark?'Move practice mark':'Set practice mark')+(mark?b('reset','Retry line')+b('unmark','Clear mark'):'')+'</div>':''}
   <div class="row">${b('help','Controls')}${mark?'':b('reset','Respawn')}${b('photo','Photo mode')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
   </div></div>`;
 }
@@ -70,7 +70,7 @@ export function gear(player:Profile,index:number,view:number){
     return `<button title="${name}${cost>player.rep?' • '+cost+' rep':''}" aria-label="${name}" data-act="wear-${i}" aria-pressed="${i===on}" ${cost>player.rep?'disabled':''} style="${n?'background:'+hex(n):''}">${n?'':name}${cost>player.rep?'<span>'+cost+'</span>':''}</button>`;
    }).join('')}</div>
    <p>${on===undefined?'Original':options(slot)[on]}   •   Earn rep from chips, murals and events. Numbers show rep needed.</p>
-   <div class="row">${b('resume','Skate ↗','main-action')}${b('factory','Original fit')}${b('patch','My print')}</div>
+   <div class="row">${b('resume','Skate ↗','main-action')}${b('factory','Original fit')}${b('patch','My print')}${b('trickbook','Trick book')}</div>
   </div></div>`;
 }
 

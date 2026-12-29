@@ -1,0 +1,57 @@
+/* Trick book. Keep the scrubber in reach beneath the moving contact. */
+.trick-page {display:grid;grid-template-columns:40% minmax(0,1fr);align-items:stretch;gap:1.7em}
+.reel-stage {display:flex;flex-direction:column;min-width:0;gap:.6em}
+#pause .reel-stage #model {flex:1;min-height:18em;outline:0}
+#pause .reel-controls {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.68em}
+#pause .reel-controls input {width:100%;height:2.8em;outline-offset:1px;accent-color:var(--ac);cursor:ew-resize;touch-action:none}
+#pause .menu-body .reel-controls button {min-height:2.25em;width:3.56em;padding:.35em .18em}
+.trick-list {min-width:0;display:grid;gap:.79em;align-content:start}
+.trick-counter {display:flex;align-items:center;justify-content:space-between;gap:.3em;font:var(--display);font-size:2.35em;color:var(--paper)}
+.trick-counter b {font:inherit;font-size:.58em;color:var(--ac)}
+.families,.variations {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42em}
+#pause .menu-body .families button {min-width:0;min-height:2.12em;padding:.3em .11em;letter-spacing:.015em;background-color:#1c1c34;color:var(--muted)}
+#pause .menu-body .families button[aria-pressed=true] {background-color:#0751f4;color:white}
+#pause .families button:not([aria-pressed=true]):hover {color:var(--paper);background-color:#39394e}
+.variations {grid-template-columns:repeat(2,minmax(0,1fr))}
+#pause .menu-body .variations button {display:grid;grid-template-columns:2.35em 1fr .82em;text-align:left;justify-items:start;min-width:0;padding:.38em .44em;min-height:2.16em;line-height:1.06}
+.variations span {display:grid;place-items:center;height:100%;width:100%;background:#0b0c1f;color:var(--sea);font:700 .82em system-ui,sans-serif;white-space:nowrap}
+.variations span:not(.contact) {font-size:1.07em}
+.variations i {color:var(--sea);font:800 .88em system-ui,sans-serif}
+.variations :is([aria-pressed=true],:hover) i {color:#08143c}
+.trick-detail {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.45em .53em;align-items:center;padding:.9em 1.1em;background:linear-gradient(115deg,#222343 76%,#292849 76%);border-left:4px solid var(--ac)}
+#pause .trick-detail h2 {font-size:1.9em;line-height:1.1;overflow-wrap:anywhere}
+.trick-detail p {grid-column:1/-1}
+#move-cue {display:flex;gap:.22em;align-items:center;min-height:2em;font-weight:750;white-space:nowrap;color:white}
+#move-cue kbd {display:inline-block;background:var(--paper);color:#0a0920;padding:.28em .56em;box-shadow:0 3px #74799e;font:inherit}
+#pause .drill-bar {display:flex;gap:.65em;align-items:stretch;flex-wrap:wrap}
+#pause .drill-bar .pref {flex:1 1 auto;font-size:.93em;gap:.5em;margin:0;white-space:nowrap}
+#pause .drill-bar select {min-height:2.3em;padding:.28em}
+#pause .menu-body .drill-bar button {padding:.55em .8em}
+@media (max-width:900px) {
+ .trick-page {grid-template-columns:35% minmax(0,1fr);gap:1.1em}
+ .trick-list {gap:.65em}
+ #pause .menu-body .variations button {font-size:1.16em;grid-template-columns:2.27em minmax(0,1fr) .85em;padding:.31em;overflow-wrap:anywhere}
+ #pause .menu-body .drill-bar button {font-size:1.13em}
+}
+@media (max-width:680px) and (orientation:portrait),(max-width:535px) {
+ .trick-page {grid-template-columns:minmax(0,1fr);gap:.78em}
+ #pause .reel-stage #model {flex:none;min-height:0;height:clamp(157px,29dvh,320px)}
+ #pause .menu-body .reel-controls button {min-height:38px}
+ .trick-list {gap:.62em}
+ .trick-counter {font-size:1.73em}
+ #pause .menu-body .families button {font-size:1.16em;min-height:37px}
+ #pause .menu-body .variations button {min-height:38px;font-size:clamp(13px,3.8vw,19px);line-height:.98;letter-spacing:0;grid-template-columns:2.2em auto .75em;gap:.25em}
+ .trick-detail {padding:.62em .72em}
+ #pause .trick-detail h2 {font-size:1.45em}
+ #move-cue {font-size:.92em}
+ #pause .drill-bar {display:grid;grid-template-columns:1.52fr 1fr;gap:.52em}
+ #pause .drill-bar .pref {grid-column:1/-1}
+ #pause .menu-body .drill-bar button {min-height:41px;font-size:1.22em}
+}
+@media (max-height:570px) and (min-width:536px) {
+ .reel-stage {position:sticky;top:0;align-self:start;height:calc(100dvh - 120px)}
+ #pause[data-device=xbox] .reel-stage {height:calc(100dvh - 155px)}
+ #pause .reel-stage #model {min-height:119px}
+ .trick-counter {font-size:1.72em}
+ .trick-list {gap:.5em}
+}

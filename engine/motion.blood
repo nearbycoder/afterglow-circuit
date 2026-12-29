@@ -148,6 +148,10 @@ pub struct Rider {
     pub braking: f32 = 0.0
     pub brake_loss: f32 = 0.0
     pub pivot_release: f32 = 0.0
+    pub pending_a: f32 = 0.0
+    pub pending_b: f32 = 0.0
+    pub clean_a: f32 = 0.0
+    pub clean_b: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -360,6 +364,13 @@ priv fn pop(mut p: Rider, turn:f32) {
 pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, pressed: u32, look: f32) {
     let prior=p
     integrate(mut p,shapes,gas,steering,held,pressed,look)
+    if p.pending_a+p.pending_b>0.0 {
+        if p.fail_count!=prior.fail_count { clear_tricks(mut p) }
+        else if p.land_count>prior.land_count ||
+            (p.mode==RAIL || p.mode==WALL) && p.trick_left<=0.0 && p.trick>=43.0 {
+            sign_tricks(mut p)
+        }
+    }
     if p.mode!=prior.mode {
         p.blend=1.0
         p.blend_rate=if p.mode==RAIL || p.mode==HANG || p.mode==WALL { 8.8 }

@@ -208,9 +208,9 @@ export class HUD{
   f.hint.classList.toggle('lesson',!!a?.steps);
   if(a?.steps){
    const i=c[C.reached],steps=a.steps,rate=player.settings.lessonSpeed;
-   set(f.task,crew[a.speaker].nick+'  /  '+Math.min(steps.length,i+1)+' of '+steps.length+(rate?'  •  '+(100-rate*25)+'%':''));
+   set(f.task,(a.drill?'Trick book':crew[a.speaker].nick+'  /  '+Math.min(steps.length,i+1)+' of '+steps.length)+(rate?'  •  '+(100-rate*25)+'%':''));
    set(f.mission,run.describe());
-   set(f['job-info'],steps[i+1]?'Next   →   '+stepName(steps[i+1]):'Last step');
+   set(f['job-info'],a.drill?(a.drill>=47?'Wall ride':a.drill>=43?'Rail grind':'Clean landing'):steps[i+1]?'Next   →   '+stepName(steps[i+1]):'Last step');
    f.job.classList.remove('urgent');
   }else if(a){
    set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):

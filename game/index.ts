@@ -24,6 +24,7 @@ import { HUD } from './hud';
 import { paint,type Design } from './studio';
 import { spawn,type Activity } from '../worlds/courses';
 export {showroom} from './showroom';
+import {collectMoves} from './moves';
 import {wardrobeView} from './showroom';
 import { districts } from '../website/lib/catalog';
 
@@ -72,9 +73,14 @@ export async function start(root:HTMLElement){
  const soft=gfx.software;
  let worldTime=0,here=initial,day=0,rain=0;
  let last=performance.now(),debt=0,handle=0,frames=0,elapsed=0,fps=0,stopped=false;
+ let signedA=0,signedB=0;
  let savedAt=0,bank=0,distance=0,lights=player.lights,lastGood=[...spawn(initial),0],safeAge=0;
  const bankChanges=()=>{
   const p=k.rider;
+  if(p[R.clean_a]!==signedA||p[R.clean_b]!==signedB){
+   signedA=p[R.clean_a];signedB=p[R.clean_b];
+   if(collectMoves(p,data.stamps))player.save();
+  }
   data.total+=Math.max(0,p[R.bank]-bank);bank=p[R.bank];
   data.best=Math.max(data.best,p[R.best]);
   data.far+=Math.max(0,p[R.distance]-distance);distance=p[R.distance];
@@ -210,7 +216,7 @@ export async function start(root:HTMLElement){
    if(!photo.dirty||document.hidden)return;
   }else if(menu.open||menu.busy||document.hidden){
    debt=0;last=now;sincePaint=0;gate.reset();
-   if(!menu.isCrew||document.hidden)return;
+   if(!menu.hasModel||document.hidden)return;
    if(!wardrobe.due(now,cap===30?30:60))return;
    menu.canvas();
   }else{
@@ -231,10 +237,10 @@ export async function start(root:HTMLElement){
    }
   }
   const quality=photo.active?Math.max(settings.quality,soft?2:3):settings.quality||rollingQuality;
-  const conserve=compact&&quality===1&&!settings.quality&&!menu.isCrew&&!photo.active;
+  const conserve=compact&&quality===1&&!settings.quality&&!menu.hasModel&&!photo.active;
   const shadow=[0,conserve?256:512,1024,2048,3072][quality];
   const px=canvas.clientWidth||1,py=canvas.clientHeight||1;
-  const scale=menu.isCrew&&!soft?Math.min(2.3,1680/Math.max(px,py)):Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,conserve?640:1040,1480,2272,3240][quality]/Math.max(px,py));
+  const scale=menu.hasModel&&!soft?Math.min(2.3,1680/Math.max(px,py)):Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,conserve?640:1040,1480,2272,3240][quality]/Math.max(px,py));
   const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   q.clear();
@@ -247,8 +253,8 @@ export async function start(root:HTMLElement){
    view=photo.view(k,w/h,day,rain);
    living.backdrop.draw(q,view,550);city.draw(q,view,limit);
    if(photo.subject)sparks.update(0,q,k.rider,k.outfit[L.trail],settings.reduced);
-  }else if(menu.isCrew){
-   view=wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
+  }else if(menu.hasModel){
+   view=menu.tab==='Tricks'?menu.book.render(q,w/h,now,menu.angle,menu.elevation):wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
   }else{
    // Slow only the lesson clock. The controller, UI, camera and graphics
    // stay at the player's display cadence at every lesson speed.
@@ -292,6 +298,7 @@ export async function start(root:HTMLElement){
    if(p[R.y]<-5&&p[R.vy]<0){
     place(lastGood,lastGood[3]);p[R.vy]=p[R.mode]=p[R.speed]=p[R.trick_left]=p[R.flip]=p[R.spin]=p[R.airtime]=p[R.combo]=p[R.chain]=0;
     p[R.blend]=p[R.recoil_x]=p[R.recoil_y]=p[R.recoil_z]=p[R.chain_wait]=p[R.buffer]=p[R.grade_x]=p[R.grade_z]=0;
+    p[R.pending_a]=p[R.pending_b]=0;
     p[R.pivot]=p[R.pivot_wait]=0;p[R.multiplier]=1;p[R.fail_count]++;hud.notice('Back on dry land');
    }
    const night=settings.weather?+(settings.weather===2):clamp((.25-.85*Math.cos(worldTime*.012))+(here===1?.93:0),0,1);
@@ -326,7 +333,7 @@ export async function start(root:HTMLElement){
   if(!show)return;
   view[35]=worldTime;
   view[44]=w;view[45]=h;view[46]=shadow;view[47]=[0,.78,.94,1,1.25][quality];
-  configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.isCrew);
+  configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.hasModel);
   gfx.draw(view,q);
   if(photo.active)photo.rendered();
  };

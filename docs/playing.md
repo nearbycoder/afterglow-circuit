@@ -54,6 +54,20 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 
 **Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
 
+## Trick book
+
+Open **Ride → Trick book** while free skating, or reach it from Crew or Help. Pick Grab, Spin, Flip or Special and then a direction, Rail or Wall. The input strip follows remapped controls. For a neutral move, take your hand off the direction keys or center your stick. Either lower diagonal works on the last air variation.
+
+Drag the model or use the right stick to turn it. Play or pause with the button or Xbox Y. Scrub the timeline to freeze a pose. The speed button cycles through half, full and quarter speed. Reduced motion starts the preview paused.
+
+**Practice** or Xbox X takes you to a matching street, rail or wall. This starts a fresh attempt and replaces any active job or route recording. Practice speed changes the simulation during the attempt. The preview speed affects only the model in the book.
+
+- For an air trick, hold the indicated direction and tap the button. The skater hops from the pavement automatically. You can also start it during a jump.
+- For a grind, push straight and hold Grind. Tap the requested button once the skates lock to the rail.
+- For a wall pose, push straight and jump at the prompt. Wait for the wheels to turn sideways before pressing the trick.
+
+The book stamps a clean landing or a completed rail or wall pose. You can collect stamps in free roam and in events. A fall drops unfinished moves. Earn all 40 for **Full set** in Records. Earlier saves start with a blank book because they recorded points and times without individual moves.
+
 ## Practice marks
 
 In free roam, set a mark while skating or grinding. A mint ring marks the spot. Tap Reset to return immediately at the same speed and heading. Keep steering through the retry. Your score, Flow and trick timers start fresh. The city clock and traffic continue.

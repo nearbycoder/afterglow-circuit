@@ -1,3 +1,5 @@
+import {moveIds} from './moves';
+import {drills} from '../worlds/lessons';
 import {layoutDefaults,validLayout,type LayoutData} from './layout';
 import { crew,tracks,districts } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
@@ -10,7 +12,7 @@ export type Settings={
  hints:boolean; touch:boolean; invert:boolean; sensitivity:number; cap:number; weather:number; effects:number; exposure:number; deadzone:number; steering:number; vibration:boolean; smoothing:boolean; autoPush:boolean; stickRight:boolean; touchScale:number; touchOpacity:number;
 };
 export type Save={
- v:1; layout:LayoutData; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
+ v:1; stamps:number[]; layout:LayoutData; skater:number; outfits:Record<string,Record<string,number>>; chips:number[]; visits:number[];
  murals:Record<string,Design>; designs:Design[]; courses:Course[];
  records:Record<string,RecordRun>; settings:Settings; total:number; best:number; far:number;
  latestZone:number; seen:string[]; minutes:number; story:boolean; lastTrack:number;
@@ -50,7 +52,7 @@ export function requirement(slot:Slot,i:number){
  return Math.max(1,Math.round((i-2)*(.89+(group%5)*.27)+(group%3)));
 }
 export function emptySave():Save {
- return {v:1,layout:layoutDefaults(),skater:0,outfits:{},chips:[],visits:[0],murals:{},designs:[],courses:[],records:{},
+ return {v:1,stamps:[],layout:layoutDefaults(),skater:0,outfits:{},chips:[],visits:[0],murals:{},designs:[],courses:[],records:{},
   settings:{...defaults},total:0,best:0,far:0,latestZone:0,seen:[],minutes:0,story:false,lastTrack:0};
 }
 const key='afterglow-circuit:1';
@@ -69,7 +71,7 @@ function validSetting(key:keyof Settings,v:unknown){
  const [min,max,continuous]=limits;
  return typeof v==='number'&&(continuous||Number.isInteger(v))&&v>=min&&v<=max;
 }
-const activityNames=new Set([...activities.map(a=>a.id),...districts.map((_,i)=>'endless-'+i)]);
+const activityNames=new Set([...activities.map(a=>a.id),...drills.map(a=>a.id),...districts.map((_,i)=>'endless-'+i)]);
 function record(id:string,r:unknown):r is RecordRun{
  if(!activityNames.has(id)&&!/^custom-\d{1,10}$/.test(id))return false;
  if(!dict(r)||!amount(r.score)||!amount(r.time)||!amount(r.chain)||!index(r.skater,crew.length))return false;
@@ -97,6 +99,7 @@ export function readSave(raw:string,strict=false):Save{
   const items=a.filter(accept);valid(items.length===a.length&&items.length<=length);
   return items.slice(-length) as T[];
  }
+ if(o.stamps!==undefined)d.stamps=[...new Set(list<number>('stamps',40,n=>typeof n==='number'&&moveIds.includes(n)))];
  d.chips=[...new Set(list<number>('chips',126,n=>index(n,126)))];
  d.visits=[...new Set(list<number>('visits',7,n=>index(n,7)))];
  d.seen=[...new Set(list<string>('seen',7,s=>typeof s==='string'&&/^district-[0-6]$/.test(s)))];

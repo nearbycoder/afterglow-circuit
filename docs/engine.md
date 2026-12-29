@@ -15,6 +15,10 @@ The project uses two platform hosts. The browser loads a self-contained Wasm mod
 
 [Crew lessons](../worlds/lessons.ts) supply a launch point, heading and an ordered list of movement goals. [The coach](../engine/coach.blood) advances at most once a tick, using the motion and scoring events already produced by Blood. A second score in the same tick cannot hide a kick. Changing the lesson speed scales the simulation accumulator. Input polling, camera motion, menus and rendering stay at display cadence. [Practice marks](../game/practice.ts) keep a copy of approach and rail contact fields. Returning to one starts a new line with a clean score and the current outfit.
 
+[The trick book](../game/trickbook.ts) replays an isolated [strip of pavement](../game/reel.ts) in the same kernel as the street. Two separate allocations hold the demo rider and colliders. Selecting a move simulates the takeoff and contact once at 120 Hz. The timeline reads those poses without mutating the live rider. The direction and action shown are the same inputs that generated the pose.
+
+[Flow](../engine/flow.blood) keeps pending and completed moves in two pairs of 20-bit masks. Each integer fits in one 32-bit float without rounding. IDs 1–32 use slots 0–31 and IDs 43–50 use slots 32–39. A clean landing or a completed surface pose commits the pending mask. A bail clears it. [The host](../game/index.ts) merges new bits into profile stamps. A fresh drill starts with empty masks and requires its own successful contact.
+
 ## Coordinates and records
 
 Distances are metres. The origin is the center of the Old Quarter, +X points east, +Y is up, and north is −Z. Yaw zero faces north and positive yaw turns right. Angles use radians. The rider position is the skate contact point. A district is 288 m across. [The catalog](../website/lib/catalog.ts) and `center` in [city.blood](../engine/city.blood) agree on district IDs and offsets.

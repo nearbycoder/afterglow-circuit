@@ -132,8 +132,19 @@ priv fn planted_boot(a:Pose,p:Rider,side:f32) -> Frame {
         yaw=1.47
         if p.trick==43.0 && side>0.0 { x+=a.flair*0.27;y+=0.4*a.flair;z-=0.449*a.flair;pitch-=0.551*a.flair }
         if p.trick==44.0 { roll+=0.58*a.flair; z+=0.035*a.flair*side }
-        if p.trick==45.0 { z-=0.499*a.flair*side; y+=0.127*a.flair; roll-=0.149*a.flair }
+        if p.trick==45.0 {
+            // Cross one boot over the other. The supporting skate keeps
+            // sliding through the exchange and both lock in at full tuck.
+            let over=4.0*a.flair*(1.0-a.flair)
+            z-=0.499*a.flair*side
+            if side>0.0 { y+=over*0.357; x+=over*0.146; pitch-=0.23*over }
+            roll-=0.149*a.flair
+        }
         if p.trick==46.0 { roll-=0.69*a.flair*side; yaw-=side*0.532*a.flair }
+        // The contact rolls from the wheel tread to its edge. Keep the
+        // axle height consistent as the skater folds a Royale sideways.
+        let reach=0.23*roll.cos().abs()+0.021*roll.sin().abs()
+        return foot.shift(x,y-0.23+reach,z).yaw(yaw).pitch(pitch).roll(roll)
     }
     if a.slide {
         x=side*0.315+0.243
@@ -184,7 +195,14 @@ priv fn wrist(a:Pose,p:Rider,side:f32,shoe:Frame,person:u32) -> V {
         hand_y=0.28+side*( -0.38*p.balance+0.143)+0.12*(p.age*4.27).sin()
         hand_z= -0.09-0.372*side
         if a.slide { hand_x-=0.27; hand_y=0.22+side*0.355;hand_z=0.173-0.43*side }
-        if a.rail { hand_y+=a.flair*0.293*side;hand_z+=0.334*a.flair*side }
+        if a.rail {
+            hand_y+=a.flair*0.293*side
+            hand_z+=0.334*a.flair*side
+            if p.trick==43.0 && side>0.0 {
+                let base=a.hip.apply(v(hand_x,hand_y,hand_z))
+                return base.plus(shoe.p.minus(base).mul(a.flair))
+            }
+        }
     }
     if a.wall {
         let near=side*a.ground.x.dot(v(p.nx,0.0,p.nz))<0.0
@@ -250,6 +268,27 @@ test "both grinds keep wheel frames above a flat rail" {
         let b=planted_boot(a,p,s)
         assert (b.p.y-3.23).abs()<0.001
         assert (b.p.minus(a.ground.p).dot(a.ground.x)).abs()<0.03
+    }
+}
+
+test "grind variations keep a support foot and step over the planted skate" {
+    for move_id in 43..47 {
+        for j in 0..54 {
+            let p=Rider {mode:RAIL,speed:12.0,trick:move_id.to_f32(),pose_time:0.41,
+                trick_left:(0.41-j.to_f32()*DT).max(0.0)}
+            let a=stance(p,Look {})
+            let support=planted_boot(a,p,-1.0)
+            let free=planted_boot(a,p,1.0)
+            let tread=support.p.y-0.23*support.y.y.abs()-0.021*support.x.y.abs()
+            assert tread.abs()<0.001
+            if p.trick==45.0 {
+                assert free.p.minus(support.p).mag()>0.307
+                if a.flair>0.999 { assert free.p.y<0.232 }
+            }
+            if p.trick==43.0 && a.flair>0.999 {
+                assert wrist(a,p,1.0,free,0).minus(free.p).mag()<0.002
+            }
+        }
     }
 }
 

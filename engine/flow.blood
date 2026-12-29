@@ -40,7 +40,36 @@ pub fn reward(mut p: Rider,id: u32,base: f32) { credit(mut p,id,base) }
 @export("ac_bank")
 pub fn bank(mut p: Rider) { finish_combo(mut p) }
 
+// Each pair of 20-bit sets fits exactly in the float-only Rider ABI.
+// Air tricks sign together on a clean landing. A rail or wall pose can
+// also finish while the wheels are still on that surface.
+@inline priv fn book_index(id:u32) -> u32 {
+    if id>=43 { id-11 } else { id-1 }
+}
+priv fn note_trick(mut p:Rider,id:u32) {
+    let i=book_index(id)
+    let bit=1u32<<(i%20)
+    if i<20 { p.pending_a=(p.pending_a.to_u32()|bit).to_f32() }
+    else { p.pending_b=(p.pending_b.to_u32()|bit).to_f32() }
+}
+pub fn clear_tricks(mut p:Rider) {
+    p.pending_a=0.0
+    p.pending_b=0.0
+}
+pub fn sign_tricks(mut p:Rider) {
+    p.clean_a=(p.clean_a.to_u32()|p.pending_a.to_u32()).to_f32()
+    p.clean_b=(p.clean_b.to_u32()|p.pending_b.to_u32()).to_f32()
+    clear_tricks(mut p)
+}
+pub fn signed_trick(p:Rider,id:u32) -> bool {
+    if id==0 || id>50 || (id>32 && id<43) { return false }
+    let i=book_index(id)
+    let clean=if i<20 { p.clean_a } else { p.clean_b }
+    clean.to_u32()&(1u32<<(i%20))!=0
+}
+
 pub fn stumble(mut p: Rider) {
+    clear_tricks(mut p)
     p.bail=0.37
     p.chain_wait=0.0
     p.buffer=0.0
@@ -91,6 +120,7 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         p.pose_time=0.355+key.to_f32()*0.049
         p.trick_left=p.pose_time
         p.trick_cd=p.pose_time*0.955
+        note_trick(mut p,id)
         credit(mut p,id,123.0+key.to_f32()*48.0+d.to_f32()*12.0)
     } else if p.mode==RAIL {
         p.trick_cd=0.43
@@ -100,6 +130,7 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         p.flip_total=0.0
         p.spin_total=0.0
         p.speed=(p.speed+0.82).min(30.0)
+        note_trick(mut p,43+key)
         credit(mut p,43+key,141.0+key.to_f32()*38.0)
     } else if p.mode==WALL {
         p.trick_cd=0.53
@@ -112,6 +143,7 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         // A planted foot buys time to kick away after the trick. The
         // cooldown is longer than the credit so a ride still has an end.
         p.wall_time=(p.wall_time-0.36).max(0.0)
+        note_trick(mut p,47+key)
         credit(mut p,47+key,202.0)
     }
 }
@@ -134,4 +166,24 @@ pub fn touch_down(mut p: Rider, grace: bool) {
     p.peak=0.0
     p.airtime=0.0
     p.double_used=0.0
+}
+
+test "forty move stamps survive clean links but pending moves drop on a fall" {
+    let p=Rider {}
+    for i in 1..51 {
+        let id=i.to_u32()
+        if id>=33 && id<43 { continue }
+        note_trick(mut p,id)
+        assert !signed_trick(p,id)
+        sign_tricks(mut p)
+        assert signed_trick(p,id)
+    }
+    assert p.clean_a==1048575.0 && p.clean_b==1048575.0
+    let run=Rider {}
+    note_trick(mut run,23)
+    note_trick(mut run,50)
+    stumble(mut run)
+    sign_tricks(mut run)
+    assert !signed_trick(run,23) && !signed_trick(run,50)
+    assert !signed_trick(p,37) && !signed_trick(p,0)
 }

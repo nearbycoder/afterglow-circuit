@@ -8,7 +8,7 @@ export type Gate=[x:number,y:number,z:number,radius:number,wall:number];
 export type Activity={
  id:string; title:string; zone:number; speaker:number; line:string; ending:string;
  kind:number; goal:number; target:number; seconds:number; start:Point; yaw:number;
- gates:Gate[]; chapter:number; index:number; steps?:readonly Step[];
+ gates:Gate[]; chapter:number; index:number; drill?:number; steps?:readonly Step[];
 };
 export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Flow trial','Pursuit','Beat session','Skill line','Festival relay','Endless Flow','Crew lesson'] as const;
 export const goals=['Gates','Points','Grind metres','Manual metres','Wall metres','Slide metres','Seconds airborne','Boost metres','Moves in one chain','Air tricks','On-beat jumps','Vinyl chips','Top speed','Metres','Rail catches','Flow'] as const;

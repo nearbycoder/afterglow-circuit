@@ -13,6 +13,8 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Lesson runs](../tests/lessons.ts) use the ordinary skating controller with no position edits. The pilot waits 4, 7, 12, 17 or 23 frames at 30 Hz before responding to each new step. The full matrix includes 720 runs, separate from the 1,884 story and local rides.
 
+[Trick stamps](../tests/stamps.ts) checks all 40 moves against street contacts and a separate preview. It verifies independent rider state, clean stamps and backwards-compatible saves. [Preview framing](../tests/framing.ts) samples packed mesh vertices across the move and checks the slanted panel edges. The full roster covers 480 guided practices and 230,400 views.
+
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
 The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. The checks flag a zoom of more than two metres in one sample or a camera distance below 1.2 metres on the standard event lines. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
@@ -25,6 +27,9 @@ The ride test also projects the skater into the chase camera at 30 Hz, checks ea
 LIVE=1 SKATER=3 FILTER='^chapter-0-4$' TRACE=1 node tools/node.mjs tests/lines.ts
 node tools/node.mjs tests/assets.ts
 node tools/node.mjs tests/control.ts
+node tools/node.mjs tests/response.ts
+ROSTER=1 node tools/node.mjs tests/stamps.ts
+ROSTER=1 node tools/node.mjs tests/framing.ts
 node tools/node.mjs tests/rig.ts
 node tools/node.mjs tests/ghost.ts
 node tools/node.mjs tests/cables.ts
@@ -58,7 +63,9 @@ The static test command starts its own loopback host on port 4174 and closes it 
 | `vulkan` | Chromium WebGPU on a GPU with native Vulkan support |
 | `dawn` | Chromium WebGPU via software Vulkan where available |
 
-The browser suite exercises first launch, movement, a lost connection and recovery at the Neon Mile border, Xbox prompts, swapping keys and buttons across reloads, menus, hot swap and disconnect, a recorded ghost, wheel and controller zoom, slow stick motion, touch pinch and button chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
+The browser suite exercises first launch, movement, the 3D trick book, stamps across reloads, a lost connection and recovery at the Neon Mile border, Xbox prompts, swapping keys and buttons across reloads, menus, hot swap and disconnect, a recorded ghost, wheel and controller zoom, slow stick motion, touch pinch and button chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
+
+Run `npm run desktop` and then `bash tools/test-desktop.sh` in a Linux desktop session. The check uses temporary storage, accelerates above 18 km/h, opens a 3D preview, practices a front flip and verifies the saved move and record. It fails if the desktop package includes the browser kernel.
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
 

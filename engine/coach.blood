@@ -63,6 +63,7 @@ pub fn lesson(mut c:Contract,p:Rider,fresh:u32,jumped:bool,landed:bool,banked:bo
             if p.mode==AIR { c.value+=DT }
             c.value>=c.target
         }
+        24 => signed_trick(p,c.target.to_u32())
         _ => false
     }
     if !done { return }

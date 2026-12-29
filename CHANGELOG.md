@@ -6,12 +6,15 @@
 
 - Seven districts, 12 playable riders, 52 Night Shift calls, 105 optional events and 12 crew lessons.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
+- A 3D trick book with live input prompts, angle and playback controls, 40 practice starts, persistent stamps and a Full Set badge. Grind poses now keep one skate planted through a Unity and grab the lifted boot on a Makio.
 - Practice marks let you retry an approach or a cable grind without losing your entry speed.
 - Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.
 - 126 discoverable chips, 21 persistent installations, a layered print editor, player routes and animated local ghost races with splits.
 - An adaptive 21-track radio, procedural wheel and impact sounds, a live city clock, weather and a photo camera.
 
 ### Controls and access
+
+- Held controls survive a switch between stick, mouse and keyboard. Keys take over one axis at a time. F3 also shows push, turn, jump count and held actions.
 
 - Keyboard and mouse, standard gamepads with Xbox-style prompts, and a multi-touch layout with adjustable size, opacity and handedness.
 - Optional lessons with live input prompts, three practice speeds and step-by-step goals.

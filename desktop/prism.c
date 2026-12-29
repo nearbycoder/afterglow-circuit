@@ -113,8 +113,8 @@ static void checked(GObject *view, GAsyncResult *res, gpointer unused) {
 }
 
 static gboolean check_game(gpointer view) {
-    // Exercise the actual browser input path, the native simulation and the
-    // displayed speed. Loading without the native extension must fail.
+    // Exercise movement, an isolated preview and a native clean landing.
+    // The desktop package intentionally contains no Wasm fallback.
     const char *probe =
         "(()=>{const q=s=>document.querySelector(s),loader=q('#loader');"
         "if(!loader)return 'loading';"
@@ -123,11 +123,20 @@ static gboolean check_game(gpointer view) {
         "if(typeof afterglowBlood!=='function')return 'No extension';"
         "if(!window.__acPressed){window.__acPressed=true;"
         "q('#stage').dispatchEvent(new KeyboardEvent('keydown',{key:'w',code:'KeyW',bubbles:true}));return 'loading'}"
-        "const km=Number(q('#speed')?.textContent);if(!(km>18))return 'loading';"
-        "window.dispatchEvent(new KeyboardEvent('keyup',{key:'w',code:'KeyW',bubbles:true}));"
+        "const km=window.__acSpeed||Number(q('#speed')?.textContent);if(!(km>18))return 'loading';"
+        "const key=(code,kind='keydown')=>window.dispatchEvent(new KeyboardEvent(kind,{code,bubbles:true}));"
+        "if(!window.__acCheck){window.__acSpeed=km;key('KeyW','keyup');key('Escape');"
+        "q('[data-act=trickbook]').click();q('[data-act=move-17]').click();"
+        "window.__acCheck=1;return 'loading'}"
+        "if(__acCheck===1){if(!q('#model')||!q('#move-cue')?.textContent.includes('L'))return 'No flip cue';"
+        "q('[data-act=try]').click();window.__acCheck=2;return 'loading'}"
+        "if(__acCheck===2){if(!q('#pause').hidden)return 'loading';"
+        "key('KeyL');key('KeyL','keyup');window.__acCheck=3;return 'loading'}"
+        "if(!q('.conversation'))return 'loading';"
         "const stage=q('#stage');const profile=JSON.parse(localStorage.getItem('afterglow-circuit:1'));"
         "if(profile?.latestZone!==0)return 'No persistent profile';"
-        "return 'OK native Blood  '+km+' km/h  '+stage.width+'x'+stage.height+'  storage ready'})()";
+        "if(!profile.stamps?.includes(17)||!profile.records['trick-17'])return 'Missing stamp';"
+        "return 'OK native Blood  '+km+' km/h  '+stage.width+'x'+stage.height+'  flip and storage ready'})()";
     webkit_web_view_evaluate_javascript(view, probe, -1, NULL, NULL, NULL, checked, NULL);
     return G_SOURCE_REMOVE;
 }

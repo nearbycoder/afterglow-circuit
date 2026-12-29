@@ -131,9 +131,11 @@ test('mixed input keeps the push, admits a brake and leaves a held jump alone',a
  await expect(stats).toContainText('held 1');
  await page.keyboard.down('s');await expect(stats).toContainText('push -1.00');
  await page.keyboard.up('s');await expect(stats).toContainText('push 1.00');
- await sample([B.A,B.X],stick,5);
+ // On a software renderer the skater may be back on the ground by
+ // now. A grab would intentionally start a second jump on pavement.
+ await sample([B.A,B.LT],stick,4);
  await expect(hud).toHaveAttribute('data-device','xbox');
- await expect(stats).toContainText('held 21');
+ await expect(stats).toContainText('held 9');
  await expect(stats).toContainText('jumps 1');
  await sample();await expect(stats).toContainText('held 0');
  expect(errors).toEqual([]);

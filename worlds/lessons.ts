@@ -1,3 +1,5 @@
+import {moveDetail,moveIds} from '../game/moves';
+import {tricks} from '../game/tricks';
 import {districts} from '../website/lib/catalog';
 import type {Activity} from './courses';
 
@@ -5,7 +7,7 @@ import type {Activity} from './courses';
 // measures motion. There is no input-specific pass condition.
 export const skillIds=[
  'idle','speed','jump','grab','spin','flip','special','double','land','rail','grindTrick',
- 'pop','transfer','manual','slide','switchback','wall','kick','boost','chain','flow','bank','wallTrick','air'
+ 'pop','transfer','manual','slide','switchback','wall','kick','boost','chain','flow','bank','wallTrick','air','master'
 ] as const;
 export type Skill=Exclude<typeof skillIds[number],'idle'>;
 export type Step=Skill|readonly [Skill,number];
@@ -14,11 +16,12 @@ export const amountOf=(s:Step)=>typeof s==='string'?1:s[1];
 const labels:Record<Skill,string>={
  speed:'Reach',jump:'Jump',grab:'Grab',spin:'Spin',flip:'Flip',special:'Special',double:'Double jump',land:'Clean landing',
  rail:'Grind',grindTrick:'Rail trick',pop:'Rail pop',transfer:'Rail transfer',manual:'Manual',slide:'Powerslide',switchback:'Switchback',
- wall:'Wall ride',kick:'Wall kick',boost:'Boost',chain:'Chain',flow:'Flow',bank:'Bank your line',wallTrick:'Wall trick',air:'Air time'
+ wall:'Wall ride',kick:'Wall kick',boost:'Boost',chain:'Chain',flow:'Flow',bank:'Bank your line',wallTrick:'Wall trick',air:'Air time',master:'Stamp'
 };
 export function stepName(s:Step,progress?:number){
  const skill=skillOf(s),name=labels[skill];
  if(typeof s==='string')return name;
+ if(skill==='master')return tricks[s[1]];
  const unit=skill==='speed'?' km/h':skill==='air'?' s':skill==='flow'?'%':skill==='chain'?' moves':' m';
  const at=progress===undefined?'':(skill==='air'?Math.floor(progress*10)/10:Math.floor(progress))+'/';
  return name+' '+at+s[1]+unit;
@@ -71,3 +74,17 @@ export function nextLesson(current:Activity){
  const i=lessons.findIndex(a=>a.id===current.id);
  return i<0?undefined:lessons[i+1];
 }
+
+// One skill at a time on the same streets used by the crew. A fresh
+// rider state makes even a previously stamped move require a new landing.
+export const drills=moveIds.map((id):Lesson=>{
+ const {name,row}=moveDetail(id);
+ const origin=lessons.find(a=>a.speaker===(row===9?3:row===8?1:0))!;
+ const ending=row===8?'Right on the lip. That one belongs in the book.':row===9?
+  'The council says this wall is for advertising. Pretty good ad for your skates.':
+  'That’s the shape. Next time, see what you can link it to.';
+ return {...origin,id:'trick-'+id,drill:id,title:name,steps:[['master',id]],ending,
+  line:row===9?'Get up to speed, jump onto the wall, then tap your trick.':
+   row===8?'Catch the rail straight ahead. Tap your trick while you grind.':
+   'Hold the direction as you tap your trick. Give both skates time to come down.'};
+});

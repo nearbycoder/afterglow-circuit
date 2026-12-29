@@ -5,6 +5,7 @@ import {attachPack} from './offline';
 import {feedback} from './controller';
 import {button,Button,promptRow,type PadState,type Device} from './bindings';
 import {moveFocus,nav,aim,focusFirst,pointCursor,scroll,PadKeyboard} from './navigation';
+import {TrickBook} from './trickbook';
 import {campaign,activities,customEvent,endless,safeCourse,spawn,walls,type Activity,type Course} from '../worlds/courses';
 import {districts} from '../website/lib/catalog';
 import {type Profile,type Save,readSave,closet,defaults,requirement} from './save';
@@ -27,7 +28,7 @@ export interface Host {
  renderer:()=>string;
 }
 const tabs=['Ride','Map','Jobs','Crew','Studio','Routes','Records','Settings','Help'] as const;
-type Page=typeof tabs[number]|'Call'|'Controls';
+type Page=typeof tabs[number]|'Call'|'Controls'|'Tricks';
 export class Menu {
  box:HTMLElement;
  player:Profile;
@@ -36,6 +37,8 @@ export class Menu {
  zone=0;chapter=0;category:'story'|'side'|'lessons'='story';slot=0;
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
+ readonly book:TrickBook;
+ private previous:'Ride'|'Help'|'Crew'='Ride';
  private board=new PadKeyboard();
  private capture:Capture;
  private back:'Help'|'Settings'='Settings';
@@ -45,6 +48,7 @@ export class Menu {
  event?:Activity;result?:Result;
  confirmation='';
  constructor(readonly hud:HUD,readonly host:Host){
+  this.book=new TrickBook(hud);
   this.box=hud.dialog;this.player=hud.hints.run.player;
   this.capture=new Capture(this.box,hud.input,layout=>{
    this.player.data.layout=layout;this.host.set();this.show('Controls',true);
@@ -78,10 +82,11 @@ export class Menu {
  get markers(){return this.hud.hints}
  get run(){return this.markers.run}
  get playerZone(){return this.hud.zone}
- get isCrew(){return this.open&&this.tab==='Crew'}
+ get hasModel(){return this.open&&(this.tab==='Crew'||this.tab==='Tricks')}
  close(){
   if(this.busy)return;
   this.capture.cancel();this.board.close();this.mapPin=this.painting=undefined;
+  this.book.detach();
   this.box.hidden=true;this.box.replaceChildren();this.open=false;
   this.hud.el.hidden=this.hud.hide;this.hud.radio.pause(false);this.hud.input.clear();
   this.canvas();
@@ -89,7 +94,7 @@ export class Menu {
  }
  canvas(){
   const stage=this.hud.input.canvas;
-  if(this.isCrew){
+  if(this.hasModel){
    const rect=this.box.querySelector('#model')?.getBoundingClientRect();
    if(rect&&rect.width&&rect.height){
     const bounds=this.box.querySelector('.menu-body')!.getBoundingClientRect();
@@ -113,6 +118,7 @@ export class Menu {
   const prev=this.box.querySelector('.menu-body');
   const focus=prev&&keep?Array.from(prev.querySelectorAll('button,input,select,textarea')).indexOf(document.activeElement as Element):-1;
   this.incoming=undefined;
+  if(tab!=='Tricks')this.book.detach();
   this.tab=tab;this.mapPin=this.painting=undefined;
   const y=keep?(this.box.querySelector('.menu-body')?.scrollTop||0):0;
   const p=this.player;
@@ -121,6 +127,7 @@ export class Menu {
    case 'Ride':body=ride(this.hud,this.playerZone);break;
    case 'Map':body=cityPage(this.hud,this.zone);break;
    case 'Jobs':body=jobs(p,this.zone,this.chapter,this.category);break;
+   case 'Tricks':body=this.book.page();break;
    case 'Crew':body=gear(p,this.slot,this.zoom);break;
    case 'Studio':body=heads('Remix studio',this.markers.near>=0?'Wall '+(this.markers.near+1)+'   /   '+districts[this.playerZone].name:'Sketchbook   /   '+p.data.designs.length+' of 12')+'<div id="ink-panel"></div>';break;
    case 'Routes':body=lines(this.hud);break;
@@ -132,7 +139,7 @@ export class Menu {
   }
   this.box.innerHTML=`<div class="menu-frame ${tab==='Call'?'scene':''}"><div class="menu-chrome">
    <img alt="Afterglow Circuit" src="${asset('../art/ac.webp')}">
-   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'?this.back:tab)}">${t}</button>`).join('')}</nav>
+   <nav aria-label="Game menu">${tabs.map(t=>`<button data-act="tab-${t}" aria-pressed="${t===(tab==='Controls'?this.back:tab==='Tricks'?this.previous:tab)}">${t}</button>`).join('')}</nav>
    <button class="close-game" data-act="resume" aria-label="Back to city">${icon('close')}</button>
   </div><div class="menu-body" data-page="${tab}">${body}</div><footer class="pad-guide"></footer></div>`;
   const q=<T extends HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
@@ -141,7 +148,8 @@ export class Menu {
   q<HTMLElement>('nav [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});
   if(tab==='Map')this.map();
   if(tab==='Settings')attachPack(this.box);
-  if(tab==='Crew'){
+  if(tab==='Tricks')this.book.attach(this.box);
+  if(this.hasModel){
    const pad=q('#model');
    let drag:number|undefined,lastX=0,lastY=0;
    pad.onpointerdown=e=>{
@@ -182,10 +190,11 @@ export class Menu {
   }
   else if(this.hud.input.gamepad)focusFirst(q('.menu-body'));
   else if(!keep)primary?.focus({preventScroll:true});
+  if(keep&&tab==='Tricks'&&this.hud.input.device==='touch'&&this.box.querySelector('#model')!.getBoundingClientRect().bottom<105)q('.menu-body').scrollTop=0;
   if(keep&&tab==='Controls')q('.menu-body').scrollTop=y;
  }
  mode(device:Device){
-  this.box.dataset.device=device;
+  this.box.dataset.device=device;this.book.prompt();
   if(!this.open)return;
   const help=this.box.querySelector<HTMLElement>('[data-pen-help]');
   if(help)help.textContent=device==='xbox'?'RT draws. Steer with the right stick. Hold LT to aim slowly.':'Draw with a finger or mouse. Shapes stretch as you drag.';
@@ -193,6 +202,7 @@ export class Menu {
   const body=this.box.querySelector<HTMLElement>('.menu-body');
   if(device==='xbox'&&bar&&body){
    const extras=this.tab==='Studio'?promptRow(Button.RS,'Aim')+promptRow(Button.RT,'Draw')+promptRow(Button.X,'Undo')+promptRow(Button.Y,'Save'):
+    this.tab==='Tricks'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Play')+promptRow(Button.X,'Practice'):
     this.tab==='Crew'?promptRow(Button.RS,'Rotate')+promptRow(Button.Y,'Zoom'):
     this.tab==='Map'?promptRow(Button.RS,'Aim')+promptRow(Button.X,'Pin'):promptRow(Button.RS,'Scroll');
    bar.innerHTML=promptRow(Button.LB,'')+promptRow(Button.RB,'Tabs')+extras+promptRow(Button.A,'Select')+promptRow(Button.B,'Back');
@@ -205,7 +215,9 @@ export class Menu {
  navigate(s:PadState){
   if(this.busy||!this.open||this.capture.poll(s)||this.board.navigate(s))return;
   if(button(s.edge,Button.Menu)||button(s.edge,Button.B)){
-   if(this.tab==='Controls'&&button(s.edge,Button.B))this.show(this.back);
+   if(this.tab==='Tricks'&&button(s.edge,Button.B))this.show(this.previous);
+   else if(this.tab==='Call'&&this.event?.drill&&button(s.edge,Button.B))this.act('trickbook');
+   else if(this.tab==='Controls'&&button(s.edge,Button.B))this.show(this.back);
    else if(this.tab==='Call'&&button(s.edge,Button.B))this.show('Jobs');
    else this.close();
    return;
@@ -213,16 +225,19 @@ export class Menu {
   if(button(s.edge,Button.View)){this.tab==='Map'?this.close():this.show('Map');return}
   if(button(s.edge,Button.LB)||button(s.edge,Button.RB)){
    const step=button(s.edge,Button.LB)?-1:1;
-   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'?this.back:this.tab;
+   const page=this.tab==='Call'?'Jobs':this.tab==='Controls'?this.back:this.tab==='Tricks'?this.previous:this.tab;
    this.show(tabs[(tabs.indexOf(page)+tabs.length+step)%tabs.length]);
    return;
   }
   const panel=this.box.querySelector<HTMLElement>('.menu-body')!;
   if(this.tab==='Help')feedback(panel,s);
-  if(this.isCrew){
+  if(this.hasModel){
    this.angle-=s.rx*s.dt*3.78;
    this.elevation=Math.min(.53,Math.max(-.24,this.elevation+s.ry*s.dt*1.52));
-   if(button(s.edge,Button.Y))this.act('focus-'+((this.zoom+1)%4));
+   if(this.tab==='Tricks'){
+    if(button(s.edge,Button.Y))this.book.toggle();
+    if(button(s.edge,Button.X)){this.act('try');return}
+   }else if(button(s.edge,Button.Y))this.act('focus-'+((this.zoom+1)%4));
   }else if(this.painting){
    this.painting(s);
    if(!this.open)return;
@@ -280,6 +295,24 @@ export class Menu {
   const [cmd,arg]=action.split('-'),n=+arg;
   const q=<T extends HTMLElement=HTMLElement>(s:string)=>this.box.querySelector<T>(s)!;
   if(cmd==='tab'){this.show(arg as Page);return}
+  if(cmd==='trickbook'){
+   this.previous=this.tab==='Help'||this.tab==='Crew'?this.tab:'Ride';
+   const id=this.tab==='Call'?this.event?.drill:undefined;
+   this.book.set(id||this.book.id,true);
+   this.angle=this.book.id>=47?3.92:2.55;this.elevation=.094;
+   this.show('Tricks');return;
+  }
+  if(this.tab==='Tricks'){
+   if(cmd==='return'){this.show(this.previous);return}
+   if(cmd==='playback'){this.book.toggle();return}
+   if(cmd==='rate'){q('[data-act=rate]').textContent=this.book.speed();return}
+   if(cmd==='move'||cmd==='pick'){
+    if(n>=47&&this.book.id<47)this.angle=3.92;
+    if(n<47&&this.book.id>=47)this.angle=2.55;
+    this.book.set(n);this.show('Tricks',true);return;
+   }
+   if(cmd==='try'){const a=this.book.activity;this.host.go(a.zone,a);return}
+  }
   if(cmd==='remap'){this.back=this.tab==='Help'?'Help':'Settings';this.show('Controls');return}
   if(this.tab==='Controls'){
    if(cmd==='bound'){this.show(this.back);return}
@@ -423,7 +456,7 @@ export class Menu {
   if(key==='F11'){this.host.fullscreen();return}
   if(key==='F3'){h.profile=!h.profile;return}
   if(this.open){
-   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls')this.show(this.back);else this.close();return}
+   if(key==='Escape'){if(this.board.target)this.board.close(true);else if(this.tab==='Controls')this.show(this.back);else if(this.tab==='Tricks')this.show(this.previous);else this.close();return}
 
    if(key.startsWith('Arrow')){
     moveFocus(this.board.target?this.board.root:this.box,+(key==='ArrowRight')-+(key==='ArrowLeft'),+(key==='ArrowDown')-+(key==='ArrowUp'));return;
