@@ -88,12 +88,22 @@ self.addEventListener('fetch',event=>{
  if(!Object.hasOwn(pack,file)&&!/^stills\/[\w.-]+$/.test(file))return;
  const range=r.headers.get('range'),radio=file.startsWith('radio/');
  event.respondWith((async()=>{
-  const cache=await caches.open(store);
-  const hit=await cache.match(url(file));
+  let cache,hit;
+  try{
+   cache=await caches.open(store);
+   hit=await cache.match(url(file));
+  }catch{/* The browser can still be online with Cache Storage disabled. */}
   if(hit)return range&&radio?bytes(hit,range):hit;
   if(range||radio)return fetch(r);
-  const response=await fetch(source(file));
-  if(response.ok&&response.status===200&&response.type==='basic'){
+  let response;
+  try{response=await fetch(source(file))}
+  catch(error){
+   // A first-use portrait may race a connection change. Retry the same
+   // version once. Leave media and district retry timing to their loaders.
+   if(!file.endsWith('.webp')||r.signal.aborted)throw error;
+   response=await fetch(source(file));
+  }
+  if(cache&&response.ok&&response.status===200&&response.type==='basic'){
    try{await cache.put(url(file),response.clone())}catch{/* private mode or quota */}
   }
   return response;

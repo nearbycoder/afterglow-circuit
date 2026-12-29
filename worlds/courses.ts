@@ -1,3 +1,4 @@
+import {relays,type Station} from './relays';
 import {lessons,stepName,type Step} from './lessons';
 import nodes from './landmarks.json' with {type:'json'};
 import { districts } from '../website/lib/catalog';
@@ -8,11 +9,12 @@ export type Gate=[x:number,y:number,z:number,radius:number,wall:number];
 export type Activity={
  id:string; title:string; zone:number; speaker:number; line:string; ending:string;
  kind:number; goal:number; target:number; seconds:number; start:Point; yaw:number;
- gates:Gate[]; chapter:number; index:number; drill?:number; steps?:readonly Step[];
+ gates:Gate[]; chapter:number; index:number; drill?:number; steps?:readonly Step[]; stations?:Station[];
 };
-export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Flow trial','Pursuit','Beat session','Skill line','Festival relay','Endless Flow','Crew lesson'] as const;
+export const modes=['Circuit','Freestyle','Courier','Art expedition','Community revival','Ghost race','Flow trial','Pursuit','Beat session','Skill line','Festival relay','Endless Flow','Crew lesson','Radio relay'] as const;
 export const goals=['Gates','Points','Grind metres','Manual metres','Wall metres','Slide metres','Seconds airborne','Boost metres','Moves in one chain','Air tricks','On-beat jumps','Vinyl chips','Top speed','Metres','Rail catches','Flow'] as const;
 export function objective(a:Activity){
+ if(a.stations)return a.stations.length+' live stops   /   '+a.gates.length+' gates   /   +6s for each signal';
  if(a.steps)return a.steps.map(s=>stepName(s)).join(' → ');
  if(a.kind===11)return 'Keep one chain alive. Bank it on a clean landing.';
  const line=a.gates.length?(a.kind===3||a.kind===4?'Visit and light '+a.gates.length+(a.gates.length===1?' mural':' murals'):'Pass '+a.gates.length+' gates in order'):'';
@@ -32,7 +34,8 @@ export const advice=[
  'Follow the goal counter. Any route through the city counts.',
  'Follow the relay across district borders. Jump or boost to keep your speed.',
  'Start with any scored move. Use manuals and grinds to keep it going. Coast until the chain banks. A bail drops the whole line.',
- 'Follow the steps at your own pace. Reset lines up another attempt.'
+ 'Follow the steps at your own pace. Reset lines up another attempt.',
+ 'Pass the gates in order. Each radio stop starts a new optional trick goal. Finish it before the stop to earn a signal. Ghost races use a fixed clock.'
 ] as const;
 export function spawn(zone:number):Point{
  const d=districts[zone];return [d.x,zone===6?16:0,d.z+(zone===6?93:97)];
@@ -111,7 +114,7 @@ export const sideEvents=extras.flatMap((titles,zone)=>titles.map((title,i)=>{
  const intro=advice[card[0]];
  return design('side-'+zone+'-'+i,title,zone,speaker,card,intro,'That one goes on the wall at '+districts[zone].local+'. Come by any time to beat it.')
 }));
-export const activities=[...campaign,...sideEvents,...lessons];
+export const activities=[...campaign,...sideEvents,...lessons,...relays];
 // Every district keeps a best line. The launch point belongs to this
 // attempt only, so a new line can start anywhere in free roam.
 export function endless(zone:number,start:Point=spawn(zone),yaw=0):Activity{

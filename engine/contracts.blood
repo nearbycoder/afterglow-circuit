@@ -44,6 +44,11 @@ pub struct Contract {
     pub last_bank: f32 = 0.0
     pub best_chain: f32 = 0.0
     pub ticks: f32 = 0.0
+    pub stop_at: f32 = 0.0
+    pub stop_start: f32 = 0.0
+    pub stop_best: f32 = 0.0
+    pub signals: f32 = 0.0
+    pub extension: f32 = 0.0
 }
 
 priv fn pursue(mut c: Contract,p:Rider) {
@@ -152,7 +157,24 @@ pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
         _ => c.reached
     }
     if c.elapsed>c.limit { c.outcome= -1.0; return }
-    if c.reached.to_u64()>=gates.len() && c.value>=c.target {
+    // A radio leg samples the same counters as an ordinary session. A
+    // missed signal must never strand a rider at the far end of a leg.
+    if c.kind==13.0 {
+        if c.stop_start<0.0 { c.stop_start=c.value }
+        c.stop_best=c.stop_best.max(c.value-c.stop_start)
+        c.value=c.stop_best
+        if c.stop_at>0.0 && c.reached>=c.stop_at {
+            if c.value>=c.target {
+                c.signals+=1.0
+                c.limit+=c.extension
+            }
+            c.stage_count+=1.0
+            c.stop_at=0.0
+            c.stop_start= -1.0
+            c.stop_best=0.0
+        }
+    }
+    if c.reached.to_u64()>=gates.len() && (c.kind==13.0 || c.value>=c.target) {
         c.outcome=1.0
         c.finish=c.elapsed
     }
@@ -174,6 +196,31 @@ test "courier arrival needs the correct sequence and intact cargo" {
     p.fail_count=3.0
     contract(mut damaged,p,gates,0)
     assert damaged.outcome== -2.0
+}
+
+test "relay goals reset between legs and a missed bonus never stalls a ride" {
+    let c=Contract {launch:1.0,kind:13.0,goal:3.0,target:20.0,stop_at:1.0,extension:6.0}
+    let p=Rider {manual_m:21.0}
+    let road=[Gate {},Gate {x:39.0}]
+    contract(mut c,p,road,0)
+    assert c.stage_count==1.0 && c.signals==1.0 && c.limit==96.0
+    c.goal=5.0
+    c.stop_at=2.0
+    p.drift_m=48.0
+    contract(mut c,p,road,0)
+    assert c.value==0.0
+    p.drift_m=58.0
+    p.x=39.0
+    contract(mut c,p,road,0)
+    assert c.value==10.0 && c.stage_count==2.0
+    assert c.signals==1.0 && c.limit==96.0 && c.outcome==1.0
+}
+
+test "a relay ghost keeps a fixed clock even after a full signal" {
+    let c=Contract {launch:1.0,kind:13.0,goal:2.0,target:7.0,stop_at:1.0}
+    let road=[Gate {}]
+    contract(mut c,Rider {rail_m:8.0},road,0)
+    assert c.signals==1.0 && c.limit==90.0 && c.outcome==1.0
 }
 
 test "a roof installation cannot be claimed from the pavement" {

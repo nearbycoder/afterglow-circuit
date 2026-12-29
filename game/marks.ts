@@ -41,7 +41,7 @@ export class Markers{
   const run=this.run,player=run.player,newChip=!this.collected.has(id);
   run.k.e.ac_reward(run.k.p,58,o.type===12?246:78);
   this.sparks.burst(o.x,o.y,o.z,o.type===12?0xff139e:0xf8fb42,13);
-  if(run.event?.goal===11)run.chip(id);
+  if(run.event&&(run.count||run.event.goal===11))run.chip(id);
   if(!newChip)return;
   this.collected.add(id);player.data.chips.push(id);
   const n=player.data.chips.length;
@@ -52,7 +52,9 @@ export class Markers{
  sample(q:Queue,p:Float32Array,t:number,dt:number,here:number){
   this.near=-1;this.venue=0;
   const x=p[R.x],y=p[R.y],z=p[R.z],run=this.run,player=run.player;
-  const replay=run.event?.goal===11,locals=districts[here];
+  // A pickup feeds Flow. Give retries and ghost races the same opportunities
+  // as a first ride, while a pressing enters the permanent collection once.
+  const replay=!!run.event&&(!!run.count||run.event.goal===11),locals=districts[here];
   const distToStage=Math.hypot(x-locals.x-5,z-locals.z-94);
   if(player.lights[here])this.venue=Math.max(0,1-distToStage/32);
   if(this.pin&&!run.event){
@@ -91,7 +93,7 @@ export class Markers{
    if(ds<3.44&&Math.abs(dy-.95)<1.98&&dt>0){this.collect(o,id,p);continue}
    const h=o.y+Math.sin(t*2.6+o.id)*.115;
    const a=Math.atan2(x-o.x,z-o.z)+Math.sin(t*2.5+o.id*.77)*.92;
-   const hue=o.type===12?0xff46b7:0xffea16;
+   const hue=this.collected.has(id)?0x35fcdc:o.type===12?0xff46b7:0xffea16;
    q.part(6,o.x,h,o.z,.81,.081,.81,0x101329,0,a,Math.PI/2);
    q.part(7,o.x,h,o.z,.81,.82,.81,hue,12,a,Math.PI/2);
    const front=o.z+.056*Math.cos(a),side=o.x+.056*Math.sin(a);

@@ -21,6 +21,14 @@ The project uses two platform hosts. The browser loads a self-contained Wasm mod
 
 [PadReader](../game/bindings.ts) applies independent radial dead zones and response curves, then emits a shared frame of edges and held states. [Test sticks](../game/sticks.ts) reads the raw and filtered values of that same frame. Measurements are temporary until accepted. A 450 ms settling period precedes sampling. Each suggested radius covers the peak tilt plus three percentage points, with a minimum of 6%. The panel rejects a large tilt, a moving stick or a controller change. The [floating stick](../game/gesture.ts) measures displacement in CSS pixels and moves its origin by any distance beyond full travel. Contacts that begin on buttons and active camera gestures keep their original owners.
 
+### Live stops
+
+[Radio relays](../worlds/relays.ts) store points relative to a district, a host cue and one target for each leg. The compiler flattens the points into the ordinary gate buffer. Limit each route to 96 gates for the save and ghost formats. The last point of a leg becomes its station.
+
+[Run](../game/mission.ts) passes the station's one-based final gate, counter and target to [Blood](../engine/contracts.blood). Blood tracks the best increase in that counter during the leg and settles the signal on the tick the skater crosses its last gate. The next tick samples a fresh baseline, so an arrival bonus cannot satisfy a later score target. The clock extension is zero against a local or visiting ghost. The host saves the largest number of signals won in any single finish independently of the fastest recording.
+
+A gated run owns its own set of picked-up chips. [Markers](../game/marks.ts) grants the same Flow on every attempt and only adds new pressings to the profile. This keeps the second ride from losing speed because the first run collected a chip.
+
 ## Coordinates and records
 
 Distances are metres. The origin is the center of the Old Quarter, +X points east, +Y is up, and north is −Z. Yaw zero faces north and positive yaw turns right. Angles use radians. The rider position is the skate contact point. A district is 288 m across. [The catalog](../website/lib/catalog.ts) and `center` in [city.blood](../engine/city.blood) agree on district IDs and offsets.

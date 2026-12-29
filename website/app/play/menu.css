@@ -305,3 +305,12 @@
 #pause .race-info:empty {display:none}
 #pause .menu-body .race-info:not(:empty) {margin:.72em 0 0;color:var(--sea);overflow-wrap:anywhere}
 @media (max-width:575px) {#pause .exchange {padding:.93em}}
+
+.relay-stops ol {display:grid;padding:0;gap:2px;margin:.3em 0 1em}
+.relay-stops li {display:grid;align-items:center;grid-template-columns:4em 1fr auto;gap:.6em;padding:.57em .74em;background:#181a32}
+.relay-stops li span,.relay-stops li small {font-size:.88em;color:var(--muted)}
+.relay-stops li small {display:block;margin-top:.13em}
+.relay-stops li strong {text-align:right;font-family:var(--head)}
+@media (max-width:420px) {
+ .relay-stops li {grid-template-columns:auto 1fr auto;font-size:.9em}
+}

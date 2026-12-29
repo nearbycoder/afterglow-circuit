@@ -288,6 +288,7 @@ export async function start(root:HTMLElement){
    const steer=ticks?input.look/ticks:0;
    if(ticks)input.look=0;
    const land=p[R.land_count],trick=p[R.serial],fail=p[R.fail_count],rail=p[R.rail_count];
+   const stops=run.signals.length;
    while(debt>=fixedStep){
     const next=inZone(p[R.x],p[R.z]);
     if(next>=0&&!city.zones.has(next)){debt=0;break}
@@ -298,6 +299,13 @@ export async function start(root:HTMLElement){
     if(run.event)run.tick(lights[run.event.zone],go,p);
     input.consume();debt-=fixedStep;
     if(run.event&&run.state[C.outcome])break;
+   }
+   if(stops<run.signals.length){
+    if(run.signals[stops]){
+     hud.notice(run.state[C.extension]?'+6s   /   Live signal':'Live signal',2.2);
+     if(!settings.reduced)sparks.burst(p[R.x],p[R.y]+1.4,p[R.z],0x35ffbc,32,2.3);
+     radio.sparkle();
+    }else hud.notice('Missed signal   /   Keep rolling',1.9);
    }
    safeAge+=dt;
    if(p[R.mode]===0&&p[R.y]>=-.4&&inZone(p[R.x],p[R.z])>=0&&safeAge>1.8){

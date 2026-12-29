@@ -17,7 +17,7 @@ export function Notes(){
     <div className="bulletin">
      <details open><summary>Release notes <Plus/></summary>
       <h3>0.1 &nbsp; / &nbsp; First broadcast</h3>
-      <p>All seven districts are open. Pick from twelve skaters, learn a line in Crew Lessons or practice all 40 moves in the 3D Trick Book. Try F8 for mouse steering, tune your Xbox sticks or turn on the floating joystick for touch. Send a friend your best ghost from Routes.</p>
+      <p>Carry Prism FM through 95 gates in All Frequencies. Try eight Radio Relays in Jobs, or practice 40 moves with twelve skaters in the 3D Trick Book. Try F8 for mouse steering, tune your Xbox sticks or turn on the floating joystick for touch. Send a friend your best ghost from Routes.</p>
       <a href={doc+'CHANGELOG.md'}>Full changelog <ArrowUpRight/></a>
      </details>
      <details><summary>What’s next <Plus/></summary>

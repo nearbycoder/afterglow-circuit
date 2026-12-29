@@ -2,7 +2,7 @@
 .game {--ac:#ffec04;--base:#0c0b16;--paper:#fffdf1;--sea:#35fcdc;--pad:max(2.3vw,env(safe-area-inset-left),19px);--top:max(3.6vh,env(safe-area-inset-top),20px);--bottom:max(3.6vh,env(safe-area-inset-bottom),24px);--display:italic 800 1em/1 var(--head);--slab:polygon(3% 0,100% 0,97% 100%,0 100%)}
 #hud {position:absolute;inset:0;font:var(--display);font-size:clamp(14px,1.23vw,24px);text-transform:uppercase;letter-spacing:.02em;color:var(--paper)}
 #hud button {color:inherit;text-transform:inherit;letter-spacing:inherit;line-height:inherit}
-#hud button:hover {color:var(--ac)}
+#hud:not(.touch) button:hover {color:var(--ac)}
 .vitals {position:absolute;top:var(--top);left:var(--pad);display:grid;grid-template-columns:4.6em 12.6em;grid-template-rows:3.03em 1.7em;transform:rotate(-2deg);filter:drop-shadow(.15em .15em var(--base))}
 .pinhead {grid-row:span 2;z-index:1;width:5.2em;height:5.2em;margin-top:-.22em;background:var(--ac);border:.25em solid var(--base);clip-path:polygon(12% 0,100% 0,90% 100%,0 100%)}
 .pinhead img {width:100%;height:100%;object-fit:cover;object-position:50% 36%}
@@ -101,3 +101,8 @@
 
 
 #arrow.via b, #arrow.via span {color:#57ffe5}
+
+#hint.radio {text-transform:none;text-align:left;white-space:normal;max-width:min(48vw,33em);padding:.29em .93em .29em .31em;border-right:.25em solid var(--sea)}
+#hint .cue {display:flex;align-items:center;gap:.73em;font:600 1em/1.26 var(--body);letter-spacing:0}
+#hint .cue b {color:var(--sea);text-transform:uppercase;font:700 1.08em/1 var(--head);margin-right:.28em}
+#hint .cue img {width:2.96em;height:2.96em;object-fit:cover;clip-path:var(--slab)}

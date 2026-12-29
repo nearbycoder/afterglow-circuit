@@ -2,7 +2,7 @@
 
 ## 0.1 · First broadcast
 
-The public build includes the seven connected districts, the complete first set of Night Shift calls and side events, twelve skaters, custom prints and courses, local and shared ghost races, a 3D trick book and Prism FM. Browser users get the entire game. The local Linux package, asset tools and test harness share the same source.
+The public build includes the seven connected districts, the complete first set of Night Shift calls and side events, eight multi-stop radio relays, twelve skaters, custom prints and courses, local and shared ghost races, a 3D trick book and Prism FM. Browser users get the entire game. The local Linux package, asset tools and test harness share the same source.
 
 ## Next playtest
 

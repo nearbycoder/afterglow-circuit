@@ -86,6 +86,14 @@ Choose **Ride → Endless Flow** in free roam to start from your current positio
 
 Expand **Run breakdown** after a ride for your top speed, distance, air time, moves, landings and bails. On a course with gates you can compare every split to your previous best.
 
+## Radio relays
+
+Open **Jobs → Radio relays** and pick any start. **First pressing** takes you from Lowlight Market to the dock cranes and back. **All frequencies** links all seven districts in 95 gates over 3.17 km. Check **Station guide** before you go.
+
+Follow the yellow gates. Each host calls in a local challenge at the start of a leg. Try holding F, LT or Manual on the first straight for 18 metres. An antenna marks the last gate of the leg. Its rings turn from pink to mint when your signal is ready. Cross it to score the signal and gain six seconds. Missed one? Keep moving. Each leg starts fresh and reaching the last gate in time still wins.
+
+You can earn **Bay to bay** for finishing every relay and **No dead air** for a perfect ride on each. The game keeps your best signal count separately from your fastest ghost. In a ghost race the other rider sets the time limit, so signals award points without extending the clock.
+
 ## Getting around
 
 Every district is connected on footways or bridges. If a download fails at a border, your skater holds speed and the job clock pauses. Reconnect to resume, or use the map to travel back. Pin a route on the map for a directional guide, or travel directly. Yellow stars mark the next race gate and blue stars show what follows. A target above the road may need a ramp, a nearby building or a lift. Look at the approach hint on its job card.
@@ -101,6 +109,8 @@ Drift into a corner with Slide. At speed, press brake and Slide together for a t
 - **Photo mode** freezes the current frame and gives you an orbit camera, lens, exposure and composition controls. Hide the controls before framing if needed.
 
 ## Trade a ghost
+
+Gates bring back vinyl chips for each attempt. A mint chip gives the same Flow as the original pickup. It only counts in your collection once.
 
 1. Finish a gated route. Choose **Save best ghost** on the results screen. To share it later, open **Routes → Ghost races**, pick a line under **My bests** and select **Save ghost file**.
 2. Give the `.acghost` file to another player. It includes the rider, poses and timing. A custom line also includes its title, rules and gate positions. Your prints, outfit changes, settings and other records stay private.

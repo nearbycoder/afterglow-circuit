@@ -6,7 +6,7 @@ import {crew,districts,tracks} from '../website/lib/catalog';
 import {angle,clamp,screen} from './camera';
 import {R,C} from './schema';
 import {modes,tricks,number} from './tricks';
-import {label,shortTime} from './share';
+import {escapeHtml as esc,label,shortTime} from './share';
 import {asset} from './kernel';
 import type {Input} from './input';
 import type {Atlas} from './map';
@@ -92,7 +92,9 @@ export class HUD{
   this.el.classList.toggle('alternate-hands',s.stickRight);
   this.el.style.setProperty('--pad-scale',String(Math.max(.85,Math.min(1.15,s.touchScale/100))));
   this.el.style.setProperty('--pad-alpha',String(Math.max(.35,Math.min(1,s.touchOpacity/100))));
-  (this.fields.avatar as HTMLImageElement).src=portrait(player.active);
+  const avatar=this.fields.avatar as HTMLImageElement,src=portrait(player.active);
+  // A prompt swap should not cancel a portrait still crossing the network.
+  if(avatar.src!==src)avatar.src=src;
   this.host.classList.toggle('contrast',s.contrast);
   this.host.classList.toggle('reduce',s.reduced);
   this.fields['btn-sound'].innerHTML=icon(this.radio.muted?'mute':'sound');
@@ -127,6 +129,14 @@ export class HUD{
    const c=run.state,step=a.steps[c[C.reached]];
    return step?coach(step,p,d,layout,c[C.elapsed]-c[C.last_touch]>6):'';
   }
+  const stop=run.station,goal=stop?.goal??a?.goal;
+  if(stop&&run.player.settings.hints&&!run.pending&&p[R.mode]!==6){
+   const c=run.state;
+   if(c[C.elapsed]-run.lastStop<4.75){
+    return `<span class="cue"><img src="${portrait(stop.host)}" alt=""><span><b>${crew[stop.host].nick}</b>   ${esc(stop.line)}</span></span>`;
+   }
+   if(c[C.value]>=stop.target)return '';
+  }
   if(a?.kind===11&&run.player.settings.hints&&!run.state[C.best_chain])return this.touch?'Tap Grab to start your line':key('grab')+' Grab to start your line';
   if(this.touch){
    if(!run.player.settings.hints)return '';
@@ -136,13 +146,14 @@ export class HUD{
    if(this.hints.near>=0)return 'Tap Remix to light this wall';
    if(this.hints.tracing)return 'Tap + Gate to mark your route';
    if(a?.kind===8)return 'Jump on the pulse';
-   if(a?.goal===3&&p[R.mode]!==4)return 'Hold Manual   •   Steer to balance';
-   if(a?.goal===4&&p[R.mode]!==3)return 'Jump along a wall to ride it';
-   if(a?.goal===5)return 'Hold Slide while moving';
-   if(a?.goal===7)return 'Build Flow   •   Hold Boost';
-   if((a?.goal===2||a?.goal===14)&&p[R.mode]!==2)return 'Hold Grind near a rail';
-   if(a?.goal===8&&p[R.mode]!==4)return 'Hold Manual to link tricks';
-   if(a?.goal===9)return 'Slide from Jump to a trick';
+   if(goal===3&&p[R.mode]!==4)return 'Hold Manual   •   Steer to balance';
+   if(goal===4&&p[R.mode]!==3)return 'Jump along a wall to ride it';
+   if(goal===5)return 'Hold Slide while moving';
+   if(goal===7)return 'Build Flow   •   Hold Boost';
+   if((goal===2||goal===14)&&p[R.mode]!==2)return 'Hold Grind near a rail';
+   if(goal===8&&p[R.mode]!==4)return 'Hold Manual to link tricks';
+   if(stop&&goal===6)return 'Tap Jump twice for more air';
+   if(goal===9)return 'Slide from Jump to a trick';
    if(!a&&this.hintTime<5){
     if(p[R.speed]>=.5)return 'Slide from Jump to a trick';
     if(this.input.floating)return 'Drag up from the lower '+(this.input.stickRight?'right':'left');
@@ -158,13 +169,14 @@ export class HUD{
   if(run.pending)return (d==='xbox'?layout.movement(d)+' ↑':layout.direction('push'))+' Push off to start the clock';
   if(run.guide&&run.approach()&&(p[R.speed]<2||run.state[C.elapsed]-run.state[C.last_touch]<6))return run.guide.note;
   if(a?.kind===8)return key('jump')+' Jump on the pulse';
-  if(a?.goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?layout.movement(d):layout.direction('left')+' '+layout.direction('right'))+' Balance';
-  if(a?.goal===4&&p[R.mode]!==3)return key('jump')+' Jump along a wall to ride it';
-  if(a?.goal===8&&p[R.mode]!==4)return key('manual')+' Hold to link tricks on the ground';
-  if(a?.goal===9)return key('jump')+' Jump   '+key('grab')+' Grab   '+key('flip')+' Flip';
-  if(a?.goal===7)return 'Build Flow, then hold '+key('boost')+' to boost';
-  if(a?.goal===2||a?.goal===14)return 'Land on a rail   •   Hold '+key('grind')+' for assist';
-  if(a?.goal===5)return key('slide')+' Hold to slide';
+  if(goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?layout.movement(d):layout.direction('left')+' '+layout.direction('right'))+' Balance';
+  if(goal===4&&p[R.mode]!==3)return key('jump')+' Jump along a wall to ride it';
+  if(goal===8&&p[R.mode]!==4)return key('manual')+' Hold to link tricks on the ground';
+  if(stop&&goal===6)return key('jump')+' Jump twice for more air';
+  if(goal===9)return key('jump')+' Jump   '+key('grab')+' Grab   '+key('flip')+' Flip';
+  if(goal===7)return 'Build Flow, then hold '+key('boost')+' to boost';
+  if(goal===2||goal===14)return 'Land on a rail   •   Hold '+key('grind')+' for assist';
+  if(goal===5)return key('slide')+' Hold to slide';
   if((p[R.mode]===2||p[R.mode]===3)&&this.hintTime<75)return key('jump')+' Jump off   '+key('grab')+' Trick';
   if(a&&this.hintTime>4)return '';
   if(this.hintTime<45&&p[R.speed]<.5||this.hintTime<4)return layout.movement(d)+' Skate   '+key('jump')+' Jump   '+(d==='xbox'?key('grab')+' Grab   '+key('spin')+' Spin':'<kbd>H</kbd> Controls');
@@ -218,8 +230,8 @@ export class HUD{
    f.job.classList.remove('urgent');
   }else if(a){
    set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):
-    (run.opponent?'Vs '+crew[run.opponent.skater].nick+'  /  ':'')+shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
-   set(f.mission,a.title);set(f['job-info'],run.describe());
+    (run.opponent?'Vs '+crew[run.opponent.skater].nick+'  /  ':'')+shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':a.stations?'  /  '+(run.signals.length+1)+' of '+a.stations.length:''));
+   set(f.mission,run.station?.name??a.title);set(f['job-info'],run.describe());
    f.job.classList.toggle('urgent',a.kind!==11&&c[C.limit]-c[C.elapsed]<10);
   }else{
    set(f.task,n.tracing?'Recording':next?'Story  '+label(player.stage+1)+' / 52':'Afterparty');
@@ -255,7 +267,7 @@ export class HUD{
    set(f.arrow.querySelector('span')!, (via?'Via  ':'')+Math.round(distance)+' m'+(y>=0&&y>p[R.y]+3?' ↑':''));
   }
   const hint=this.guide(p);
-  if(hint!==this.state){f.hint.innerHTML=hint;this.state=hint}
+  if(hint!==this.state){f.hint.classList.toggle('radio',hint.startsWith('<span class="cue">'));f.hint.innerHTML=hint;this.state=hint}
   f.hint.hidden=!hint;
   f.stats.hidden=!this.profile;
   if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]} • cam ${(4.85+this.input.zoom).toFixed(2)} m\npush ${this.input.gas.toFixed(2)} • turn ${this.input.turn.toFixed(2)} • jumps ${p[R.jump_count]} • held ${this.input.held.toString(16)}`);

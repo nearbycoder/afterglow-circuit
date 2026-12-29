@@ -32,6 +32,7 @@ See [the controls, accessibility options and scoring guide](docs/playing.md) for
 ## First broadcast · 0.1
 
 - Skate seven connected districts in Prism Bay with 12 playable riders, 32 directed air moves, rail and wall variations, vaults, transfers and Switchbacks.
+- Carry Prism FM across town in [eight radio relays](docs/playing.md#radio-relays). Chase all 43 optional signals or beat a friend's time on the 95-gate finale.
 - Play 52 story calls and 105 local events. Race your best line, [trade a ghost file with a friend](docs/playing.md#trade-a-ghost), draw a custom route or try Endless Flow from any street. Check split times and trick stats after a ride.
 - Find 126 chips, light 21 installations and dress each skater independently. Build layered artwork with the Remix editor. Exchange route and print codes directly.
 - Tune into 21 original instrumental tracks. Freeze a trick with Photo mode and save the frame.

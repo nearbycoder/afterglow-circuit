@@ -6,7 +6,7 @@ import { crew,tracks,districts } from '../website/lib/catalog';
 import { L, L0, R } from './schema';
 import { activities,campaign, safeCourse, type Course } from '../worlds/courses';
 import { type Design, safeDesign } from './studio';
-export type RecordRun={time:number,score:number,chain:number,skater:number,splits?:number[],ticks?:number};
+export type RecordRun={time:number,score:number,chain:number,skater:number,signals?:number,splits?:number[],ticks?:number};
 export type Settings={
  lessonSpeed:number; difficulty:number; assist:number; autoBalance:boolean; reduced:boolean; contrast:boolean;
  renderer:'auto'|'webgpu'|'webgl'; quality:number; volume:number; fx:number; fov:number;
@@ -77,6 +77,10 @@ function record(id:string,r:unknown):r is RecordRun{
  if(!activityNames.has(id)&&!/^custom-\d{1,10}$/.test(id))return false;
  if(!dict(r)||!amount(r.score)||!amount(r.time)||!amount(r.chain)||!index(r.skater,crew.length))return false;
  if(r.ticks!==undefined&&(!amount(r.ticks)||!Number.isInteger(r.ticks)||exact(r.ticks)!==r.time))return false;
+ if(r.signals!==undefined){
+  const stops=activities.find(a=>a.id===id)?.stations;
+  if(!stops||!index(r.signals,stops.length+1))return false;
+ }
  const splits=r.splits;
  return splits===undefined||Array.isArray(splits)&&splits.length<=96&&
   splits.every((n,i)=>amount(n)&&(!i||n>=splits[i-1])&&n<=(r.time as number)+.05);
@@ -127,7 +131,7 @@ export function readSave(raw:string,strict=false):Save{
  }
  for(const [id,value] of entries('records')){
   if(record(id,value)){
-   const {time,score,chain,skater,splits}=value;
+   const {time,score,chain,skater,splits,signals}=value;
    const ticks=value.ticks??originalTicks(time);
    const timing=ticks===undefined?{time}:{time:exact(ticks),ticks};
    let times=splits;
@@ -137,7 +141,7 @@ export function readSave(raw:string,strict=false):Save{
     // and ensure the migrated profile still passes strict import on reload.
     times=migrated.every((t,i)=>t<=timing.time+.05&&(!i||t>=migrated[i-1]))?migrated:undefined;
    }
-   d.records[id]={...timing,score,chain,skater,...(times?{splits:times}:{})};
+   d.records[id]={...timing,score,chain,skater,...(signals!==undefined?{signals}:{}),...(times?{splits:times}:{})};
   }else valid(false);
  }
  if(o.layout!==undefined&&valid(validLayout(o.layout))){

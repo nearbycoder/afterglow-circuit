@@ -1,3 +1,4 @@
+import {challenge,nextRelay,relays} from '../worlds/relays';
 import {drills,lessons,nextLesson} from '../worlds/lessons';
 import {moves,type Move,type Layout} from './layout';
 import {offlinePanel} from './offline';
@@ -42,6 +43,17 @@ function report(result:Result){
   rows.map(([key,n])=>'<div><dt>'+key+'</dt><dd>'+n+'</dd></div>').join('')+
   '</dl>'+(splits?'<table><thead><tr><th>Gate</th><th>Time</th><th>vs '+(result.opponent?'guest':'best')+'</th></tr></thead><tbody>'+splits+'</tbody></table>':'')+'</details>';
 }
+function stationList(a:Activity,signals?:boolean[]){
+ if(!a.stations)return '';
+ const live=signals?signals.filter(Boolean).length+' of '+a.stations.length+' signals':'Station guide';
+ return `<details class="breakdown relay-stops"><summary>${live}   /   ${a.gates.length} gates</summary>
+ <ol>${a.stations.map((s,i)=>{
+  const done=signals?.[i];
+  return `<li><span>${done===undefined?'Gate '+s.end:done?'★ Live':'Missed'}</span>
+   <div><b>${esc(s.name)}</b><small>${crew[s.host].nick}   /   ${districts[s.zone].name}</small></div>
+   <strong class="${done?'gain':''}">${challenge(s)}</strong></li>`;
+ }).join('')}</ol></details>`;
+}
 export function dialogue(a:Activity,player:Profile,result?:Result){
  const visitor=result?.opponent;
  const data=player.data,character=crew[visitor?.skater??a.speaker];
@@ -50,7 +62,7 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
  const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
  const draw=visitor&&win&&visitor.clip.duration===result!.elapsed;
- const labelText=visitor?(draw?'Dead heat':win?'Ghost beaten':'Guest race')+'  /  '+character.nick:a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ const labelText=visitor?(draw?'Dead heat':win?'Ghost beaten':'Guest race')+'  /  '+character.nick:a.drill?'Stamped   /   '+data.stamps.length+' of 40':a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(a.stations?'Prism FM   /   Radio relay':free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
   <div class="caller"><img src="${portrait(visitor?.skater??a.speaker)}" alt=""><b>${character.name}</b></div>
   <div class="call">
@@ -61,14 +73,17 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
    `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite||a.steps?'No time limit':shortTime(seconds)}</b>
    <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
    ${a.steps&&!finish?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):''}
+   ${stationList(a,result?.signals)}
    ${finish?report(result!):''}
-   ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
+   ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${a.stations?(old.signals??0)+' signals   /   ':''}${crew[old.skater]?.nick||'Local'}</p>`:''}
    <div class="row actions-call">
    ${!visitor&&finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
+   ${a.stations&&win&&!visitor?b('nextrelay',nextRelay(a)?'Next relay →':'All relays','main-action'):''}
    ${finish&&a.drill?b('trickbook','Trick book →','main-action'):finish&&a.steps?b('advance',nextLesson(a)?'Next lesson →':'All lessons','main-action'):''}
-   ${b('start',visitor?'Retry ghost':finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps||visitor?'main-action':'soft')}
+   ${b('start',visitor?'Retry ghost':finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps&&!a.stations||visitor?'main-action':'soft')}
    ${!visitor&&old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
    ${visitor?b('tab-Routes','Ghost races'):old&&a.gates.length&&old.splits?.length?b('saveghost','Save best ghost'):''}
+   ${a.stations&&!visitor&&(!win||nextRelay(a))?b('relays','Radio relays'):''}
    ${b('resume',finish?'Free roam':'Back to city')}</div>
    <p class="race-info" role="status"></p>
   </div></article>`;
@@ -126,9 +141,11 @@ export function collection(player:Profile){
   ['Trick stamps',d.stamps.length+' / 40'],['Chips',d.chips.length+' / 126'],['Secret pressings',player.secrets+' / 21'],['Remix walls',Object.keys(d.murals).length+' / 21'],['Gear',unlocked+' / '+countOptions],
   ['Distance',(d.far/1000).toFixed(2)+' km'],['Time',Math.floor(d.minutes)+' min'],['Best chain',number(d.best)],['Points banked',number(d.total)]];
  const badges=[
-  ['First pressing',d.chips.length>=1,'Collect a vinyl chip'],
+  ['Digging crates',d.chips.length>=1,'Collect a vinyl chip'],
   ['Night Shift',player.stage>0,'Finish the first story call'],
   ['Class photo',lessons.every(a=>d.records[a.id]),'Finish all twelve crew lessons'],
+  ['Bay to bay',relays.every(a=>d.records[a.id]),'Finish all eight radio relays'],
+  ['No dead air',relays.every(a=>d.records[a.id]?.signals===a.stations!.length),'Catch every signal on each relay'],
   ['Full set',d.stamps.length===40,'Stamp all 40 tricks'],
   ['Route planner',d.courses.length>0,'Publish a line to your route book'],
   ['House painter',Object.keys(d.murals).length>=3,'Light three walls'],
@@ -138,7 +155,7 @@ export function collection(player:Profile){
   ['Headliner',d.story,'Throw the festival'],
  ];
  const recent=Object.keys(d.records).reverse().map(id=>{
-  const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id)||lessons.find(v=>v.id===id)||drills.find(v=>v.id===id);
+  const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id)||relays.find(v=>v.id===id)||lessons.find(v=>v.id===id)||drills.find(v=>v.id===id);
   const name=id.startsWith('endless-')?'∞ '+districts[+id.slice(8)].name+' • '+number(r.chain)+' moves':a?esc(a.title):'Custom line';
   return `<tr><td>${name}</td><td>${crew[r.skater]?.nick||'Local'}</td><td>${time(r.time)}</td><td>${number(r.score)}</td></tr>`
  }).join('');

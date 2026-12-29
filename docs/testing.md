@@ -48,6 +48,13 @@ node tools/node.mjs tests/endless.ts
 
 [Gate recordings](../tests/lines.ts) cover 87 gated events across 12 riders. The full run writes and reads 1,044 files and compares every packed pose and split. [Guest races](../tests/racefile.ts) check a win, loss and exact tie, profile isolation, wrong-rider recordings and malformed files. [Clock migration](../tests/race-clock.ts) follows a 24-minute ride from an earlier build through a save and reload.
 
+[Radio relay tests](../tests/relays.ts) ride 419 gates twice per rider. One pass prioritizes the route while the other attempts every local goal. Both use the same controller, traffic, time limits, camera and packed ghost checks as a player. With the full roster that adds 192 finishes, including 516 signal attempts on the second pass. A second rider on a visiting tape replays the same controls under the same traffic clock to check exact ties, even after the first pass collects chips.
+
+```sh
+LIVE=1 LENS=1 STYLE=1 ROSTER=1 node tools/node.mjs tests/relays.ts
+LIVE=1 STYLE=1 FILTER=relay-5 SKATER=6 TRACE=1 node tools/node.mjs tests/relays.ts
+```
+
 ## Browser tests
 
 ```sh

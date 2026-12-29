@@ -107,3 +107,18 @@
 @media(orientation:landscape) {
  .touch #hint.lesson {max-width:34vw}
 }
+.touch #hint.radio {max-width:min(48vw,29em)}
+@media (orientation:portrait) {
+ #hint.radio {width:max-content;max-width:82vw}
+ .touch #hint.radio,.touch #hint.lesson {max-width:min(41vw,29em)}
+ .touch #hint.radio {display:block;padding:.4em .61em}
+ .touch #balance {max-width:38vw}
+ .touch #balance:not([hidden])~#hint {bottom:calc(var(--foot) + var(--u)*3.75 + 3.1em)}
+}
+@media (orientation:portrait) and (max-width:600px) {
+ .touch #hint .cue img {display:none}
+}
+@media (max-height:500px) and (orientation:landscape) {
+ .touch #hint.radio {max-width:35vw}
+ .touch #hint .cue img {display:none}
+}

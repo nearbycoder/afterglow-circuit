@@ -88,6 +88,15 @@ export class Atlas{
     const g=track.gates[j];
     c.beginPath();c.arc(g[0],g[2],unit*(j===i?5:2.4),0,Math.PI*2);c.fillStyle=j===i?'#ffeb00':'#38ccff';c.fill();
    }
+   if(track.stations){
+    for(const stop of track.stations){
+     if(stop.end<=i)continue;
+     const g=track.gates[stop.end-1];
+     c.beginPath();c.arc(g[0],g[2],6.1*unit,0,Math.PI*2);
+     c.strokeStyle=stop===this.run.station&&this.run.state[C.value]>=stop.target?'#35ffbc':'#ff47aa';
+     c.lineWidth=2*unit;c.stroke();
+    }
+   }
    if(track.kind===7){
     c.fillStyle='#ff252e';c.beginPath();c.arc(this.run.state[C.drone_x],this.run.state[C.drone_z],4*unit,0,Math.PI*2);c.fill()
    }

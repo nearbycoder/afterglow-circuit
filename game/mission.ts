@@ -1,3 +1,4 @@
+import {challenge} from '../worlds/relays';
 import {amountOf,skillIds,skillOf,stepName} from '../worlds/lessons';
 import type {Opponent} from './racefile';
 import {Ghost} from './ghost';
@@ -10,7 +11,7 @@ import {suggestion} from '../worlds/approach';
 import {districts,tracks} from '../website/lib/catalog';
 
 export type RunDetail={distance:number,speed:number,air:number,jumps:number,landings:number,falls:number,grind:number,manual:number,wall:number,boost:number,styles:number,tricks:number};
-export type Result={opponent?:Opponent,detail:RunDetail,splits:number[],previous:number[],event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
+export type Result={signals?:boolean[];opponent?:Opponent,detail:RunDetail,splits:number[],previous:number[],event:Activity,win:boolean,why:string,personal:boolean,elapsed:number,score:number,chain:number,rep:number};
 export const outcomes=['Over time','The package broke','Drone caught up','Chain dropped','Run ended'];
 export class Run {
  address:number;
@@ -21,6 +22,14 @@ export class Run {
  splits:number[]=[];
  gap=0;gapUntil=0;
  samples=0;
+ signals:boolean[]=[];
+ lastStop=0;
+ get station(){return this.event?.stations?.[this.signals.length]}
+ private tune(c:Float32Array){
+  const stop=this.station;
+  if(!stop)return;
+  c[C.stop_at]=stop.end;c[C.goal]=stop.goal;c[C.target]=stop.target;c[C.value]=0;
+ }
  newChips=new Set<number>();
  private styles=new Set<number>();
  replay=false;
@@ -54,6 +63,7 @@ export class Run {
  start(event:Activity,replay:boolean|Opponent=false){
   const guest=typeof replay==='object'&&replay.event.id===event.id?replay:undefined;
   this.opponent=guest;
+  this.signals=[];this.lastStop=0;
   this.styles.clear();this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=!!replay;
   const c=this.state;c.set(C0);
   c[C.kind]=event.kind;c[C.goal]=event.goal;c[C.target]=event.target;
@@ -68,6 +78,10 @@ export class Run {
   this.count=event.gates.length;
   const old=this.player.data.records[event.id];
   this.ghost.open(event.id,this.player,guest?.clip.duration??(this.count?old?.time:undefined),guest?.clip);
+  if(event.stations){
+   c[C.extension]=guest||replay&&old?0:6;
+   this.tune(c);
+  }
   if(guest)c[C.limit]=guest.clip.duration;
   else if((replay||event.kind===5)&&old&&old.time>0)c[C.limit]=old.time;
  }
@@ -91,12 +105,18 @@ export class Run {
    this.approachStep=0;
    const elapsed=state[C.elapsed],split=(this.opponent?.splits??this.player.data.records[this.event.id]?.splits)?.[before];
    this.splits[before]=elapsed;
+   if(this.event.stations&&state[C.stage_count]>this.signals.length){
+    const earned=state[C.value]>=state[C.target];
+    this.signals.push(earned);this.lastStop=elapsed;
+    if(earned)this.k.e.ac_reward(this.k.p,61,305);
+    this.tune(state);
+   }
    if(split&&Number.isFinite(split)){
     this.gap=elapsed-split;
     this.gapUntil=elapsed+2;
    }
   }
-  if(state[C.reached]>before&&state[C.reached]%3===0)this.k.e.ac_reward(this.k.p,56,86);
+  if(state[C.reached]>before&&state[C.reached]%3===0&&state[C.elapsed]!==this.lastStop)this.k.e.ac_reward(this.k.p,56,86);
   if(this.count&&this.samples++%6===0)this.ghost.tape.append(this.k.rider);
  }
  finish():Result|undefined {
@@ -122,16 +142,25 @@ export class Run {
    data.records[a.id]={score,time:elapsed,ticks:c[C.ticks],chain,skater:this.player.active,splits:this.splits.slice()};
    if(a.gates.length)this.ghost.save(a.id,this.player,elapsed);
   }
+  if(!opponent&&win&&a.stations){
+   // The fastest tape and the cleanest set of signals can be different rides.
+   data.records[a.id].signals=Math.max(old?.signals??0,c[C.signals]);
+  }
   if(!opponent&&win&&a.index===51)data.story=true;
   this.player.save();
   this.event=undefined;this.opponent=undefined;
-  return {opponent,detail,splits:this.splits.slice(),previous:opponent?.splits??old?.splits??[],event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
+  return {opponent,signals:a.stations?this.signals.slice():undefined,detail,splits:this.splits.slice(),previous:opponent?.splits??old?.splits??[],event:a,win,personal,why:win?a.ending:outcomes[-c[C.outcome]-1],elapsed,score,chain,rep:this.player.rep-rep};
  }
  describe(){
   const a=this.event,c=this.state;if(!a)return '';
   if(a.steps){
    const step=a.steps[c[C.reached]];
    return step?stepName(step,c[C.value]):'Line complete';
+  }
+  const stop=this.station;
+  if(stop){
+   const n=Math.min(c[C.reached]+1,a.gates.length);
+   return 'Gate '+n+'/'+a.gates.length+'   •   '+(c[C.value]>=stop.target?'✓ Signal ready':challenge(stop,c[C.value]));
   }
   if(a.kind===11){
    const best=this.player.data.records[a.id]?.chain;
@@ -170,12 +199,20 @@ export class Run {
   for(let i=c[C.reached];i<Math.min(a.gates.length,c[C.reached]+3);i++){
    const [x,y,z]=a.gates[i];
    const near=i===c[C.reached];
-   const floor=y===-1?(a.zone===6&&z<-475&&z>-675?16:0):y;
-   const color=near?0xffec00:0x20eaff;
+   const floor=y===-1?(x>-110&&x<110&&z<-475&&z>-675?16:0):y;
+   const stop=this.station;
+   const live=stop&&stop.end===i+1;
+   const color=live?(c[C.value]>=stop.target?0x35ffbc:0xff47aa):near?0xffec00:0x20eaff;
    const heading=Math.atan2(p[R.x]-x,p[R.z]-z);
    const size=near?1.5:.79;
    const top=floor+2.1+Math.sin(t*4+i)*.21;
    q.part(21,x,top,z,size,size,.39,color,12,heading,0,t*.88);
+   if(live){
+    for(let ring=0;ring<3;ring++){
+     const phase=((this.player.settings.reduced?0:t*.76)+ring/3)%1;
+     q.part(7,x,floor+3.95+phase*2.9,z,1+phase*3,.11,1+phase*3,color,12);
+    }
+   }
    q.part(7,x,floor+.115,z,near?5.2:3.2,.52,near?5.2:3.2,color,12);
    if(near){
     for(const sign of [-1,1])q.part(5,x+Math.cos(heading)*sign*2.77,floor+1.87,z-Math.sin(heading)*sign*2.77,.09,3.78,.09,color,12);

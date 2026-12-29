@@ -121,6 +121,11 @@ test('mixed input keeps the push, admits a brake and leaves a held jump alone',a
  const errors=await launch(page,mode(info.project.name));
  const hud=page.locator('#ui'),stats=page.locator('#stats');
  const stick=[0,-1,0,0];
+ const portraitWrites=await page.locator('#avatar').evaluateHandle(avatar=>{
+  const state={count:0};
+  new MutationObserver(records=>state.count+=records.length).observe(avatar,{attributes:true,attributeFilter:['src']});
+  return state;
+ });
  await page.keyboard.press('F3');
  await sample([B.A],stick);
  await expect(stats).toContainText('jumps 1');
@@ -138,5 +143,7 @@ test('mixed input keeps the push, admits a brake and leaves a held jump alone',a
  await expect(stats).toContainText('held 9');
  await expect(stats).toContainText('jumps 1');
  await sample();await expect(stats).toContainText('held 0');
+ expect(await portraitWrites.evaluate(state=>state.count)).toBe(0);
+ await portraitWrites.dispose();
  expect(errors).toEqual([]);
 });

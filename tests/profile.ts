@@ -14,6 +14,7 @@ const make=()=>{
  d.settings.steering=.75;d.settings.renderer='webgl';d.seen=['district-0'];
  d.courses.push({name:'High tide',points:[[0,0,75],[0,0,48]],seconds:150,kind:1,target:2025});
  for(const {id} of activities)d.records[id]={time:62.25,score:30040,chain:14,skater:11,splits:[12,27.5,62.25]};
+ d.records['relay-7'].signals=9;
  d.records['custom-12345']={time:4,score:0,chain:0,skater:4};
  return d;
 };
@@ -24,6 +25,8 @@ assert.deepEqual(new Profile(slot).data,sample);
 assert.deepEqual(p.look,new Profile(slot).look);
 const before=slot.getItem('afterglow-circuit:1');
 const bad=[
+ {records:{'relay-0':{...sample.records['relay-0'],signals:5}}},
+ {records:{'custom-12345':{...sample.records['custom-12345'],signals:1}}},
  {v:2},{settings:{sensitivity:0}},{settings:{renderer:'javascript'}},{settings:{effects:8192}},
  {settings:{lessonSpeed:-1}},{settings:{lessonSpeed:3}},{settings:{cap:1.5}},{settings:{deadzone:100}},{outfits:{11:{gear:5}}},{lastTrack:400},
  {skater:-1},{visits:[4,9]},{latestZone:90},{murals:{23:fresh(1)}},
