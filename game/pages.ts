@@ -1,3 +1,4 @@
+import {lessons} from '../worlds/lessons';
 import {promptFor} from './bindings';
 import {crew,districts} from '../website/lib/catalog';
 import {campaign,sideEvents,customEvent,modes,walls,objective} from '../worlds/courses';
@@ -17,8 +18,9 @@ export function ride(hud:HUD,here:number){
   <div class="call"><span class="eyebrow">${job?'In progress':next?'Next story call   /   '+label(stage+1):'Afterparty  /  Local event'}</span>
   <h2>${esc(caller.title)}</h2><p>${districts[caller.zone].name}   •   ${objective(caller)}</p>
   <div class="row">${b('resume','Resume ↗','main-action')}${job?b('restart','Retry')+b('quit','Leave event'):b(next?'next':'local','View call')}${!job&&!hud.hints.tracing?b('endless','Endless Flow'):''}</div>
+  ${job?.steps?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):''}
   <div class="ride-tip"><h3>${run.guide?'Suggested approach':'Locals say'}</h3><p>${run.guide?.note??d.guide}</p></div>
-  ${!job&&!hud.hints.tracing?'<div class="row practice">'+b('mark',mark?'Move practice mark':'Set practice mark')+(mark?b('reset','Retry line')+b('unmark','Clear mark'):'')+'</div>':''}
+  ${!job&&!hud.hints.tracing?'<div class="row practice">'+b('lessons','Crew lessons')+b('mark',mark?'Move practice mark':'Set practice mark')+(mark?b('reset','Retry line')+b('unmark','Clear mark'):'')+'</div>':''}
   <div class="row">${b('help','Controls')}${mark?'':b('reset','Respawn')}${b('photo','Photo mode')}${b('fullscreen','Fullscreen')}<a class="btn" href="${siteRoot()}">Exit to site ↗</a></div>
   </div></div>`;
 }
@@ -33,15 +35,18 @@ export function cityPage(hud:HUD,id:number){
   <h3>Pin a Remix wall</h3><div class="row">${walls[id].map((w,i)=>b('pin-'+i,(lights&(1<<i)?'★ ':'')+['Street','West','East'][i]+(w[1]>(id===6?16:1)?' ↑':''))).join('')}</div>
   <p>Tap the map to place a waypoint. A job’s gates take priority while you ride.</p></div></div>`
 }
-export function jobs(player:Profile,zone:number,chap:number,side:boolean){
- const list=side?sideEvents.filter(a=>a.zone===zone):campaign.filter(a=>a.chapter===chap);
- return heads('Dispatch',label(player.stage)+' / 52 story calls   •   '+sideEvents.filter(a=>player.data.records[a.id]).length+' / 105 local events')+
- `<div class="row shelf">${b('story','Story',side?'':'on')}${b('side','Local events',side?'on':'')}
- ${side?select('District',districts.map(d=>d.name),zone,'events'):select('Chapter',[...chapters.map(([name],i)=>(i+1)+'   '+name),'8   The festival'],chap,'chapter')}</div>
+export function jobs(player:Profile,zone:number,chap:number,category:'story'|'side'|'lessons'){
+ const side=category==='side',coach=category==='lessons';
+ const list=coach?lessons:side?sideEvents.filter(a=>a.zone===zone):campaign.filter(a=>a.chapter===chap);
+ const progress=coach?lessons.filter(a=>player.data.records[a.id]).length+' / 12 lessons   •   Any rider, any order':
+  label(player.stage)+' / 52 story calls   •   '+sideEvents.filter(a=>player.data.records[a.id]).length+' / 105 local events';
+ return heads(coach?'Crew lessons':'Dispatch',progress)+
+ `<div class="row shelf">${b('story','Story',category==='story'?'on':'')}${b('side','Local events',side?'on':'')}${b('lessons','Lessons',coach?'on':'')}
+ ${coach?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):side?select('District',districts.map(d=>d.name),zone,'events'):select('Chapter',[...chapters.map(([name],i)=>(i+1)+'   '+name),'8   The festival'],chap,'chapter')}</div>
  <div class="jobs">${list.map(a=>{
   const old=player.data.records[a.id];
   return `<button data-act="job-${a.id}" ${!side&&a.index>player.stage?'disabled':''}>
-   <img src="${portrait(a.speaker)}" alt=""><span><small>${modes[a.kind]}   /   ${districts[a.zone].name}</small><strong>${esc(a.title)}</strong></span>
+   <img src="${portrait(a.speaker)}" alt=""><span><small>${coach?crew[a.speaker].nick:modes[a.kind]}   /   ${districts[a.zone].name}</small><strong>${esc(a.title)}</strong></span>
    <span class="description">${objective(a)}</span><b>${old?'★ '+time(old.time):!side&&a.index>player.stage?'Locked':'Open ↗'}</b></button>`
  }).join('')}</div>`;
 }

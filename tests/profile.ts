@@ -25,7 +25,7 @@ assert.deepEqual(p.look,new Profile(slot).look);
 const before=slot.getItem('afterglow-circuit:1');
 const bad=[
  {v:2},{settings:{sensitivity:0}},{settings:{renderer:'javascript'}},{settings:{effects:8192}},
- {settings:{cap:1.5}},{settings:{deadzone:100}},{outfits:{11:{gear:5}}},{lastTrack:400},
+ {settings:{lessonSpeed:-1}},{settings:{lessonSpeed:3}},{settings:{cap:1.5}},{settings:{deadzone:100}},{outfits:{11:{gear:5}}},{lastTrack:400},
  {skater:-1},{visits:[4,9]},{latestZone:90},{murals:{23:fresh(1)}},
  {chips:[-1]},{seen:['x']},{designs:[null]},{courses:[{}]},{records:{'custom-12345':null}},
  {records:{bad:{time:2,score:2,chain:0,skater:1}}},{story:1},{settings:null},

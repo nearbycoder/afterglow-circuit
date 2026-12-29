@@ -174,7 +174,10 @@ export class Chase {
   this.eye=eyeY;
   const normal=Math.atan2(eyeY-this.y-1.33,this.arm+1.28)+.022+.019*clamp(-p[R.vy]/10,0,1);
   const close=Math.atan2(eyeY-feet-.99,this.arm);
-  const pitch=close+(normal-close)*clamp((this.arm-1.1)/2.8,0,1);
+  // Frame a portrait ride higher, leaving the wheels clear of the two
+  // thumb zones and lesson strip. Fade the bias away in landscape.
+  const portrait=clamp((.93-aspect)*3,0,1);
+  const pitch=close+(normal-close)*clamp((this.arm-1.1)/2.8,0,1)+portrait*.071;
   const fov=(this.fov+(this.reduced?0:clamp(speed*.32,0,8)+this.boost*5))*.01745329;
   const view=k.frame(cx+ux*this.arm,eyeY,cz+uz*this.arm,yaw+side,pitch,aspect,fov,36);
   trafficWindow(view,shapes,k.count,cx,feet+1,cz);

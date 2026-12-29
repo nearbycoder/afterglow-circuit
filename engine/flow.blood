@@ -109,6 +109,9 @@ pub fn freestyle(mut p: Rider, gas: f32, turn: f32, pressed: u32) {
         p.spin_total=0.0
         p.flip_total=0.0
         p.vy=2.6
+        // A planted foot buys time to kick away after the trick. The
+        // cooldown is longer than the credit so a ride still has an end.
+        p.wall_time=(p.wall_time-0.36).max(0.0)
         credit(mut p,47+key,202.0)
     }
 }

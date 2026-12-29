@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Blood, assets and all 1,884 rides
+    name: Blood, assets, 1,884 rides and 720 lesson runs
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

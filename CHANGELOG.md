@@ -4,7 +4,7 @@
 
 ### On the street
 
-- Seven districts, 12 playable riders, 52 Night Shift calls and 105 optional events.
+- Seven districts, 12 playable riders, 52 Night Shift calls, 105 optional events and 12 crew lessons.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
 - Practice marks let you retry an approach or a cable grind without losing your entry speed.
 - Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.
@@ -14,6 +14,7 @@
 ### Controls and access
 
 - Keyboard and mouse, standard gamepads with Xbox-style prompts, and a multi-touch layout with adjustable size, opacity and handedness.
+- Optional lessons with live input prompts, three practice speeds and step-by-step goals.
 - Saved key and gamepad remapping. Zoom with the wheel, hold View and use the right stick, or pinch the street.
 - Separate difficulty, assist, balance, steering, camera, vibration, contrast, reduced motion, quality and effect settings.
 - Local saves with validated export and import. An optional offline download stores the city and radio.

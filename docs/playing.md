@@ -1,5 +1,11 @@
 # Skating Prism Bay
 
+## Learn with the crew
+
+Open **Ride → Crew lessons** or **Jobs → Lessons**. Juno’s First Push covers acceleration, jumping, a grab and a clean landing. Try Hot Metal at the docks for your first grind. Wet Paint in the Spillway teaches wall rides. All twelve lessons are open to every rider. The job card shows the current and upcoming move, and the prompt changes when you switch input devices.
+
+Choose Full, 75% or 50% speed on the lesson list, the call or the pause screen. Only lessons slow down. The engine still simulates 120 steps per game second, and camera control remains at display speed. Retry lines you back up with the obstacle.
+
 ## A line you can learn in a minute
 
 1. Start in the Old Quarter and skate straight up the center of the market road. Let the first kicker launch you.

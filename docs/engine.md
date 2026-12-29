@@ -13,6 +13,8 @@ The project uses two platform hosts. The browser loads a self-contained Wasm mod
 5. [Playback](../game/playback.ts) interpolates positions and short angular arcs. It never interpolates IDs or a teleport. [Blend](../engine/blend.blood) handles changes of stance. [The pose rig](../engine/rig.blood) emits an articulated hierarchy of rigid parts using the rider’s active look.
 6. [The render queue](../game/mesh.ts) groups transforms by mesh ID. The [WebGPU](../game/webgpu.ts) or [WebGL 2](../game/webgl.ts) backend uploads the view and used instance ranges, then draws the scene and post processing. The interface lives in the document, separate from the GPU canvas.
 
+[Crew lessons](../worlds/lessons.ts) supply a launch point, heading and an ordered list of movement goals. [The coach](../engine/coach.blood) advances at most once a tick, using the motion and scoring events already produced by Blood. A second score in the same tick cannot hide a kick. Changing the lesson speed scales the simulation accumulator. Input polling, camera motion, menus and rendering stay at display cadence. [Practice marks](../game/practice.ts) keep a copy of approach and rail contact fields. Returning to one starts a new line with a clean score and the current outfit.
+
 ## Coordinates and records
 
 Distances are metres. The origin is the center of the Old Quarter, +X points east, +Y is up, and north is −Z. Yaw zero faces north and positive yaw turns right. Angles use radians. The rider position is the skate contact point. A district is 288 m across. [The catalog](../website/lib/catalog.ts) and `center` in [city.blood](../engine/city.blood) agree on district IDs and offsets.

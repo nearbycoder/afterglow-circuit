@@ -190,3 +190,13 @@ test "a slow input frame before Slide preserves Switchback momentum without rewa
     for _ in 0..45 { step(mut r,ground,0.0,0.0,0,0,0.0) }
     assert r.speed==0.0 && r.pivot_release==0.0
 }
+
+test "a wall trick leaves room for the next kick without infinite wall time" {
+    let p=Rider { mode:WALL,wall_time:1.11,speed:17.1 }
+    freestyle(mut p,1.0,0.0,32)
+    assert p.wall_time>0.74 && p.wall_time<0.76
+    assert p.trick_cd>0.36 && p.last==47.0
+    p.wall_time=0.12
+    freestyle(mut p,1.0,0.0,64)
+    assert p.wall_time==0.0 && p.last==48.0
+}

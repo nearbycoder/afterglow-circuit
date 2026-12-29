@@ -1,6 +1,8 @@
+import {coach} from './coach';
+import {stepName} from '../worlds/lessons';
 import {bindings,Button,glyph,type Binding} from './bindings';
 import {campaign} from '../worlds/courses';
-import {districts,tracks} from '../website/lib/catalog';
+import {crew,districts,tracks} from '../website/lib/catalog';
 import {angle,clamp,screen} from './camera';
 import {R,C} from './schema';
 import {modes,tricks,number} from './tricks';
@@ -121,6 +123,10 @@ export class HUD{
    const icon=this.input.gamepad?glyph(Button.RS)+' ↕   ':'';
    return icon+'Follow distance   '+(4.85+this.input.zoom).toFixed(2)+' m';
   }
+  if(a?.steps){
+   const c=run.state,step=a.steps[c[C.reached]];
+   return step?coach(step,p,d,layout,c[C.elapsed]-c[C.last_touch]>6):'';
+  }
   if(a?.kind===11&&run.player.settings.hints&&!run.state[C.best_chain])return this.touch?'Tap Grab to start your line':key('grab')+' Grab to start your line';
   if(this.touch){
    if(!run.player.settings.hints)return '';
@@ -199,7 +205,14 @@ export class HUD{
    this.mapWait=.08;
   }
   const next=campaign[player.stage];
-  if(a){
+  f.hint.classList.toggle('lesson',!!a?.steps);
+  if(a?.steps){
+   const i=c[C.reached],steps=a.steps,rate=player.settings.lessonSpeed;
+   set(f.task,crew[a.speaker].nick+'  /  '+Math.min(steps.length,i+1)+' of '+steps.length+(rate?'  •  '+(100-rate*25)+'%':''));
+   set(f.mission,run.describe());
+   set(f['job-info'],steps[i+1]?'Next   →   '+stepName(steps[i+1]):'Last step');
+   f.job.classList.remove('urgent');
+  }else if(a){
    set(f.task,a.kind===11?(c[C.best_chain]?'∞   '+shortTime(Math.floor(c[C.elapsed])):'∞   Open line'):
     shortTime(c[C.limit]-c[C.elapsed])+(run.pending?'  /  Ready':''));
    set(f.mission,a.title);set(f['job-info'],run.describe());

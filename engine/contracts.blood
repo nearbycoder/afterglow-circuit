@@ -30,7 +30,7 @@ pub struct Contract {
     pub drone_x: f32 = 0.0
     pub drone_z: f32 = 0.0
     pub pressure: f32 = 0.0
-    pub catches: f32 = 0.0
+    pub last_land: f32 = 0.0
     pub bonus: f32 = 0.0
     pub rhythm: f32 = 0.0
     pub damage: f32 = 0.0
@@ -40,7 +40,8 @@ pub struct Contract {
     pub tricks: f32 = 0.0
     pub in_air: f32 = 0.0
     pub finish: f32 = 0.0
-    pub streak: f32 = 0.0
+    pub stage_count: f32 = 0.0
+    pub last_bank: f32 = 0.0
     pub best_chain: f32 = 0.0
 }
 
@@ -71,14 +72,23 @@ pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
     c.elapsed+=DT
     c.points=p.bank+p.combo
     c.best_chain=c.best_chain.max(p.chain)
-    if p.jump_count!=c.last_jump {
+    let jumped=p.jump_count!=c.last_jump
+    let landed=p.land_count!=c.last_land && p.bail<=0.0
+    let banked=p.combo_count!=c.last_bank
+    let fresh=(p.serial-c.last_serial).clamp(0.0,4.0).to_u32()
+    c.last_land=p.land_count
+    c.last_bank=p.combo_count
+    if jumped {
         c.last_jump=p.jump_count
         let phase=(c.elapsed*c.rhythm/60.0).rem_euclid(1.0)
         if phase<0.22 || phase>0.78 { c.bonus+=1.0 }
     }
-    if p.serial>c.last_serial {
+    if fresh>0 {
         c.last_serial=p.serial
-        if p.last>=1.0 && p.last<=32.0 { c.tricks+=1.0 }
+        for i in 0..fresh.to_u64() {
+            let id=recent_action(p,i)
+            if id>=1.0 && id<=32.0 { c.tricks+=1.0 }
+        }
     }
     if p.mode==AIR { c.in_air+=DT }
     if c.kind==11.0 {
@@ -92,6 +102,10 @@ pub fn contract(mut c:Contract,p:Rider,gates:[Gate],lit:u32) {
         return
     }
     c.damage=p.fail_count
+    if c.kind==12.0 {
+        lesson(mut c,p,fresh,jumped,landed,banked)
+        return
+    }
     if c.kind==2.0 && c.damage>=3.0 { c.outcome= -2.0; return }
     if c.kind==7.0 {
         pursue(mut c,p)

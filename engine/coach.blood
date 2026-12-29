@@ -1,0 +1,119 @@
+/// Lessons progress on the same contact, balance and trick events as any
+/// ride. A held button cannot complete two steps with one jump or landing.
+namespace circuit
+
+// Contact can score a near miss in the same tick as a wall kick. Check all
+// fresh credits before advancing once, preserving the original HUD order.
+@inline pub fn recent_action(p:Rider,i:u64) -> f32 {
+    match i { 0=>p.last, 1=>p.prev1, 2=>p.prev2, _=>p.prev3 }
+}
+priv fn scored(p:Rider,fresh:u32,low:f32,high:f32) -> bool {
+    for i in 0..fresh.to_u64() {
+        let id=recent_action(p,i)
+        if id>=low && id<=high { return true }
+    }
+    return false
+}
+
+pub fn lesson(mut c:Contract,p:Rider,fresh:u32,jumped:bool,landed:bool,banked:bool) {
+    let step=c.goal.to_u32()
+    let distance=p.speed*DT
+    let done=match step {
+        1 => {
+            c.value=c.value.max(p.speed*3.6)
+            c.value>=c.target
+        }
+        2 => jumped
+        3 => scored(p,fresh,1.0,8.0)
+        4 => scored(p,fresh,9.0,16.0)
+        5 => scored(p,fresh,17.0,24.0)
+        6 => scored(p,fresh,25.0,32.0)
+        7 => scored(p,fresh,34.0,34.0)
+        8 => landed
+        9 => {
+            if p.mode==RAIL { c.value+=distance }
+            c.value>=c.target
+        }
+        10 => scored(p,fresh,43.0,46.0)
+        11 => scored(p,fresh,33.0,33.0)
+        12 => scored(p,fresh,42.0,42.0)
+        13 => {
+            if p.mode==WHEELIE { c.value+=distance }
+            c.value>=c.target
+        }
+        14 => {
+            if p.mode==DRIFT { c.value+=distance }
+            c.value>=c.target
+        }
+        15 => scored(p,fresh,60.0,60.0)
+        16 => {
+            if p.mode==WALL { c.value+=distance }
+            c.value>=c.target
+        }
+        17 => scored(p,fresh,54.0,54.0)
+        18 => {
+            if p.boosted>0.0 { c.value+=distance }
+            c.value>=c.target
+        }
+        19 => { c.value=p.chain; c.value>=c.target }
+        20 => { c.value=p.flow; c.value>=c.target }
+        21 => banked
+        22 => scored(p,fresh,47.0,50.0)
+        23 => {
+            if p.mode==AIR { c.value+=DT }
+            c.value>=c.target
+        }
+        _ => false
+    }
+    if !done { return }
+    c.reached+=1.0
+    c.value=0.0
+    c.last_touch=c.elapsed
+    if c.reached>=c.stage_count {
+        c.outcome=1.0
+        c.finish=c.elapsed
+    }
+}
+
+test "lessons require a fresh trick, a clean landing and a separate bank" {
+    let course=[Gate {}]
+    let c=Contract {kind:12.0,goal:3.0,stage_count:4.0,launch:1.0,limit:0.0}
+    let p=Rider {}
+    credit(mut p,3,140.0)
+    contract(mut c,p,course,0)
+    assert c.reached==1.0
+    for _ in 0..60 { contract(mut c,p,course,0) }
+    assert c.reached==1.0
+    credit(mut p,6,150.0)
+    contract(mut c,p,course,0)
+    assert c.reached==2.0
+    c.goal=8.0
+    p.land_count=1.0
+    p.bail=0.2
+    contract(mut c,p,course,0)
+    p.bail=0.0
+    contract(mut c,p,course,0)
+    assert c.reached==2.0
+    p.land_count=2.0
+    contract(mut c,p,course,0)
+    assert c.reached==3.0
+    c.goal=21.0
+    finish_combo(mut p)
+    contract(mut c,p,course,0)
+    assert c.outcome==1.0 && c.reached==4.0 && c.finish>0.5
+}
+
+test "a close call cannot hide another move scored on the same step" {
+    let course=[Gate {}]
+    let c=Contract {kind:12.0,goal:17.0,stage_count:2.0,launch:1.0}
+    let p=Rider {}
+    credit(mut p,54,230.0)
+    credit(mut p,51,63.0)
+    contract(mut c,p,course,0)
+    assert c.reached==1.0
+    c.goal=4.0
+    credit(mut p,10,143.0)
+    credit(mut p,51,63.0)
+    contract(mut c,p,course,0)
+    assert c.outcome==1.0 && c.tricks==1.0
+}

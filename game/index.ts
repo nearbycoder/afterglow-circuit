@@ -250,6 +250,9 @@ export async function start(root:HTMLElement){
   }else if(menu.isCrew){
    view=wardrobeView(k,q,w,h,menu,settings.reduced?0:now*.001);
   }else{
+   // Slow only the lesson clock. The controller, UI, camera and graphics
+   // stay at the player's display cadence at every lesson speed.
+   const pace=run.event?.steps?1-.25*settings.lessonSpeed:1;
    const zone=city.stream(p[R.x],p[R.z],p[R.speed],p[R.travel]);
    const crossed=inZone(p[R.x],p[R.z]);
    const waiting=crossed>=0&&!city.zones.has(crossed);
@@ -258,7 +261,7 @@ export async function start(root:HTMLElement){
     const title=districts[crossed].name;
     const key=hud.touch?'Minimap':input.gamepad?'View':input.layout.key('map');
     hud.notice(city.retrying(crossed)?'Reconnecting to '+title+'   /   '+key+' for travel':'Opening '+title+'…',.75);
-   }else{worldTime+=dt;data.minutes+=dt/60;debt+=dt}
+   }else{worldTime+=dt*pace;data.minutes+=dt/60;debt+=dt*pace}
    if(zone!==here&&city.zones.has(zone)&&crossed>=0){
     here=zone;player.visit(here);hud.onZone(here);radio.follow(here,!!run.event);
     if(!data.seen.includes('district-'+zone)){data.seen.push('district-'+zone);k.e.ac_reward(k.p,56,242)}
@@ -309,7 +312,7 @@ export async function start(root:HTMLElement){
    if(p[R.y]<-1&&here===2&&p[R.y]>-1.35&&p[R.speed]>4&&!settings.reduced){
     sparks.burst(p[R.x],-.96,p[R.z],0x97f3ff,3,.56)
    }
-   if(show)sparks.update(sincePaint,q,smooth,k.outfit[L.trail],settings.reduced);
+   if(show)sparks.update(sincePaint*pace,q,smooth,k.outfit[L.trail],settings.reduced);
    radio.update(p,dt,run.event?run.state[C.reached]:0,markers.venue);
    if(show&&quality===1){
     view[45]=h;view[46]=shadow;

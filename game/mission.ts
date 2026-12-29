@@ -1,3 +1,4 @@
+import {amountOf,skillIds,skillOf,stepName} from '../worlds/lessons';
 import {Ghost} from './ghost';
 import { C,C0,R } from './schema';
 import { type Activity,goals } from '../worlds/courses';
@@ -40,12 +41,20 @@ export class Run {
  }
  get state(){return new Float32Array(this.k.e.memory.buffer,this.address,C0.length)}
  get pending(){return this.event!==undefined&&this.state[C.launch]===0}
+ get step(){return this.event?.steps?.[this.state[C.reached]]}
+ private setStep(c:Float32Array){
+  const step=this.event?.steps?.[c[C.reached]];
+  if(!step)return;
+  c[C.goal]=skillIds.indexOf(skillOf(step));
+  c[C.target]=amountOf(step);
+ }
  get gate(){return this.event?.gates[this.state[C.reached]]}
  start(event:Activity,replay=false){
   this.styles.clear();this.approachStep=0;this.event=event;this.splits=[];this.gap=this.gapUntil=0;this.samples=0;this.newChips.clear();this.replay=replay;
   const c=this.state;c.set(C0);
   c[C.kind]=event.kind;c[C.goal]=event.goal;c[C.target]=event.target;
   c[C.limit]=event.seconds*([1.55,1,.8][this.player.settings.difficulty]||1);
+  if(event.steps){c[C.stage_count]=event.steps.length;this.setStep(c)}
   c[C.pressure]=this.player.settings.difficulty;
   c[C.rhythm]=tracks[event.zone+7].bpm;
   c[C.drone_x]=event.start[0]-Math.sin(event.yaw)*14;
@@ -66,9 +75,14 @@ export class Run {
   if(go)state[C.launch]=1;
   if(!state[C.launch])return;
   const before=state[C.reached];
-  if(rider[R.serial]>state[C.last_serial])this.styles.add(rider[R.last]);
+  const awards=rider[R.serial]-state[C.last_serial];
+  if(awards>0)this.styles.add(rider[R.last]);
+  if(awards>1)this.styles.add(rider[R.prev1]);
+  if(awards>2)this.styles.add(rider[R.prev2]);
+  if(awards>3)this.styles.add(rider[R.prev3]);
   this.k.e.ac_contract(this.address,this.k.p,this.course,this.count,mask);
   if(state[C.reached]>before){
+   if(this.event.steps){this.setStep(state);return}
    this.approachStep=0;
    const elapsed=state[C.elapsed],split=this.player.data.records[this.event.id]?.splits?.[before];
    this.splits[before]=elapsed;
@@ -96,7 +110,7 @@ export class Run {
   };
   const old=data.records[a.id];
   const personal=win&&(!old||(a.kind===11?chain>old.chain||chain===old.chain&&score>old.score:
-   a.gates.length>0?elapsed<old.time:score>old.score));
+   a.gates.length>0||a.steps?elapsed<old.time:score>old.score));
   const rep=this.player.rep;
   if(personal){
    data.records[a.id]={score,time:elapsed,chain,skater:this.player.active,splits:this.splits.slice()};
@@ -109,6 +123,10 @@ export class Run {
  }
  describe(){
   const a=this.event,c=this.state;if(!a)return '';
+  if(a.steps){
+   const step=a.steps[c[C.reached]];
+   return step?stepName(step,c[C.value]):'Line complete';
+  }
   if(a.kind===11){
    const best=this.player.data.records[a.id]?.chain;
    return (c[C.best_chain]?c[C.best_chain]+' in a row':'Land your first move')+(best?'   •   Best '+best:'');

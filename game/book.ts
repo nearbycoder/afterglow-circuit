@@ -1,3 +1,4 @@
+import {lessons,nextLesson} from '../worlds/lessons';
 import {moves,type Move,type Layout} from './layout';
 import {offlinePanel} from './offline';
 import {bindings,Button,glyph,type Binding} from './bindings';
@@ -47,7 +48,7 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
  const infinite=a.kind===11;
  const seconds=a.seconds*([1.55,1,.8][player.settings.difficulty]||1);
  const tip=suggestion(a.zone,a.gates[0]?.[4])?.note??(a.kind===4?'Reconnect the three walls. The mint arrows suggest a path. Take any shortcut you like.':advice[a.kind]);
- const labelText=finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
+ const labelText=a.steps?(finish?'Lesson complete':character.nick+'   /   Crew lesson'):finish?win?(fest?'Festival live!':result.personal?'Personal best':infinite?'Line banked':'Delivered'):'Try another line':(free?'Local event':a.chapter===7?'Finale':'Chapter '+(a.chapter+1)+' / '+chapters[a.chapter][0]);
  return `<article class="conversation" style="--d:${districts[a.zone].color}">
   <div class="caller"><img src="${portrait(a.speaker)}" alt=""><b>${character.name}</b></div>
   <div class="call">
@@ -55,13 +56,15 @@ export function dialogue(a:Activity,player:Profile,result?:Result){
    <h2>${esc(a.title)}</h2>
    <p class="talk">${win?esc(a.ending):finish?esc(result!.why)+'. '+esc(tip):esc(a.line)}</p>
    ${finish?`<div class="results">${[['Time',time(result!.elapsed)],['Score',number(result!.score)],['Chain',String(result!.chain)],['Rep','+'+result!.rep]].map(([name,n])=>`<div>${name}<strong>${n}</strong></div>`).join('')}</div>`:
-   `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite?'No time limit':shortTime(seconds)}</b>
+   `<div class="ticket"><b>${districts[a.zone].name}  /  ${modes[a.kind]}  /  ${infinite||a.steps?'No time limit':shortTime(seconds)}</b>
    <strong>${objective(a)}</strong>${a.line===tip?'':'<p>'+tip+'</p>'}</div>`}
+   ${a.steps&&!finish?select('Lesson speed',['Full','75%','50%'],player.settings.lessonSpeed,'set-lessonSpeed'):''}
    ${finish?report(result!):''}
    ${old?`<p class="pb">Best  •  ${infinite?old.chain+' moves   /   ':''}${time(old.time)}   /   ${number(old.score)} pts   /   ${crew[old.skater]?.nick||'Local'}</p>`:''}
    <div class="row actions-call">
    ${finish&&win&&!free&&campaign[player.stage]?b('next','Next call →','main-action'):''}
-   ${b('start',finish?'Retry':'Start ride ↗',!win||free?'main-action':'soft')}
+   ${finish&&a.steps?b('advance',nextLesson(a)?'Next lesson →':'All lessons','main-action'):''}
+   ${b('start',finish?'Retry':a.steps?'Start lesson ↗':'Start ride ↗',!win||free&&!a.steps?'main-action':'soft')}
    ${old&&a.gates.length&&a.kind!==5?b('ghost','Race ghost'):''}
    ${b('resume',finish?'Free roam':'Back to city')}</div>
   </div></article>`;
@@ -94,7 +97,7 @@ export function instructions(layout:Layout){
  return heads('Field guide','Your momentum carries through jumps, transfers and wall kicks.')+`
  <div class="columns manual"><div><h3>Controls</h3>
  <table class="keymap"><thead><tr><th>Action</th><th>Keys</th><th>Xbox</th><th>Touch</th></tr></thead><tbody>${rows}</tbody></table>
- ${b('remap','Remap controls ↗','remap-link')}
+ ${b('remap','Remap controls ↗','remap-link')} ${b('lessons','Crew lessons ↗','remap-link')}
  <h3>Keyboard & mouse</h3>
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
  <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
@@ -112,12 +115,13 @@ export function instructions(layout:Layout){
 export function collection(player:Profile){
  const d=player.data;
  const unlocked=closet.reduce((n,[key])=>n+options(key).filter((_,i)=>requirement(key,i)<=player.rep).length,0);
- const stats=[['Story calls',player.stage+' / 52'],['Side events',sideEvents.filter(a=>d.records[a.id]).length+' / 105'],
+ const stats=[['Story calls',player.stage+' / 52'],['Side events',sideEvents.filter(a=>d.records[a.id]).length+' / 105'],['Lessons',lessons.filter(a=>d.records[a.id]).length+' / 12'],
   ['Chips',d.chips.length+' / 126'],['Secret pressings',player.secrets+' / 21'],['Remix walls',Object.keys(d.murals).length+' / 21'],['Gear',unlocked+' / '+countOptions],
   ['Distance',(d.far/1000).toFixed(2)+' km'],['Time',Math.floor(d.minutes)+' min'],['Best chain',number(d.best)],['Points banked',number(d.total)]];
  const badges=[
   ['First pressing',d.chips.length>=1,'Collect a vinyl chip'],
   ['Night Shift',player.stage>0,'Finish the first story call'],
+  ['Class photo',lessons.every(a=>d.records[a.id]),'Finish all twelve crew lessons'],
   ['Route planner',d.courses.length>0,'Publish a line to your route book'],
   ['House painter',Object.keys(d.murals).length>=3,'Light three walls'],
   ['Wide awake',new Set(d.visits).size===7,'Skate all seven districts'],
@@ -126,7 +130,7 @@ export function collection(player:Profile){
   ['Headliner',d.story,'Throw the festival'],
  ];
  const recent=Object.keys(d.records).reverse().map(id=>{
-  const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id);
+  const r=d.records[id],a=campaign.find(v=>v.id===id)||sideEvents.find(v=>v.id===id)||lessons.find(v=>v.id===id);
   const name=id.startsWith('endless-')?'∞ '+districts[+id.slice(8)].name+' • '+number(r.chain)+' moves':a?esc(a.title):'Custom line';
   return `<tr><td>${name}</td><td>${crew[r.skater]?.nick||'Local'}</td><td>${time(r.time)}</td><td>${number(r.score)}</td></tr>`
  }).join('');

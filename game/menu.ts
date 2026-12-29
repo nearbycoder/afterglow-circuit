@@ -1,3 +1,4 @@
+import {nextLesson} from '../worlds/lessons';
 import {Capture,controlPage} from './rebind';
 import {layoutDefaults} from './layout';
 import {attachPack} from './offline';
@@ -32,7 +33,7 @@ export class Menu {
  player:Profile;
  tab:Page='Ride';
  open=false;
- zone=0;chapter=0;side=false;slot=0;
+ zone=0;chapter=0;category:'story'|'side'|'lessons'='story';slot=0;
  angle=2.85; elevation=.045; zoom=0;
  busy=false;
  private board=new PadKeyboard();
@@ -103,7 +104,7 @@ export class Menu {
   this.capture.cancel();
   if(!this.open){
    this.zone=this.playerZone;this.chapter=Math.min(7,Math.floor(this.player.stage/7));
-   this.side=false;
+   this.category=tab==='Call'&&this.event?.steps?'lessons':'story';
    this.hud.input.clear();this.hud.radio.pause(true);
    this.open=true;this.hud.el.hidden=true;this.box.hidden=false;
    this.player.save();
@@ -119,7 +120,7 @@ export class Menu {
   switch(tab){
    case 'Ride':body=ride(this.hud,this.playerZone);break;
    case 'Map':body=cityPage(this.hud,this.zone);break;
-   case 'Jobs':body=jobs(p,this.zone,this.chapter,this.side);break;
+   case 'Jobs':body=jobs(p,this.zone,this.chapter,this.category);break;
    case 'Crew':body=gear(p,this.slot,this.zoom);break;
    case 'Studio':body=heads('Remix studio',this.markers.near>=0?'Wall '+(this.markers.near+1)+'   /   '+districts[this.playerZone].name:'Sketchbook   /   '+p.data.designs.length+' of 12')+'<div id="ink-panel"></div>';break;
    case 'Routes':body=lines(this.hud);break;
@@ -338,12 +339,18 @@ export class Menu {
     const event=spot[R.y]<-1.5?endless(zone):endless(zone,[spot[R.x],spot[R.y],spot[R.z]],spot[R.yaw]);
     this.call(event);break;
    }
-   case 'local':this.side=true;this.show('Jobs');break;
+   case 'local':this.category='side';this.show('Jobs');break;
    case 'start':case 'ghost':this.host.go(this.event!.zone,this.event,cmd==='ghost');break;
    case 'pier':this.host.go(2,undefined,false,true);break;
    case 'warp':this.host.go(this.zone);break;
    case 'zone':this.zone=n;this.show('Map',true);break;
-   case 'story':case 'side':this.side=cmd==='side';this.show('Jobs');break;
+   case 'story':case 'side':case 'lessons':this.category=cmd;this.show('Jobs');break;
+   case 'advance':{
+    const next=this.event&&nextLesson(this.event);
+    if(next)this.call(next);
+    else{this.category='lessons';this.show('Jobs')}
+    break;
+   }
    case 'pin':m.pin=walls[this.zone][n];this.close();h.notice('Remix wall pinned  /  '+districts[this.zone].name);break;
    case 'focus':{
     this.zoom=n;this.elevation=n===3?.196:.045;

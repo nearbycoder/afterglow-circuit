@@ -10,6 +10,8 @@ Afterglow Circuit is an open-source, single-player 3D inline skating game. Start
 
 ## First ride
 
+Open **Ride → Crew lessons** to learn from the twelve skaters. Juno teaches the first jump, Bo takes you onto a dock rail and Teo shows you how to kick off a tunnel wall. Choose full, three-quarter or half speed. You can also practice your own line with **P**, **View + Y** or a long press on **Reset** in free roam.
+
 Hold **W**, push the **left stick** forward, or drag the **touch stick** up. The orange ramp in the center of the lane feeds a grind rail. Jump at the lip, spin and catch the rail on the way down. Try a manual when you roll off the far end. Press **Enter**, **D-pad down** or the **job card** to hear Val’s first call.
 
 | Move | Keyboard and mouse | Xbox layout | Touch |
