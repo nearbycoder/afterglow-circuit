@@ -62,7 +62,7 @@ priv fn derricks(mut s:Scene,side:f32) {
         }
         s.rail(v(41.831*side,13.871,z+16.73),v(36.0*side,25.218,z),TANG,false)
         s.rail(v(27.459*side,9.346,z-8.411),v(41.831*side,13.871,z+16.73),GOLD,false)
-        s.rail(v(27.459*side,9.346,z-8.411),v(26.63*side,3.56,z-2.11),MINT,false)
+        s.rail(v(27.459*side,9.346,z-8.411),v(26.63*side,3.56,z-2.59),MINT,false)
         if i>0 {
             s.rail(v(x,25.42,z),v(x,17.23,z-40.0),MINT,false)
             s.rail(v(x,17.23,z-40.0),v(x,25.42,z-80.0),GOLD,false)
@@ -114,7 +114,7 @@ priv fn harbor_detail(mut s:Scene) {
             }
             s.draw(M_COUPLER,f.shift(-1.366*side,0.311,0.0),v(3.581,0.793,3.581),STEEL,4.0)
             s.draw(M_PIPE,f.shift(-1.366*side,0.628,0.0),v(2.52,0.183,2.52),INK)
-            let p=f.shift(-side*4.458,0.153,0.0).p
+            let p=f.shift(-side*7.62,0.353,0.0).p
             let q=if j%4==0 { v(side*90.5,0.924,f.p.z-11.06) } else { v(p.x,p.y-5.1,p.z-28.0) }
             s.rail(p,q,if j%4==1 { MINT } else { GOLD },false)
             if j%4==3 { s.rail(p,v(side*62.64,14.03,if j==3 { -71.0 } else { 89.0 }),PINK,false) }

@@ -7,7 +7,9 @@ npm test
 npm run test:roster
 ```
 
-The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, replay tests, cable rides, pedestrian sampling and all 157 activities with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+The first command performs two TypeScript checks, Blood unit tests, save validation, mesh and LOD checks, pose sampling, input and timing checks, replay tests, cable rides, rail clearance, pedestrian sampling and all 157 activities with one rider. `AC_SKIP_BLOOD=1 npm test` exercises the checked-in Wasm without invoking the compiler. `ROSTER=1 npm test` adds the full twelve-rider route matrix to the same run.
+
+[Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
 ## Reproducing a ride
 

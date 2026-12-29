@@ -120,17 +120,23 @@ pub fn Scene.stall(mut s: Scene,p: V,dir:f32,hue:u32,sign:f32) {
     s.draw(M_BOX,m.shift(0.0,2.09,-1.0),v(4.53,1.53,0.133),PAPER,7.0,1.0,1.0,sign)
 }
 
-pub fn Scene.plaza(mut s: Scene,p: V, tall:f32,hue:u32) {
+pub fn Scene.plaza(mut s: Scene,p: V, tall:f32,hue:u32,concourse:bool=false) {
     let base=p.plus(v(0.0,tall*0.5,0.0))
     s.solid(base,v(26.0,tall,24.0),hue,4.0)
     s.block(p.plus(v(0.0,tall+0.014,0.0)),v(26.2,0.033,24.2),DECK,2.0)
-    s.stairs(p.plus(v(-5.0,0.0,25.0)),9.0,16,tall/16.0,0.8125)
-    // Meet the east edge of the stairs. A transfer down the centre must
-    // never send the skater through a narrow slot into the plaza wall.
-    s.kicker(base.plus(v(3.95,0.0,18.5)),8.9,tall,13.0,0.0,hue,false)
+    if concourse {
+        // Stairs and bank flank the overhead walk, leaving room for a grind.
+        s.stairs(p.plus(v(-8.5,0.0,25.0)),8.0,16,tall/16.0,0.8125)
+        s.kicker(base.plus(v(8.5,0.0,18.5)),8.0,tall,13.0,0.0,hue,false)
+    } else {
+        // A centre transfer must never catch on a slot in the plaza wall.
+        s.stairs(p.plus(v(-5.0,0.0,25.0)),9.0,16,tall/16.0,0.8125)
+        s.kicker(base.plus(v(3.95,0.0,18.5)),8.9,tall,13.0,0.0,hue,false)
+    }
     s.rail(p.plus(v(12.58,tall+0.91,11.7)),p.plus(v(12.58,tall+0.91,-11.7)))
     s.rail(p.plus(v(-12.58,tall+0.91,11.7)),p.plus(v(-12.58,tall+0.91,-11.7)))
-    s.rail(p.plus(v(-11.6,tall+0.91,-11.7)),p.plus(v(11.6,tall+0.91,-11.7)))
+    s.rail(p.plus(v(-11.6,tall+0.91,-11.7)),p.plus(v(-3.36,tall+0.91,-11.7)))
+    s.rail(p.plus(v(3.36,tall+0.91,-11.7)),p.plus(v(11.6,tall+0.91,-11.7)))
     s.kicker(base.plus(v(0.0,0.0,-18.5)),5.4,tall,13.0,2.0,MINT,false)
 }
 pub fn Scene.launchpad(mut s: Scene,p: V, id:f32) {
@@ -219,8 +225,8 @@ priv fn quarter(mut s: Scene) {
     s.solid(v(-7.6,1.22,48.0),v(3.85,2.44,12.4),BLUE,4.0)
     s.sign(v(-7.5,1.36,54.27),3.36,1.81,0.0,5.0)
     s.kicker(v(-7.6,1.22,37.0),3.85,2.44,9.6,2.0,MINT,false)
-    s.kicker(v(8.55,1.64,47.0),4.42,3.28,10.5,0.0,BLUE)
-    s.rail(v(8.55,3.61,41.63),v(6.8,6.56,14.2),MINT,false)
+    s.kicker(v(8.69,1.64,47.0),4.42,3.28,10.5,0.0,BLUE)
+    s.rail(v(8.69,3.61,41.63),v(6.8,6.56,14.2),MINT,false)
 }
 
 @export("ac_district")

@@ -46,7 +46,9 @@ pub fn cloudline(mut s:Scene) {
             if i<2 { suspended(mut s,v(a+42.0,16.0,b),true,0x5d7dff) }
             if j<2 { suspended(mut s,v(a,16.0,b+42.0),false,0xff715b) }
             s.launchpad(v(a,0.0,b-22.0),2.0)
-            s.rail(v(a+4.1,0.9,b+35.5),v(a+4.1,10.7,b+17.0),GOLD,false)
+            if j<2 {
+                s.rail(v(a+4.1,0.9,b+35.5),v(a+4.1,10.7,b+17.0),GOLD,false)
+            }
         }
         s.kicker(v(a,8.0,122.5),18.0,16.0,43.0,0.0,0x724eff,false)
         s.kicker(v(-122.5,8.0,a),18.0,16.0,43.0,1.0,0x266eff,false)
@@ -72,5 +74,5 @@ pub fn cloudline(mut s:Scene) {
     s.rail(v(0.0,19.32,53.04),v(0.0,17.0,15.3),GOLD,false)
     s.kicker(v(0.0,17.65,-17.3),6.3,3.30,9.4,0.0,GOLD)
     s.rail(v(0.0,19.5,-22.0),v(0.0,17.0,-66.0),MINT,false)
-    s.rail(v(-5.1,16.94,-100.0),v(-46.0,1.0,-108.0),PINK,false)
+    s.rail(v(-5.1,16.94,-101.0),v(-46.0,1.0,-108.0),PINK,false)
 }

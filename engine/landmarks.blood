@@ -96,7 +96,16 @@ pub fn seafront(mut s:Scene,id:u32) {
             s.draw(M_BOX,f.shift(0.0,0.031,139.85),v(287.9,0.066,7.88),0xcabeb4,2.0)
             for j in 0..6 {
                 let start= -143.3+j.to_f32()*48.0
-                s.rail(f.apply(v(start,1.04,142.41)),f.apply(v(start+46.9,1.04,142.41)),MINT)
+                if id==2 && i==0 && j==3 {
+                    // The ticket offices face the pier. Cross the marquee.
+                    let a=v(10.21,5.68,142.41)
+                    let b=v(44.1,5.68,142.41)
+                    s.rail(v(start,1.04,142.41),a,MINT,false)
+                    s.rail(a,b,MINT,false)
+                    s.rail(b,v(start+46.9,1.04,142.41),MINT,false)
+                } else {
+                    s.rail(f.apply(v(start,1.04,142.41)),f.apply(v(start+46.9,1.04,142.41)),MINT)
+                }
                 s.draw(M_ROD,f.shift(start,1.06,142.9),v(0.43,2.2,0.43),INK)
                 s.draw(M_BALL,f.shift(start,2.23,142.9),v(0.51,0.51,0.51),GOLD,5.0)
             }

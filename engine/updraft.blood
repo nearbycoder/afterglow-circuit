@@ -60,7 +60,8 @@ priv fn kite(mut s:Scene,o:V,size:f32,wind:f32,hue:u32) {
 
 priv fn turbine(i:u64,side:f32) -> Frame {
     let x=if side<0.0 { -115.59 } else { 103.74 }
-    Frame {p:v(x,28.31+9.29*(i%2).to_f32(),-123.0+26.31*i.to_f32())}.yaw(-side*0.928)
+    let shift=if i==5 && side<0.0 { 5.0 } else if i==4 && side>0.0 { -4.0 } else { 0.0 }
+    Frame {p:v(x,28.31+9.29*(i%2).to_f32(),-123.0+26.31*i.to_f32()+shift)}.yaw(-side*0.928)
 }
 
 priv fn updraft_live(mut s:Scene,r:Rider,t:f32) {
@@ -117,7 +118,7 @@ priv fn sky_lobby(mut s:Scene,p:V,hue:u32) {
         let line=p.plus(v(21.831*side,-16.0,0.0))
         s.kicker(line.plus(v(0.0,1.729,-3.672)),5.141,3.458,12.671,0.0,hue)
         s.rail(line.plus(v(0.0,3.977,-9.841)),line.plus(v(6.319*side,8.491,-19.77)),GOLD,false)
-        s.rail(line.plus(v(6.319*side,8.491,-19.77)),line.plus(v(-6.184*side,16.601,-15.44)),MINT,false)
+        s.rail(line.plus(v(6.319*side,8.491,-19.77)),line.plus(v(-5.09*side,16.88,-15.44)),MINT,false)
     }
 }
 

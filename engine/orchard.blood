@@ -106,7 +106,15 @@ priv fn rooftop(mut s:Scene,p:V,side:f32,n:u64) {
     if n<4 {
         let next=8.2+(((n+1)*7)%5).to_f32()*3.8
         s.rail(wall.p,v(wall.p.x,next+0.162,wall.p.z+27.24),head,false)
-        s.rail(v(wall.p.x,next+0.162,wall.p.z+27.24),v(side*9.782,0.978,wall.p.z+6.94),GOLD,false)
+        let start=v(wall.p.x,next+0.162,wall.p.z+26.72)
+        let end=v(side*9.782,0.978,wall.p.z+6.94)
+        if n==0 || n==2 {
+            let turn=v(side*11.5,8.02,if n==0 { -86.41 } else { 19.41 })
+            s.rail(start,turn,GOLD,false)
+            s.rail(turn,end,GOLD,false)
+        } else {
+            s.rail(start,end,GOLD,false)
+        }
     }
 }
 
@@ -155,7 +163,7 @@ priv fn glass_gardens(mut s:Scene) {
                 }
             }
         }
-        s.rail(v(side*9.39,6.488,98.51),v(side*14.371,19.703,110.76),GOLD,false)
+        s.rail(v(side*9.39,6.488,98.51),v(side*13.61,20.016,110.76),GOLD,false)
     }
     s.bunting(0.0,8.961,57.6,27.788,PINK)
 }
