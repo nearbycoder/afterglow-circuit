@@ -17,9 +17,10 @@ export class Radio{
  decks:Deck[]=[];
  side=0;index=0;stopped=false;manual=false;muted=false;
  tempo=0;lastGate=0;lastJump=0;lastLand=0;lastSerial=0;lastFail=0;
- peak=0;zone=0;task=false;paused=false;fault=false;
+ peak=0;zone=0;task=false;paused=false;fault=typeof globalThis.AudioContext!=='function';
  song=(_n:number)=>{};
  blocked=()=>{};
+ unavailable=()=>{};
  private needsTap=false;
  private session=0;
  constructor(public player:Profile,id:number){this.index=this.zone=id}
@@ -31,7 +32,6 @@ export class Radio{
    if(this.needsTap){this.needsTap=false;this.tune(this.index,true)}
    return;
   }
-  if(!window.AudioContext)return;
   try{
    const c=this.ctx=new AudioContext({latencyHint:'interactive'});
    const limiter=c.createDynamicsCompressor();limiter.threshold.value=-7;limiter.ratio.value=5;limiter.connect(c.destination);
@@ -65,7 +65,10 @@ export class Radio{
    this.wheels=gain(c,this.effects,0);
    loop.connect(f).connect(this.wheels);loop.start();
    this.tune(this.index,true);this.settings();
-  }catch{this.fault=true}
+  }catch{
+   // A browser can advertise Web Audio and still reject the first graph.
+   this.fault=true;this.close();this.ctx=undefined;this.unavailable();
+  }
  }
  settings(){
   const ctx=this.ctx;if(!ctx||!this.music||!this.effects)return;
@@ -74,7 +77,7 @@ export class Radio{
   this.effects.gain.setTargetAtTime(this.muted||this.paused?0:s.fx/100,ctx.currentTime,.04);
  }
  pause(state:boolean){this.paused=state;this.settings()}
- toggle(){this.unlock();this.muted=!this.muted;this.settings()}
+ toggle(){this.unlock();if(!this.fault){this.muted=!this.muted;this.settings()}}
  follow(zone:number,task:boolean,force=false){
   if(!force&&zone===this.zone&&task===this.task)return;
   this.zone=zone;this.task=task;

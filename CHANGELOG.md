@@ -25,6 +25,7 @@
 
 - Look around while skating underneath a bridge. The camera lowers under the sign and eases around nearby posts. In tight corners the wall opens briefly around the rider.
 - Watch a 24-second controls film alongside the trailer. Jump between keyboard and mouse, Xbox and touch with the chapter buttons or controller bumpers.
+- Skate without sound when Web Audio cannot start. The Linux build checks for GStreamer’s automatic audio output before the first input. Settings explains how to restore sound.
 - Progressive, instant and fine keyboard turns. Direction taps survive a frame boundary. Steering response affects full turns and keeps trick selection independent.
 - Switching devices keeps the current rider portrait loaded. The Jump label stays legible after tapping on touchscreens.
 - Test sticks shows live steering, camera and trigger inputs. Adjust the two dead zones independently, try one of three response curves or measure drift at rest before applying a suggestion.

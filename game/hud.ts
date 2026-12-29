@@ -80,6 +80,7 @@ export class HUD{
   this.el.querySelectorAll<HTMLElement>('[data-touch]').forEach(b=>input.touchButton(b,b.dataset.touch!));
   input.joystick(this.fields.stick);
   radio.song=n=>this.record(n);
+  radio.unavailable=()=>this.settings();
   hints.notify=s=>this.notice(s);
   this.settings();
  }
@@ -105,7 +106,10 @@ export class HUD{
   if(avatar.src!==src)avatar.src=src;
   this.host.classList.toggle('contrast',s.contrast);
   this.host.classList.toggle('reduce',s.reduced);
-  this.fields['btn-sound'].innerHTML=icon(this.radio.muted?'mute':'sound');
+  const sound=this.fields['btn-sound'];
+  sound.innerHTML=icon(this.radio.fault||this.radio.muted?'mute':'sound');
+  sound.title=this.radio.fault?'Sound unavailable. Show details':'Toggle sound';
+  sound.setAttribute('aria-label',sound.title);
  }
  record(i:number){
   const el=this.fields['on-air'];

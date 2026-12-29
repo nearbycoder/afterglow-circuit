@@ -78,7 +78,7 @@ cat dist/afterglow-circuit/release.json
 
 ## Linux desktop
 
-Install a C17 compiler, pkg-config, GTK 4, WebKitGTK 6.0 including its web process extension headers, libsoup 3 and GStreamer audio decoders. On Ubuntu these include `build-essential pkg-config libwebkitgtk-6.0-dev libsoup-3.0-dev gstreamer1.0-plugins-good gstreamer1.0-libav`. Use a WebKitGTK build with WebGL enabled. With the engine toolchain installed, run the following.
+Install a C17 compiler, pkg-config, GTK 4, WebKitGTK 6.0 including its web process extension headers, libsoup 3, GStreamer development headers and audio decoders. On Ubuntu these include `build-essential pkg-config libwebkitgtk-6.0-dev libsoup-3.0-dev libgstreamer1.0-dev gstreamer1.0-plugins-good gstreamer1.0-libav`. Use a WebKitGTK build with WebGL enabled. With the engine toolchain installed, run the following.
 
 ```sh
 npm run desktop
@@ -86,6 +86,8 @@ target/linux/afterglow-circuit
 ```
 
 Keep the executable, `extensions` and `data` directories together. The process extension links the native Blood library. The package uses `prism://bay/` for local resources. It contains no engine Wasm file and opens no listening port. This host shares the game interface, renderer and media with the browser. It has a separate local save. To exercise startup, rendering, storage and movement without changing a real profile, run `bash tools/test-desktop.sh` in a graphical session, or `xvfb-run -a bash tools/test-desktop.sh` on a machine with Xvfb, xauth and Mesa.
+
+The desktop host checks GStreamer’s `autoaudiosink` before enabling Web Audio. A missing plug-in starts a silent session. Install the GStreamer Good Plug-ins package for your system and restart to enable sound. You can check it with `gst-inspect-1.0 autoaudiosink` when the GStreamer tools are available. To deliberately launch without sound, run `AC_NO_AUDIO=1 target/linux/afterglow-circuit`. This leaves the saved mix levels alone.
 
 The validated native target is Linux x86-64. Windows and macOS users can use the browser build. The project does not currently package native hosts for those platforms.
 

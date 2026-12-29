@@ -539,8 +539,11 @@ export class Menu {
    case 'KeyB':h.hide=!h.hide;h.el.hidden=h.hide;break;
    case 'Enter':if(r.event)this.show('Ride');else if(this.markers.tracing)this.show('Routes');else this.next();break;
    case 'KeyR':this.host.restart();break;
-   case 'KeyN':radio.toggle();h.settings();h.notice(radio.muted?'Muted':'Sound on');break;
-   case 'BracketLeft':case 'BracketRight':radio.next(key==='BracketLeft'?-1:1);break;
+   case 'KeyN':case 'BracketLeft':case 'BracketRight':
+    if(radio.fault){h.notice('Sound unavailable   /   See Settings');break}
+    if(key==='KeyN'){radio.toggle();h.settings();h.notice(radio.fault?'Sound unavailable':radio.muted?'Muted':'Sound on')}
+    else radio.next(key==='BracketLeft'?-1:1);
+    break;
   }
  }
 }

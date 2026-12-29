@@ -2,6 +2,7 @@
 // listening socket or local HTTP daemon. The game runs in a sandboxed process.
 #include <webkit/webkit.h>
 #include <libsoup/soup.h>
+#include <gst/gst.h>
 #include <string.h>
 
 static gboolean self_test;
@@ -125,6 +126,7 @@ static gboolean check_game(gpointer view) {
         "q('#stage').dispatchEvent(new KeyboardEvent('keydown',{key:'w',code:'KeyW',bubbles:true}));return 'loading'}"
         "const km=window.__acSpeed||Number(q('#speed')?.textContent);if(!(km>18))return 'loading';"
         "const key=(code,kind='keydown')=>window.dispatchEvent(new KeyboardEvent(kind,{code,bubbles:true}));"
+        "if(!window.AudioContext&&!q('#btn-sound')?.title.includes('unavailable'))return 'Silent HUD not set';"
         "if(!window.__acCheck){window.__acSpeed=km;key('KeyW','keyup');key('Escape');"
         "q('[data-act=trickbook]').click();q('[data-act=move-17]').click();"
         "window.__acCheck=1;return 'loading'}"
@@ -136,15 +138,27 @@ static gboolean check_game(gpointer view) {
         "const stage=q('#stage');const profile=JSON.parse(localStorage.getItem('afterglow-circuit:1'));"
         "if(profile?.latestZone!==0)return 'No persistent profile';"
         "if(!profile.stamps?.includes(17)||!profile.records['trick-17'])return 'Missing stamp';"
-        "return 'OK native Blood  '+km+' km/h  '+stage.width+'x'+stage.height+'  flip and storage ready'})()";
+        "return 'OK native Blood  '+km+' km/h  '+stage.width+'x'+stage.height+'  flip and storage ready  '+(window.AudioContext?'Web Audio':'silent')})()";
     webkit_web_view_evaluate_javascript(view, probe, -1, NULL, NULL, NULL, checked, NULL);
     return G_SOURCE_REMOVE;
+}
+
+// Some WebKitGTK builds terminate the web process on the first AudioContext
+// when the automatic output plugin is absent. Probe it in the host before
+// enabling Web Audio. Do not open an output device or play test sounds.
+static gboolean audio_ready(void) {
+    if (g_strcmp0(g_getenv("AC_NO_AUDIO"), "1") == 0) return FALSE;
+    if (!gst_init_check(NULL, NULL, NULL)) return FALSE;
+    g_autoptr(GstElement) sink = gst_element_factory_make("autoaudiosink", NULL);
+    return sink != NULL;
 }
 
 static void activate(GtkApplication *app, gpointer unused) {
     (void)unused;
     GtkWidget *window = gtk_application_window_new(app);
-    gtk_window_set_title(GTK_WINDOW(window), "Afterglow Circuit");
+    gboolean audio = audio_ready();
+    if (!audio) g_printerr("Starting without sound. Check AC_NO_AUDIO and the GStreamer autoaudiosink plugin.\n");
+    gtk_window_set_title(GTK_WINDOW(window), audio ? "Afterglow Circuit" : "Afterglow Circuit · Sound unavailable");
     gtk_window_set_default_size(GTK_WINDOW(window), self_test ? 920 : 1280, self_test ? 560 : 760);
     WebKitWebContext *context = webkit_web_context_get_default();
     g_autofree char *extensions = g_build_filename(directory, "extensions", NULL);
@@ -158,7 +172,7 @@ static void activate(GtkApplication *app, gpointer unused) {
     WebKitSettings *settings = webkit_web_view_get_settings(view);
     webkit_settings_set_enable_webgl(settings, TRUE);
     webkit_settings_set_enable_fullscreen(settings, TRUE);
-    webkit_settings_set_enable_webaudio(settings, TRUE);
+    webkit_settings_set_enable_webaudio(settings, audio);
     webkit_settings_set_enable_write_console_messages_to_stdout(settings, self_test);
     g_signal_connect(view,"decide-policy",G_CALLBACK(navigate),NULL);
     gtk_window_set_child(GTK_WINDOW(window),GTK_WIDGET(view));

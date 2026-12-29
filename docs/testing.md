@@ -105,6 +105,8 @@ Run `npm run desktop` and then `bash tools/test-desktop.sh` in a Linux desktop s
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
 
+[Silent play](../tests/browser/audio.spec.ts) removes Web Audio or makes the audio constructor throw on use. Each run must accelerate, show the correct sound status, jump and keep the save controls available. When the desktop check finds Web Audio, it exercises the same ride again with `AC_NO_AUDIO=1`.
+
 [The texture test](../tests/browser/atlas.spec.ts) checks a wardrobe edit against a full texture rebuild on the active WebGL 2 driver. It reads all nine levels on the four face plates and their two immediate neighbors. Differences above two channel values fail, as does any change to an adjacent base layer.
 
 [The Remix test](../tests/browser/remix.spec.ts) imports a custom line beside a wall and adds a magenta burst to a fresh layer. It checks both the stored design and the rendered ink before and after a reload. Editing the same wall must update its print without awarding credit twice.
