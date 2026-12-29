@@ -155,6 +155,8 @@ pub struct Rider {
     pub turn_gain: f32 = 1.0
     pub key_rise: f32 = 0.0
     pub key_age: f32 = 0.0
+    pub settle_left: f32 = 0.0
+    pub settle_step: f32 = 0.0
 }
 
 @inline pub fn ground_mode(mode: f32) -> bool { mode==0.0 || mode==DRIFT || mode==WHEELIE }
@@ -406,17 +408,43 @@ pub fn step(mut p: Rider, shapes: [Shape], gas: f32, steering: f32, held: u32, p
         p.prev_grade_x=prior.grade_x
         p.prev_grade_z=prior.grade_z
     }
-    // Ease the visible contact correction over a few ticks. The actual
-    // collider is on the rail before the next input, even for a wide catch.
-    p.recoil_x=prior.recoil_x*0.79
-    p.recoil_y=prior.recoil_y*0.79
-    p.recoil_z=prior.recoil_z*0.79
-    if (p.mode==RAIL || p.mode==HANG || prior.mode==HANG || p.mode==WALL) && prior.mode!=p.mode {
-        p.recoil_x=(p.recoil_x+prior.x+p.travel.sin()*p.speed*DT-p.x).clamp(-1.6,1.6)
-        p.recoil_z=(p.recoil_z+prior.z-p.travel.cos()*p.speed*DT-p.z).clamp(-1.6,1.6)
+    settle(mut p,prior)
+}
+
+// The collider responds in the catch tick. The rig and camera share a
+// short, finite smoothstep from the incoming path to the new contact.
+// Scale the remaining correction directly so that a second contact can
+// start from wherever the boots actually appeared on the previous tick.
+@inline priv fn weight(t:f32) -> f32 { t*t*(3.0-2.0*t) }
+
+priv fn settle(mut p:Rider,prior:Rider) {
+    let caught=p.mode==RAIL && prior.mode!=RAIL
+    let side=caught || (prior.mode!=p.mode && (p.mode==HANG || prior.mode==HANG || p.mode==WALL))
+    // A steep ramp or rising rail can launch more than 16 cm in a tick.
+    // Only correct vertical displacement when a surface takes over.
+    let height=caught || (p.y-prior.y).abs()>0.16 && p.mode!=AIR && p.mode!=RAIL
+    if side || height {
+        if side {
+            p.recoil_x=(prior.recoil_x+prior.x+prior.travel.sin()*prior.speed*DT-p.x).clamp(-1.92,1.92)
+            p.recoil_z=(prior.recoil_z+prior.z-prior.travel.cos()*prior.speed*DT-p.z).clamp(-1.92,1.92)
+        }
+        if height { p.recoil_y=(prior.recoil_y+prior.y-p.y).clamp(-1.86,1.86) }
+        let distance=v(p.recoil_x,p.recoil_y,p.recoil_z).mag()
+        p.settle_left=1.0
+        p.settle_step=1.0/(8.0+4.5*distance).min(18.0)
+        return
     }
-    if (p.y-prior.y).abs()>0.16 && (p.mode!=AIR || prior.mode!=AIR) {
-        p.recoil_y=(p.recoil_y+prior.y-p.y).clamp(-1.5,1.5)
+    if prior.settle_left<=0.0 && prior.recoil_y==0.0 { return }
+    let next=(prior.settle_left-prior.settle_step).max(0.0)
+    let w=if next>0.0 { weight(next)/weight(prior.settle_left) } else { 0.0 }
+    p.settle_left=next
+    p.recoil_x=prior.recoil_x*w
+    p.recoil_z=prior.recoil_z*w
+    p.recoil_y=prior.recoil_y*w
+    // Popping straight off a lower rail must lift the visible skater on
+    // the first tick, even when the old downward correction is unfinished.
+    if p.mode==AIR && p.vy>0.0 && prior.recoil_y>0.0 {
+        p.recoil_y=p.recoil_y.max(prior.recoil_y-p.vy*DT*0.74)
     }
 }
 

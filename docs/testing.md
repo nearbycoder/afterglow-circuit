@@ -19,6 +19,8 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Trick stamps](../tests/stamps.ts) checks all 40 moves against street contacts and a separate preview. It verifies independent rider state, clean stamps and backwards-compatible saves. [Preview framing](../tests/framing.ts) samples packed mesh vertices across the move and checks the slanted panel edges. The full roster covers 480 guided practices and 230,400 views.
 
+[Rail catches](../tests/catches.ts) test the visible root in the plane perpendicular to travel at 30, 60, 90, 120, 144 and 240 Hz. The 2,592 cases include different heights, approaches, speeds and assistance levels. Another 2,592 jumps leave a rail one to seventeen ticks after catching it. The tests bound the fastest one-frame correction, check for overshoot and require upward motion on every jump. Three steep outgoing rails check the velocity of a launch.
+
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
 The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. The checks flag a zoom of more than two metres in one sample or a camera distance below 1.2 metres on the standard event lines. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.

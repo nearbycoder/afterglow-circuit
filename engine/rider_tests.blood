@@ -116,6 +116,21 @@ test "rail engagement is immediate while the visible boot approaches the rail" {
     assert p.mode==AIR && p.vy>9.0 && p.from_mode==RAIL
 }
 
+test "a jump toward open air starts above the current visible contact" {
+    let p=Rider {x:1.55,y:2.12,mode:AIR,vy: -1.0,speed:21.0}
+    let g=[street(),Shape {kind:3.0,y:1.0,z:5.0,h:1.0,d: -50.0}]
+    step(mut p,g,1.0,0.0,GRIND,0,0.0)
+    assert p.mode==RAIL && p.rail_count==1.0 && p.recoil_y>1.0
+    let boot=p.y+p.recoil_y
+    step(mut p,g,1.0,0.0,0,JUMP,0.0)
+    assert p.mode==AIR && p.y+p.recoil_y>boot && p.speed>21.0
+    for _ in 0..27 { step(mut p,g,1.0,0.0,0,0,0.0) }
+    assert p.recoil_x==0.0 && p.recoil_y==0.0
+    let uphill=Rider {mode:RAIL,y:5.0,speed:30.0,grade_z: -0.65,rail_tz: -1.0,rail_length:45.0}
+    step(mut uphill,g,1.0,0.0,0,JUMP,0.0)
+    assert uphill.mode==AIR && uphill.y+uphill.recoil_y>5.16
+}
+
 test "bent rails carry excess distance and balance without a second catch" {
     let g=[Shape {kind:3.0,y:1.0,z:0.0,h:1.0,w:0.0,d: -3.0},
            Shape {kind:3.0,y:1.5,z: -7.0,h:1.0,w:0.0,d: -3.0},
