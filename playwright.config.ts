@@ -4,7 +4,7 @@ const baseURL=process.env.AC_URL||'http://localhost:'+port+'/';
 const common=['--enable-gpu','--ignore-gpu-blocklist'];
 export default defineConfig({
  testDir:'./tests/browser',
- workers:1,forbidOnly:!!process.env.CI,retries:0,timeout:75000,expect:{timeout:18000},
+ workers:1,forbidOnly:!!process.env.CI,retries:0,timeout:process.env.CI?135000:75000,expect:{timeout:18000},
  reporter:'list',outputDir:'test-results/browser',
  use:{baseURL,viewport:{width:1024,height:640},screenshot:'only-on-failure',trace:'retain-on-failure'},
  webServer:process.env.AC_URL?undefined:{

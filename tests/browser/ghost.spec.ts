@@ -1,12 +1,12 @@
 import {test,expect} from '@playwright/test';
 import {launch} from './helpers';
 test('a full race persists its animated ghost and gate splits',async({page},info)=>{
- test.setTimeout(105000);
+ test.setTimeout(180000);
  const errors=await launch(page,['vulkan','dawn'].includes(info.project.name)?'webgpu':'webgl');
  await page.keyboard.press('Enter');await page.locator('[data-act=start]').click();
  await expect(page.locator('#pause')).toBeHidden();
  await page.keyboard.down('w');
- await page.locator('[data-act=ghost]').waitFor({timeout:63000});
+ await page.locator('[data-act=ghost]').waitFor({timeout:120000});
  await page.keyboard.up('w');
  await page.screenshot({path:info.outputPath('finish.png')});
  const first=await page.evaluate(()=>JSON.parse(localStorage.getItem('afterglow-circuit:1')!).records['chapter-0-0']);

@@ -1,5 +1,6 @@
 // Follow a route at normal difficulty with a virtual analogue stick and the
 // public controls. No teleporting, time credits, position edits or gate skips.
+import {CameraTest} from './chase';
 import {R,C} from '../game/schema';
 import {angle,clamp} from '../game/camera';
 import {campaign,sideEvents,type Activity} from '../worlds/courses';
@@ -10,6 +11,7 @@ import type {Stop} from '../worlds/approach';
 let route:Stop[]=[],stage=-1,via=0;
 const bench=new Bench(await engine());
 const trace=process.env.TRACE;
+const lens=process.env.LENS?new CameraTest():undefined;
 const continuous=!!process.env.STORY;
 
 bench.dynamic=!!process.env.LIVE;
@@ -71,6 +73,7 @@ let freshProfile=true;
 for(const job of [...campaign,...sideEvents]){
  if(process.env.FILTER&&!job.id.match(process.env.FILTER))continue;
  total++;
+ lens?.reset();
  bench.start(job,!continuous||freshProfile);freshProfile=false;stage=-1;via=0;
  let p=bench.p,c=bench.run.state;
  const h=districts[job.zone];
@@ -79,6 +82,7 @@ for(const job of [...campaign,...sideEvents]){
  for(let i=0;i<30*Math.min(job.seconds+1,Number(process.env.SECONDS_PER||70));i++){
   bench.step(stick(job,i));
   if(!p.length){p=bench.p;c=bench.run.state}
+  lens?.sample(bench.k,job.id+'@'+id,bench.time);
   if(trace&&(i%15===0||c[C.reached]>prev||via>old))console.log((i/30).toFixed(2),state());
   if(p[R.y]<-7||c[C.outcome])break;
   prev=c[C.reached];old=via;
@@ -99,3 +103,4 @@ if(continuous&&!process.env.FILTER){
 console.log(passed+'/'+total+' rides finished with '+riders.length+' skater(s)');
 if(passed!==total)process.exitCode=1;
 
+lens?.report();

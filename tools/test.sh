@@ -14,4 +14,4 @@ fi
 for name in profile assets rig control ghost cables clearance residents; do
  node tools/node.mjs "tests/$name.ts"
 done
-STORY=1 LIVE=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/lines.ts
+STORY=1 LIVE=1 LENS=1 ROSTER=${ROSTER:-} node tools/node.mjs tests/lines.ts

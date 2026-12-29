@@ -70,7 +70,7 @@ export class Photo {
   const panel=this.panel,h=this.hud,p=h.hints.run.player;
   h.radio.pause(true);h.input.clear();h.el.hidden=true;
   this.active=this.dirty=true;this.subject=true;this.snap=false;
-  this.range=clamp(this.chase.arm,.9,14);this.yaw=this.chase.yaw;this.pitch=.16;
+  this.range=clamp(this.chase.arm,.9,14);this.yaw=this.chase.yaw+this.chase.bias;this.pitch=.16;
   this.pan=0;this.fov=Math.min(61,p.settings.fov);this.lift=1.1;
   this.weather=0;this.exposure=p.settings.exposure;this.flags=p.settings.effects;
   const slider=(label:string,name:string,min:number,max:number,step:number)=>

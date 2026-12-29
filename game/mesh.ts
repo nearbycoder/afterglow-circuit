@@ -3,6 +3,7 @@ export interface Mesh {
  vertices:Float32Array
  indices:Uint16Array
  count:number
+ radius:number
  low:number
  error:number
 }
@@ -39,7 +40,11 @@ export function decodeBank(buffer:ArrayBuffer):Mesh[]{
    indices[i]=value;
   }
   at+=2*length;
-  meshes.push({vertices,indices,count,low,error});
+  let bound=0;
+  for(let i=0;i<vertices.length;i+=8){
+   bound=Math.max(bound,vertices[i]**2+vertices[i+1]**2+vertices[i+2]**2);
+  }
+  meshes.push({vertices,indices,count,low,error,radius:Math.sqrt(bound)+.002});
  }
  if(at!==src.length)throw bad();
  return meshes;
@@ -81,6 +86,36 @@ export class Batch {
 }
 export class Queue {
  groups=Array.from({length:192},()=>new Batch());
+ // Low-power rendering. Keep casts into the sun frustum even if the
+ // object is off screen. Physics, the HUD and the photo pass stay intact.
+ cull(view:Float32Array,meshes:Mesh[],minPixels:number){
+  const sy=1/view[39],sx=sy/view[38];
+  const rx=Math.sqrt(1+sx*sx),ry=Math.sqrt(1+sy*sy);
+  const light=Math.hypot(view[16],view[20],view[24]),shadow=view[46]>1;
+  const threshold=minPixels*view[39]/view[45];
+  for(let id=0;id<meshes.length;id++){
+   const g=this.groups[id],d=g.data,r=meshes[id].radius;
+   let next=0;
+   for(let i=0;i<g.n*20;i+=20){
+    const x=d[i+3],y=d[i+7],z=d[i+11];
+    const depth=view[3]*x+view[7]*y+view[11]*z+view[15];
+    const size=r*Math.sqrt(Math.max(
+     d[i]**2+d[i+1]**2+d[i+2]**2,
+     d[i+4]**2+d[i+5]**2+d[i+6]**2,
+     d[i+8]**2+d[i+9]**2+d[i+10]**2));
+    if(depth>21&&size<threshold*depth)continue;
+    const sees=depth+size>.098&&
+     Math.abs(view[0]*x+view[4]*y+view[8]*z+view[12])<=depth+size*rx&&
+     Math.abs(view[1]*x+view[5]*y+view[9]*z+view[13])<=depth+size*ry;
+    if(!sees&&(!shadow||size*light*view[46]<1||
+     Math.abs(view[16]*x+view[20]*y+view[24]*z+view[28])>1+size*light||
+     Math.abs(view[17]*x+view[21]*y+view[25]*z+view[29])>1+size*light))continue;
+    if(next!==i)for(let c=0;c<20;c++)d[next+c]=d[i+c];
+    next+=20;
+   }
+   g.n=next/20;
+  }
+ }
  clear(){for(const b of this.groups)b.n=0}
  add(items:Float32Array){
   for(let i=0;i<items.length;i+=20)this.groups[items[i+19]].append(items,i)

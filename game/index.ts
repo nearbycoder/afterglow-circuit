@@ -178,7 +178,7 @@ export async function start(root:HTMLElement){
   if(document.hidden){pause();radio.ctx?.suspend().catch(()=>{})}
   else{radio.ctx?.resume().catch(()=>{});last=performance.now()}
  },opts);
- let rollingQuality=soft?1:3,slow=0,fast=0;
+ let rollingQuality=soft?1:3,slow=0,fast=0,compact=soft;
  let lastInput=last,sincePaint=0;
  const tick=(now:number)=>{
   if(stopped)return;
@@ -208,19 +208,23 @@ export async function start(root:HTMLElement){
      fast=fps>=Math.min(57,expected*.96)?fast+1:0;
      if(slow>=2&&rollingQuality>1){rollingQuality--;slow=0}
      if(fast>=10&&rollingQuality<3){rollingQuality++;fast=0}
+     if(rollingQuality===1&&slow>=2&&fps<24)compact=true;
+     if(fast>=6&&!soft)compact=false;
     }
    }
   }
   const quality=photo.active?Math.max(settings.quality,soft?2:3):settings.quality||rollingQuality;
+  const conserve=compact&&quality===1&&!settings.quality&&!menu.isCrew&&!photo.active;
+  const shadow=[0,conserve?256:512,1024,2048,3072][quality];
   const px=canvas.clientWidth||1,py=canvas.clientHeight||1;
-  const scale=menu.isCrew&&!soft?Math.min(2.3,1680/Math.max(px,py)):Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,soft?880:1040,1480,2272,3240][quality]/Math.max(px,py));
+  const scale=menu.isCrew&&!soft?Math.min(2.3,1680/Math.max(px,py)):Math.min([1,1,1,1.5,2][quality],devicePixelRatio,[0,conserve?640:1040,1480,2272,3240][quality]/Math.max(px,py));
   const w=Math.max(1,Math.round(px*scale)),h=Math.max(1,Math.round(py*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   q.clear();
   let view:Float32Array;
   let p=k.rider;
   if(photo.active){
-   const limit=[0,141,192,247,315][quality];
+   const limit=conserve?108:[0,141,192,247,315][quality];
    living.sample(city,q,worldTime,lights,limit);
    if(photo.subject)q.add(k.figure());
    view=photo.view(k,w/h,day,rain);
@@ -235,7 +239,7 @@ export async function start(root:HTMLElement){
     here=zone;player.visit(here);hud.onZone(here);radio.follow(here,!!run.event);
     if(!data.seen.includes('district-'+zone)){data.seen.push('district-'+zone);k.e.ac_reward(k.p,56,242)}
    }
-   const limit=[0,141,192,247,315][quality];
+   const limit=conserve?108:[0,141,192,247,315][quality];
    living.sample(city,q,worldTime,lights,limit);
    if(!p.length)p=k.rider;
    const go=input.gas>0||input.pressed!==0||input.held!==0;
@@ -283,6 +287,10 @@ export async function start(root:HTMLElement){
    }
    if(show)sparks.update(sincePaint,q,smooth,k.outfit[L.trail],settings.reduced);
    radio.update(p,dt,run.event?run.state[C.reached]:0,markers.venue);
+   if(show&&quality===1){
+    view[45]=h;view[46]=shadow;
+    q.cull(view,meshes,conserve?2.5:1.15);
+   }
    if(show){hud.draw(p,view,sincePaint,fps,gfx.name,q.groups.reduce((n,b)=>n+b.n,0));sincePaint=0}
    const result=run.finish();bankChanges();
    if(result){radio.follow(here,false);menu.call(result.event,result)}
@@ -290,7 +298,7 @@ export async function start(root:HTMLElement){
   }
   if(!show)return;
   view[35]=worldTime;
-  view[44]=w;view[45]=h;view[46]=[0,512,1024,2048,3072][quality];view[47]=[0,.78,.94,1,1.25][quality];
+  view[44]=w;view[45]=h;view[46]=shadow;view[47]=[0,.78,.94,1,1.25][quality];
   configure(view,photo.active?{...settings,effects:photo.flags,exposure:photo.exposure}:settings,quality,menu.isCrew);
   gfx.draw(view,q);
   if(photo.active)photo.rendered();

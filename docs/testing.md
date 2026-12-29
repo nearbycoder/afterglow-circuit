@@ -11,6 +11,8 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
+The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
+
 ## Reproducing a ride
 
 [The pilot](../tests/lines.ts) supplies a virtual analog stick and button inputs to the actual kernel. [Approach waypoints](../tests/rides.ts) let the pilot take a ramp or route around a block. The pilot gets no position corrections, skipped gates or time extensions. Its success shows that an objective is reachable under those inputs. It does not establish that a first-time player will find the route, or that a campaign takes a particular number of hours.

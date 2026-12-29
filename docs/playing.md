@@ -61,6 +61,8 @@ Drift into a corner with Slide. At speed, press brake and Slide together for a t
 
 Start with Arcade and Standard assist. Easy gives more time and room for landings. Wide assist and automatic balance can be selected independently. Settings also provides steering response, controller dead zone, camera sensitivity, inverted tilt, rumble, contrast and reduced motion. Switch to Low if the GPU struggles. A renderer change needs a reload. High refresh displays can run uncapped.
 
+Auto graphics can lower resolution and draw fewer distant details on slow devices. The menus and prompts stay at display resolution. A fixed graphics preset overrides automatic changes. Hardware graphics acceleration is recommended.
+
 Progress lives in this browser on this site. Open **Settings → Export save** before clearing data or changing devices. Import the JSON on the other device. Preview the number of calls, chips and murals before confirming replacement. This transfers settings, rider looks, art, routes, records and splits. Large ghost recordings stay in the original browser’s IndexedDB. Session-only mode means the browser could not write local storage.
 
 The static release offers **Download city + radio** in Settings on browsers with service workers. Wait for the completion message before going offline. Bookmark the play route. The city and tracks use about 40 MB and the trailer remains online. Removing the download keeps your save. The browser can evict cached data, so keep an exported backup.

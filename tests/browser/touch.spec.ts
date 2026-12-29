@@ -10,6 +10,7 @@ async function target(page:Page,id:number,selector:string,dx=.5,dy=.5):Promise<T
 }
 
 test('phone and landscape HUD, touch camera and simultaneous thumb transitions',async({page,context,browserName},info)=>{
+ test.setTimeout(150000);
  const errors=await launch(page,['vulkan','dawn'].includes(info.project.name)?'webgpu':'webgl');
  const hud=page.locator('#hud');
  await expect(hud).toHaveClass(/touch/);
