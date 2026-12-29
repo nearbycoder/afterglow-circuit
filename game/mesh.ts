@@ -134,7 +134,7 @@ export class Queue {
 export interface Renderer {
  readonly name: string
  readonly software:boolean
- update(layer:number,sheet:HTMLCanvasElement):void
+ update(layer:number,...sheets:HTMLCanvasElement[]):void
  draw(view:Float32Array, q:Queue):void
  dispose():void
 }

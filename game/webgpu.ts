@@ -86,7 +86,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
  const smooth=gpu.createSampler({minFilter:'linear',magFilter:'linear',mipmapFilter:'linear',maxAnisotropy:8,addressModeU:'repeat',addressModeV:'repeat'});
  const shadowSampler=gpu.createSampler({compare:'less-equal',magFilter:'linear',minFilter:'linear'});
  const upload=(i:number,sheet:HTMLCanvasElement)=>{
-  const pixels=sheet.getContext('2d')!.getImageData(0,0,256,256).data;
+  const pixels=sheet.getContext('2d',{willReadFrequently:true})!.getImageData(0,0,256,256).data;
   gpu.queue.writeTexture({texture:prints,origin:[0,0,i]},pixels as Uint8ClampedArray<ArrayBuffer>,{bytesPerRow:1024},[256,256,1]);
  };
  const reduce=(start:number,count:number)=>{
@@ -176,7 +176,10 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
  const imageTarget=(view:GPUTextureView):GPURenderPassColorAttachment=>({view,clearValue:[0,0,0,0],loadOp:'clear',storeOp:'store'});
  return {
   name:'WebGPU',software:adapter.info?.isFallbackAdapter||/swiftshader|llvmpipe/i.test(adapter.info?.description||''),
-  update(layer,sheet){upload(layer,sheet);reduce(layer,1)},
+  update(layer,...tiles){
+   tiles.forEach((sheet,i)=>upload(layer+i,sheet));
+   if(tiles.length)reduce(layer,tiles.length);
+  },
   draw(view,q){
    prepare(canvas.width,canvas.height,Math.max(1,view[46]),view[49]===4?3:4);
    gpu.queue.writeBuffer(uniform,0,view.buffer as ArrayBuffer,view.byteOffset,view.byteLength);

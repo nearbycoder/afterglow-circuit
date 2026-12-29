@@ -75,6 +75,8 @@ The model bank stores attribute planes as quantized 16-bit values and delta-code
 
 [Shared WGSL](../shaders) contains the lighting, material and post-processing functions. [The build translator](../tools/glsl.mjs) handles the subset used by these functions. The vertex and fragment entry points for each API supply their own bindings. The twelve switches and quality flags are in [effects.ts](../game/effects.ts). Low detail skips screen-space occlusion and haze, reflection and bloom. The reflected scene is culled when water is outside the view. Photo mode renders only when its view changes.
 
+[Character plates](../game/faces.ts) draw four expressions per rider at 256 × 256. Initial load builds all nine texture levels for every layer. Later face, clothing and mural edits rebuild just the affected layers. WebGPU uses a single compute pass for a contiguous group. WebGL 2 uses a reusable 2D texture and copies its levels into the target slice. The staging texture and read framebuffer are released with the renderer.
+
 The city stream begins with four little-endian uint32 values, magic `0x54434741`, format 1, stamp count and shape count. Uncompressed stamps and shapes follow. The packer validates capacity and finite data. [The marker audit](../tools/audit-zones.mjs) regenerates the route lookup table and rejects buried or unsupported targets.
 
 ## Storage and audio

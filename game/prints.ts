@@ -23,7 +23,7 @@ export async function prints(){
  const sheets=Array.from({length:69},(_,i)=>{
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
-  const c=canvas.getContext('2d')!;
+  const c=canvas.getContext('2d',{willReadFrequently:i>=47})!;
   const bright=palette[i%8],dark='#14132d',ink=[0,3,6].includes(i%8)?dark:'#fff7dd';
   c.fillStyle=bright;c.fillRect(0,0,256,256);
   c.strokeStyle=ink;c.lineWidth=6;c.strokeRect(6,6,244,244);

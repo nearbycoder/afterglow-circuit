@@ -160,9 +160,9 @@ export function facePlates(out:Renderer,atlas:HTMLCanvasElement[]){
  return (look:Uint32Array)=>{
   const key=[look[L.person],look[L.expression],look[L.eyes],look[L.skin]].join('/');
   if(previous===key)return;
-  for(let i=0;i<4;i++){
-   const face=atlas[portraits+i];inkFace(face,look,i);out.update(portraits+i,face);
-  }
+  const frames=atlas.slice(portraits,portraits+4);
+  frames.forEach((face,i)=>inkFace(face,look,i));
+  out.update(portraits,...frames);
   previous=key;
  };
 }

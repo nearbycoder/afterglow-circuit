@@ -54,6 +54,31 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
  if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+ // WebGL regenerates every layer of an array on generateMipmap.
+ // Keep one 2D staging texture for edits, and copy just its nine levels
+ // to the changed slice. The original atlas stays bound on unit zero.
+ const edit=gl.createTexture(),read=gl.createFramebuffer();
+ gl.bindTexture(gl.TEXTURE_2D,edit);
+ gl.texStorage2D(gl.TEXTURE_2D,9,gl.RGBA8,256,256);
+ gl.bindTexture(gl.TEXTURE_2D,null);
+ const update=(layer:number,...tiles:HTMLCanvasElement[])=>{
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);
+  gl.bindTexture(gl.TEXTURE_2D,edit);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,read);
+  for(const tile of tiles){
+   gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,tile);
+   gl.generateMipmap(gl.TEXTURE_2D);
+   for(let mip=0;mip<=8;mip++){
+    const size=256>>mip;
+    gl.framebufferTexture2D(gl.READ_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,edit,mip);
+    gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY,mip,0,0,layer,0,0,size,size);
+   }
+   layer++;
+  }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
+  gl.bindTexture(gl.TEXTURE_2D,null);
+ };
  const variant=(src:string,name:string)=>src.replace('#version 300 es','#version 300 es\n#define '+name);
  const mirror=program(gl,variant(meshVertex,'REFLECT'),variant(meshFragment,'REFLECT'));
  const lighting=program(gl,postVertex,variant(postFragment,'AIR'));
@@ -120,7 +145,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  return {
   name:'WebGL 2',
   software:!!ext&&/swiftshader|llvmpipe|software/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)),
-  update(layer,sheet){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,atlas);upload(sheet,layer);gl.generateMipmap(gl.TEXTURE_2D_ARRAY)},
+  update,
   draw(view,q){
    const w=canvas.width,h=canvas.height,shadow=Math.max(view[46],1);
    const bright=on(view,bloomPass),volume=on(view,lightPass),reflect=on(view,mirrorPass);
@@ -173,7 +198,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
    for(const p of [opaque,depth,mirror,post,lighting,glow,across,down,edges])gl.deleteProgram(p);
    gl.deleteBuffer(matrices);
    geom.forEach(g=>{gl.deleteBuffer(g.instances);gl.deleteBuffer(g.v);gl.deleteBuffer(g.e);gl.deleteVertexArray(g.vao)});
-   gl.deleteTexture(atlas);
+   gl.deleteTexture(edit);gl.deleteFramebuffer(read);gl.deleteTexture(atlas);
    for(const out of surfaces){gl.deleteTexture(out.color);gl.deleteTexture(out.z);gl.deleteFramebuffer(out.fbo)}
   }
  };

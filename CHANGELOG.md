@@ -33,6 +33,7 @@
 
 ### Engine and tools
 
+- Switching skaters and applying prints now rebuilds only the affected texture layers. WebGPU updates all four expressions in one pass.
 - Pinned Blood and Bloodshot builds, WebAssembly and native Linux simulation, WebGPU and WebGL 2 rendering.
 - Articulated skating poses, individually sculpted hair and streetwear pieces, painted facial details and an outfit turntable.
 - A 126-part GLB kit, compressed level-of-detail bank, generated material maps, district compiler and local Workshop.
