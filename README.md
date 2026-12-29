@@ -2,7 +2,7 @@
 
 [![Juno Reyes above Prism Bay](website/public/og.png)](https://nearbycoder.github.io/afterglow-circuit/play/)
 
-**[Play in your browser](https://nearbycoder.github.io/afterglow-circuit/play/)** · [Watch the trailer](https://nearbycoder.github.io/afterglow-circuit/film/ride.mp4) · [Meet the crew](https://nearbycoder.github.io/afterglow-circuit/) · [Field guide](docs/playing.md) · [Contribute](CONTRIBUTING.md)
+**[Play in your browser](https://nearbycoder.github.io/afterglow-circuit/play/)** · [Watch the trailer](https://nearbycoder.github.io/afterglow-circuit/film/ride.mp4) · [See the controls](https://nearbycoder.github.io/afterglow-circuit/#controls) · [Meet the crew](https://nearbycoder.github.io/afterglow-circuit/) · [Field guide](docs/playing.md) · [Contribute](CONTRIBUTING.md)
 
 The city put a price on sitting in the square. Night Shift is throwing a free festival there. Get the lights back on, deliver a bag of pastries and find the quickest line across the harbor.
 

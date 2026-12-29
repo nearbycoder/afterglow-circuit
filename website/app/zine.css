@@ -341,3 +341,44 @@ footer small {grid-column:1/-1;border-top:1px solid #ffffff45;padding:2em 0 0;co
  .reelHead span,.reelFoot span {display:none}
  .reelFoot button {background:var(--ink)}
 }
+
+/* The controls film shares one player with the trailer. Reserve space for the
+   native scrub bar and keep the four chapter targets off the video. */
+.cinema {container-type:inline-size;position:relative;background:var(--ink)}
+.cinema video {display:block}
+.cinema .reelHead {display:flex;position:static;width:100%;padding:6px 12px;gap:10px}
+.cinema .filmGuide,.cinema .filmTune {display:inline-flex;align-items:center;gap:.4em}
+.filmGuide {margin-right:auto}
+.filmTune {color:#c6cae2;font-size:.88em}
+.cinema kbd {display:inline-grid;place-items:center;margin-left:.45em;padding:0 .33em;min-width:1.5em;height:1.5em;background:var(--white);color:#131328;border-radius:3px;font:800 italic 1em/1 var(--head)}
+.cinema kbd:first-child {margin:0}
+.filmGuide :is(.keyA,.keyY) {border-radius:50%;background:#98fb4c}
+.filmGuide .keyY {background:var(--electric)}
+.chapters {display:flex;align-items:center;gap:6px;padding:9px 16px 10px;font:italic 800 clamp(16px,2cqw,24px)/1 var(--head)}
+.chapters kbd {display:none;background:#262736;color:#fff;outline:1px solid #818597;border-radius:6px 6px 2px 2px;margin:0 .25em}
+.padMode .chapters kbd {display:grid}
+.chapters button {flex:1 1 0;display:flex;gap:.42em;justify-content:center;align-items:center;min-height:44px;padding:.28em .1em;text-transform:uppercase;background:#222235;transform:skew(-7deg);transition:background-color .12s,color .12s}
+.chapters :is(svg,span,strong) {transform:skew(7deg);font-weight:800}
+.chapters :is(span,strong) {white-space:nowrap}
+.chapters strong {display:none}
+.chapters button:hover {background:#393a54}
+.chapters button[aria-pressed=true] {background:var(--electric);color:var(--ink)}
+.reelDownload {background:var(--ink);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:.5em 1em}
+@container (max-width:810px){
+ .chapters span {display:none}
+ .chapters strong {display:block}
+}
+@container (max-width:580px){
+ .cinema .filmTune,.padMode .chapters kbd {display:none}
+ .cinema .reelHead {font-size:clamp(13px,4.3cqw,18px);gap:3px;padding-inline:9px 3px}
+ .chapters {padding-inline:10px;gap:4px;font-size:clamp(13px,3.85cqw,17px)}
+ .chapters button {flex-direction:column;gap:3px;min-height:51px}
+}
+@media(max-height:574px) and (orientation:landscape){
+ .projector.cinema {width:min(100vw, max(490px,(100dvh - 100px)*16/9))}
+ .cinema video {height:calc(100dvh - 100px);object-fit:contain}
+ .cinema .reelHead {height:46px;padding-block:0}
+ .chapters {padding-block:4px 6px}
+ .chapters button {flex-direction:row;min-height:44px}
+ .chapters svg {display:none}
+}

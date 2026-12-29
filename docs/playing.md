@@ -18,6 +18,8 @@ A red balance warning is a good time to jump out. Repeating the same trick pays 
 
 ## Controls
 
+[Watch three ways to skate](https://nearbycoder.github.io/afterglow-circuit/#controls) or select **Watch trailer** on the cover. The buttons under the movie jump to Juno’s keyboard and mouse run, Nix on the Xbox layout and Dani using two thumbs. Press LB or RB to change chapters, A to play or pause, left or right to seek three seconds and B to close. The browser player has English captions.
+
 The prompts follow the active input. On the home page use A for Play now, Y for the trailer, X for sound and B to return to Play now. A held launch button waits for release before it can jump or open a menu. Press a controller button after connecting it so the browser can expose the gamepad. The on-screen layout uses standard Xbox-style letters, shoulder names and stick icons. Vibration depends on the browser and hardware.
 
 You can steer with a stick and look around with the mouse at the same time. A held key takes over just its own axis. For example, hold S to brake while pushing the stick forward, then release S to skate on. A held button stays down without retriggering if the prompts change.

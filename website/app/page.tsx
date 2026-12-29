@@ -18,6 +18,7 @@ export default function Home(){
  useHandset();
  useEffect(()=>{
   document.querySelector('main')!.setAttribute('data-ready','');
+  if(location.hash==='#controls')select({type:'trailer',controls:true});
   const sections=links.map(([,id])=>document.getElementById(id)!);
   const update=()=>{
    const line=Math.max(innerHeight*.27,116);
@@ -38,7 +39,12 @@ export default function Home(){
   if(resume.current)radio.audio.current!.pause();
   select(p);
  };
- const close=()=>{select(null);if(resume.current)radio.tune(radio.id);resume.current=false};
+ const close=()=>{
+  select(null);
+  if(location.hash==='#controls')history.replaceState(history.state,'',location.pathname+location.search);
+  if(resume.current)radio.tune(radio.id);
+  resume.current=false;
+ };
  return <main>
    {radio.meter}
    <header className="mast">

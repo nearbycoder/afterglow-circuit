@@ -113,6 +113,8 @@ To test a local Workshop, leave `npm run workshop` running and run `node tests/w
 
 [Mouse controls](../tests/browser/mouse.spec.ts) holds a drag across a middle click, checks steering on both sides of the jump and exercises pointer lock when available. The test also simulates a denied request and checks that keyboard input still works.
 
+[Controls film](../tests/browser/clips.spec.ts) opens the trailer with Y, selects each run with the controller bumpers and seeks backward across a chapter boundary. Direct links also run through a phone-sized tap check, six caption cues and the small-screen layout in both orientations. The trailer by itself must never request the controls film.
+
 [Two-player exchange](../tests/browser/exchange.spec.ts) transfers a custom route through the actual download and file picker, replaces the active save with confirmation, keeps a line by touch and runs a rematch with an emulated Xbox pad.
 
 ## Profiling

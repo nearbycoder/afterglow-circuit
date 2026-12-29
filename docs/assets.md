@@ -50,3 +50,7 @@ bash tools/movie.sh
 ```
 
 The first command writes a single preview. The last renders 120 Bloodshot frames, then 1,920 frames of play, and mixes the original music and titles into MP4 and WebM. The intermediate frames use several gigabytes and depend on your GPU. Pass `workshop`, `shoot`, `mix` or `webm` to the movie script to isolate a stage. Check [the timing file](../website/public/film/ride.vtt) after any editorial change. Review screen text, sound levels and both encodes before replacing published media.
+
+[Three ways to skate](../tools/controls.mjs) sends scripted keyboard and mouse events, standard controller samples and Chromium multi-touch events to the regular game. Each captured frame advances the display clock by 1/60 second. Use the [performance tests](testing.md#profiling) for real-time measurements.
+
+Run `bash tools/controls.sh` with the same site and Chromium setup. The `shoot` stage writes 480 keyboard, 450 Xbox layout and 524 touch frames. The `mix` stage cuts the three runs at 8 and 15.5 seconds and crossfades Sunskip, Pixel Punch and Chain Wake. It writes an H.264 version at 60 fps and a VP9 fallback at 30 fps. Keep the [chapter starts](../website/app/movies.tsx), [English captions](../website/public/film/controls.vtt) and forced keyframes in the [encoder](../tools/controls.sh) together.

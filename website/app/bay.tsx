@@ -1,6 +1,7 @@
 'use client';
 import {useState, useRef, useEffect, type CSSProperties} from 'react';
 import {ArrowLeft,ArrowRight,ArrowUpRight,Compass,Expand,Map as MapIcon,MapPin,Camera,X} from 'lucide-react';
+import {Movies} from './movies';
 import {districts} from '@/lib/catalog';
 import {base,play,two,wrap} from '@/lib/root';
 
@@ -23,7 +24,7 @@ const places=[
  'Nix jumps between the rails at Platform Zero.',
  'Yara catches the rising curve of a suspension cable.'
 ];
-type Panel={type:'district'|'ride',index:number}|{type:'trailer'};
+type Panel={type:'district'|'ride',index:number}|{type:'trailer',controls?:boolean};
 export type Show=(item:Panel)=>void;
 function path(type:string,i:number,small=false){
  return base+'stills/'+type+'-'+i+(small?'-sm':'')+'.webp';
@@ -100,28 +101,23 @@ export function Lightbox({panel,close}:{panel:Panel,close:()=>void}){
  const [i,set]=useState(film?0:panel.index);
  const n=panel.type==='ride'?shots.length:districts.length;
  const step=(dir:number)=>set(id=>wrap(id+dir,n));
- const [failed,fault]=useState(false);
  const alt=panel.type==='ride'?shots[i][0]:places[i];
  useEffect(()=>{
   const el=ref.current!;
   el.showModal();
-  const video=el.querySelector('video');
-  if(video)void video.play().catch(()=>{});
-  return ()=>{video?.pause();el.close()};
+  return ()=>el.close();
  },[]);
- return <dialog ref={ref} className="lightbox" aria-label={film?'Gameplay trailer':'Screenshots'}
+ return <dialog ref={ref} className="lightbox" aria-label={film?'Gameplay videos':'Screenshots'}
   onClick={e=>{if(e.target===ref.current)close()}} onCancel={e=>{e.preventDefault();close()}}
   onKeyDown={e=>{if(!film&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowRight'?1:-1)}}}>
-  <div className="projector">
-   <div className="reelHead"><span>{film?'Afterglow Circuit   /   Gameplay trailer':panel.type==='ride'?shots[i][1]:districts[i].name}</span>
-    <button data-close aria-label="Close viewer" onClick={close}><X/></button>
-   </div>
-   {film?<video controls playsInline preload="metadata" onError={()=>fault(true)} poster={path('ride',7)}>
-    <source src={base+'film/ride.mp4'} type="video/mp4"/>
-    <source src={base+'film/ride.webm'} type="video/webm"/>
-    <track kind="captions" label="English" srcLang="en" src={base+'film/ride.vtt'}/>
-   </video>:<img src={path(panel.type,i)} alt={alt}/>}
-   <div className="reelFoot">{film?failed?<a href={base+'film/ride.mp4'}>Download the trailer</a>:<span>On the stereo &nbsp; / &nbsp; Sunskip</span>:<><span>{two(i)} &nbsp; / &nbsp; {two(n-1)}</span><Step onStep={step} label="screenshot"/></>}</div>
+  <div className={film?'projector cinema':'projector'}>
+   {film?<Movies controls={!!panel.controls} close={close}/>:<>
+    <div className="reelHead"><span>{panel.type==='ride'?shots[i][1]:districts[i].name}</span>
+     <button data-close aria-label="Close viewer" onClick={close}><X/></button>
+    </div>
+    <img src={path(panel.type,i)} alt={alt}/>
+    <div className="reelFoot"><span>{two(i)} &nbsp; / &nbsp; {two(n-1)}</span><Step onStep={step} label="screenshot"/></div>
+   </>}
   </div>
  </dialog>
 }

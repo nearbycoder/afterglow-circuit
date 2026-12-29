@@ -57,8 +57,14 @@ export function useHandset(){
    if(dialog){
     const video=dialog.querySelector('video');
     if(video){
+     if(clicked(Button.RB)||clicked(Button.LB)){
+      const clips=[...dialog.querySelectorAll<HTMLButtonElement>('[data-chapter]')];
+      const i=clips.findIndex(el=>el.getAttribute('aria-pressed')==='true');
+      if(i>=0)clips[(i+clips.length+(clicked(Button.RB)?1:-1))%clips.length].click();
+      return;
+     }
      if(clicked(Button.A))video.paused?void video.play().catch(()=>{}):video.pause();
-     if(s.dx)video.currentTime=Math.max(0,video.currentTime+s.dx*3);
+     if(s.dx&&video.readyState)video.currentTime=Math.max(0,Math.min(video.duration,video.currentTime+s.dx*3));
     }else if(s.dx||clicked(Button.RB)||clicked(Button.LB)){
      dialog.querySelector<HTMLButtonElement>(s.dx<0||clicked(Button.LB)?'[data-prev]':'[data-next]')?.click();
     }else if(clicked(Button.A))activate(dialog);
