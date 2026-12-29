@@ -80,6 +80,7 @@ export class PadReader {
  moved=false;
  unplugged=false;
  dead=.15;
+ private origin=emptyPad();
  poll(pads:readonly(Gamepad|null)[],dt:number){
   this.unplugged=this.active&&!pads.some(p=>p?.connected&&p.index===this.value.id);
   let pad:Gamepad|undefined,score=-1;
@@ -113,10 +114,15 @@ export class PadReader {
    this.repeat=this.direction===dir?.094:.317;
   }
   this.direction=dir;
-  const change=Math.max(Math.abs(last.x-left.x),Math.abs(last.y-left.y),Math.abs(last.rx-right.x),Math.abs(last.ry-right.y));
-  this.moved=!!edge||(change>.026&&Math.max(Math.hypot(left.x,left.y),Math.hypot(right.x,right.y))>.055);
+  // Measure intent from the last deliberate movement. At 144+ Hz a slow
+  // push can cross the entire stick without a large single-frame delta.
+  const origin=last.id===pad.index?this.origin:last;
+  const change=Math.max(Math.abs(origin.x-left.x),Math.abs(origin.y-left.y),Math.abs(origin.rx-right.x),Math.abs(origin.ry-right.y));
+  const strength=Math.max(Math.hypot(left.x,left.y),Math.hypot(right.x,right.y));
+  this.moved=!!edge||change>.046&&strength>.055;
   this.value={id:pad.index,bits,edge,released:last.bits&~bits,x:left.x,y:left.y,rx:right.x,ry:right.y,
    lt:pad.buttons[6]?.value??0,rt:pad.buttons[7]?.value??0,dx,dy,dt};
+  if(this.moved||strength<.02||pad.index!==origin.id)this.origin=this.value;
   return pad;
  }
 }

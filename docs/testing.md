@@ -49,7 +49,7 @@ The static test command starts its own loopback host on port 4174 and closes it 
 | `vulkan` | Chromium WebGPU on a GPU with native Vulkan support |
 | `dawn` | Chromium WebGPU via software Vulkan where available |
 
-The browser suite exercises first launch, movement, Xbox prompts, swapping keys and buttons across reloads, menus, hot swap and disconnect, a recorded ghost, mouse controls, touch chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
+The browser suite exercises first launch, movement, Xbox prompts, swapping keys and buttons across reloads, menus, hot swap and disconnect, a recorded ghost, wheel and controller zoom, slow stick motion, touch pinch and button chords and HUD sizes, the wardrobe, gallery, soundtrack, captions, photo export, lighting switches, backups and offline play. Test gamepads implement the browser Gamepad API. Multi-contact gestures use Chromium touch events. These tests do not measure real joystick wear, vibration, hand reach or hardware touch latency.
 
 To test a local Workshop, leave `npm run workshop` running and run `node tests/workshop.mjs` in another terminal. A native Vulkan device is the default for the capture harness. Add `AC_SOFTWARE=1` for software rendering. The check selects a boot, loads all seven layouts, places a launch ramp, steps a ride, exercises undo and redo, then validates the exported collider with another instance of the Wasm kernel.
 

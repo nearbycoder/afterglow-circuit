@@ -57,6 +57,7 @@ export function instructions(layout:Layout){
   ['Push / brake',layout.key('push')+' / '+layout.key('brake'),glyph(Button.LS)+' ↑ ↓','Stick ↑ ↓'],
   ['Carve & balance',layout.key('left')+' / '+layout.key('right'),glyph(Button.LS)+' ← →','Stick ← →'],
   ['Look around','Right drag',glyph(Button.RS),'Swipe'],
+  ['Camera distance','Scroll',glyph(Button.View)+' + '+glyph(Button.RS)+' ↕','Pinch'],
   action('jump','Jump twice / kick off'),
   action('boost','Boost with Flow'),action('slide','Drift / slide'),action('manual','Manual'),
   ['Quick 180',layout.key('brake')+' + '+layout.key('slide'),glyph(Button.LS)+' ↓ + '+glyph(layout.pad('slide')),'Stick ↓ + Slide'],
@@ -75,7 +76,7 @@ export function instructions(layout:Layout){
  ${b('remap','Remap controls ↗','remap-link')}
  <h3>Keyboard & mouse</h3>
  <p>Left drag to steer, middle click to jump and scroll to zoom. Arrow keys also skate. Use H for this guide, O for photo mode, N to mute, U for Routes, B to hide the HUD and F3 for telemetry.</p>
- <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
+ <h3>Touch</h3><p>Keep one thumb on the stick. Slide the other from Jump onto any trick. Swipe the open street to look around. Pinch with two fingers to zoom. Enable auto-push in Settings to keep skating after a forward nudge. Pull back to brake.</p>
  </div><div><h3>Xbox controls</h3>${padDiagram(layout)}
  <p>Use ${glyph(layout.pad('grind'))} for extra rail assist and ${glyph(layout.pad('reset'))} to retry. Use the bumpers to change tabs. Move through menus with the D-pad, then press A to select or B to go back.</p>
  <h3>Trick book</h3><p>Tap a trick at takeoff or in the air. Hold a direction as you tap for a variation. Finish a rotation before landing. Try the same buttons on a rail or a wall.</p>

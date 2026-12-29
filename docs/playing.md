@@ -20,7 +20,7 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 | --- | --- | --- | --- |
 | Skate and steer | WASD or arrows, drag left mouse to aim | Left stick | Stick |
 | Orbit and tilt | Right drag | Right stick | Drag the street |
-| Change distance | Wheel | Use field of view in Settings | Use field of view in Settings |
+| Change distance | Wheel | Hold View and move the right stick up or down | Pinch on the street |
 | Jump, double jump, wall kick | Space or middle button | A | Jump |
 | Grab | J, Z or 1 | X | Grab |
 | Spin | K, X or 2 | B | Spin |
@@ -34,7 +34,7 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 | Remix / sketchbook | E | D-pad up | Remix |
 | Next call | Enter | D-pad down | Job card |
 | Place a gate while recording | P | D-pad down | + Gate |
-| Map | M | View | Minimap |
+| Map | M | Tap View | Minimap |
 | Reset / retry | R | RS click | Reset |
 | Music | [ and ] to change, N to mute | D-pad left / right | Radio in Settings |
 | Menu | Esc or Tab | Menu | Menu |
@@ -43,7 +43,7 @@ Use **Settings → Remap controls** or **Help → Remap controls** to change ska
 
 **Gamepad menus** use the D-pad or left stick to move focus, A to choose, B to return and the bumpers to cycle pages. Right stick aims on the map and in the art editor. RT draws a mark, LT slows the cursor, X undoes and Y saves. Photo mode uses RS to orbit, the triggers for the lens, X to capture and Y to hide controls. Use a keyboard or the operating system’s picker for external files.
 
-**Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
+**Touch** supports multiple contacts. Keep one thumb steering, press Jump with the other and slide onto a trick before lifting. Drag elsewhere for the camera. Pinch on the street to change distance. These gestures also work in photo mode. Settings can move the joystick to the right, change button size and opacity, or let the skater keep pushing after a forward nudge. Pull down to brake. In a narrow viewport the controls rearrange around the rider. Landscape provides more room for two hands.
 
 ## Getting around
 

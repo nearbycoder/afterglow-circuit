@@ -116,12 +116,27 @@ export class HUD{
   const run=this.hints.run,a=run.event,d=this.touch?'touch':this.input.device;
   const layout=this.input.layout;
   const key=(name:Binding)=>layout.prompt(name,d);
+  if(this.input.changingDistance){
+   const icon=this.input.gamepad?glyph(Button.RS)+' ↕   ':'';
+   return icon+'Follow distance   '+(4.85+this.input.zoom).toFixed(2)+' m';
+  }
   if(this.touch){
    if(!run.player.settings.hints)return '';
    if(run.pending)return 'Push the stick up to start';
    if(p[R.mode]===6)return 'Tap Jump to pull up';
    if(a&&run.guide&&run.approach()&&p[R.speed]<2)return run.guide.note;
-   if(!a&&!this.hints.tracing&&this.hints.near<0&&this.hintTime<5)return p[R.speed]<.5?'Stick up to skate   •   Swipe to look':'Slide from Jump to a trick';
+   if(this.hints.near>=0)return 'Tap Remix to light this wall';
+   if(this.hints.tracing)return 'Tap + Gate to mark your route';
+   if(a?.kind===8)return 'Jump on the pulse';
+   if(a?.goal===3&&p[R.mode]!==4)return 'Hold Manual   •   Steer to balance';
+   if(a?.goal===4&&p[R.mode]!==3)return 'Jump along a wall to ride it';
+   if(a?.goal===5)return 'Hold Slide while moving';
+   if(a?.goal===7)return 'Build Flow   •   Hold Boost';
+   if((a?.goal===2||a?.goal===14)&&p[R.mode]!==2)return 'Hold Grind near a rail';
+   if(a?.goal===8&&p[R.mode]!==4)return 'Hold Manual to link tricks';
+   if(a?.goal===9)return 'Slide from Jump to a trick';
+   if(!a&&this.hintTime<5)return p[R.speed]<.5?'Stick up to skate   •   Swipe to look':'Slide from Jump to a trick';
+   if(!a&&this.hintTime<10)return 'Swipe to look   •   Pinch to zoom';
    return '';
   }
   if(this.hints.near>=0)return key('remix')+' Remix wall '+label(this.hints.near+1);
@@ -132,6 +147,9 @@ export class HUD{
   if(run.guide&&run.approach()&&(p[R.speed]<2||run.state[C.elapsed]-run.state[C.last_touch]<6))return run.guide.note;
   if(a?.kind===8)return key('jump')+' Jump on the pulse';
   if(a?.goal===3)return key('manual')+' Hold for manual    '+(d==='xbox'?layout.movement(d):layout.direction('left')+' '+layout.direction('right'))+' Balance';
+  if(a?.goal===4&&p[R.mode]!==3)return key('jump')+' Jump along a wall to ride it';
+  if(a?.goal===8&&p[R.mode]!==4)return key('manual')+' Hold to link tricks on the ground';
+  if(a?.goal===9)return key('jump')+' Jump   '+key('grab')+' Grab   '+key('flip')+' Flip';
   if(a?.goal===7)return 'Build Flow, then hold '+key('boost')+' to boost';
   if(a?.goal===2||a?.goal===14)return 'Land on a rail   •   Hold '+key('grind')+' for assist';
   if(a?.goal===5)return key('slide')+' Hold to slide';
@@ -219,6 +237,6 @@ export class HUD{
   if(hint!==this.state){f.hint.innerHTML=hint;this.state=hint}
   f.hint.hidden=!hint;
   f.stats.hidden=!this.profile;
-  if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]}`);
+  if(this.profile)set(f.stats,`${device}  /  ${fps} fps • ${count} instances • ${this.atlas.city.zones.size} districts\nx ${p[R.x].toFixed(2)} y ${p[R.y].toFixed(2)} z ${p[R.z].toFixed(2)}  θ ${p[R.yaw].toFixed(2)} • ${run.k.count} shapes\nvy ${p[R.vy].toFixed(1)} • phase ${p[R.mode]} • coyote ${p[R.coyote].toFixed(2)} • chain ${p[R.chain]} • cam ${(4.85+this.input.zoom).toFixed(2)} m`);
  }
 }

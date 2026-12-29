@@ -17,6 +17,13 @@ test('Xbox input, focus, right stick, map, studio, chapter, safe unplug and hand
  await expect(hud).toHaveAttribute('data-device','xbox');
  await expect(page.locator('#hint .xb-A')).toBeVisible();
  await capture('hint');
+ await sample([B.View],[0,0,0,-1],6);
+ await expect(page.locator('#hint')).toContainText('Follow distance');
+ await expect(page.locator('#hint .xb-RS')).toBeVisible();
+ await sample();await expect(pause).toBeHidden();
+ await sample([B.View],[0,0,0,1],6);
+ await expect(page.locator('#hint')).toContainText('Follow distance');
+ await sample();await expect(pause).toBeHidden();
  await tap(B.Menu);await pane('Ride');
  await expect(page.locator('.pad-guide .xb-B')).toBeVisible();
  await expect(page.locator('.menu-body [data-act="resume"]')).toBeFocused();
@@ -88,7 +95,8 @@ test('mouse steering, free look, middle jump, focus-safe keyboard and alternate 
  await expect(page.locator('#stats')).toBeVisible();
  const first=await heading();await drag('right');expect(await heading()).toBe(first);
  await drag('left');await expect.poll(heading).toBeGreaterThan(first+.35);
- await page.mouse.wheel(0,220);await page.mouse.click(410,285,{button:'middle'});
+ await page.mouse.wheel(0,220);await expect(page.locator('#stats')).toContainText('cam 5.30 m');
+ await page.mouse.click(410,285,{button:'middle'});
  await expect(page.locator('#style')).toHaveText('Air');
  await page.keyboard.press('z');await expect(page.locator('#move')).toContainText(/grab/i);
  await page.keyboard.press('Escape');

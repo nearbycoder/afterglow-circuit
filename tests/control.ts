@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {R,R0} from '../game/schema';
 import {Playback,FrameGate} from '../game/playback';
 import {Action,Button,controls,button,PadReader,bindings,stick,padBits,padCommand} from '../game/bindings';
+import {CameraGesture} from '../game/gesture';
 import {IntentQueue} from '../game/intent';
 import {engine} from './bench';
 const eps=(a:number,b:number,t=.0001)=>assert.ok(Math.abs(a-b)<t,`${a} ≠ ${b}`);
@@ -53,6 +54,38 @@ assert.ok(button(poll(device(2,[],[],.23)).bits,Button.RT));
 assert.ok(button(poll(device(2,[],[],.17)).released,Button.RT));
 assert.equal(poll(idle).bits,0);assert.ok(reader.unplugged);
 poll(null);assert.equal(reader.active,false);
+// A stick moved gently over 2 s must register at high poll rates. A
+// controller held still afterwards must leave the keyboard in control.
+for(const hz of [60,120,165,240]){
+ const test=new PadReader();
+ let first=2;
+ for(let i=0;i<=hz*2;i++){
+  const amount=i/(hz*2);
+  test.poll([device(0,[0,-amount])],1/hz);
+  if(test.moved)first=Math.min(amount,first);
+ }
+ assert.ok(first>.15&&first<.27,'slow push lost at '+hz+' Hz');
+ for(let i=0;i<20;i++){
+  test.poll([device(0,[.005*(i%2),-.998])],1/hz);
+  assert.equal(test.moved,false,'held stick stole focus');
+ }
+}
+const gesture=new CameraGesture();
+const at=(pointerId:number,clientX:number,clientY=40,pointerType='touch')=>({pointerId,clientX,clientY,pointerType});
+assert.ok(gesture.begin(at(1,50)));
+assert.deepEqual(gesture.move(at(1,56,44)),{x:6,y:4,zoom:0});
+assert.equal(gesture.begin(at(2,130,44,'mouse')),false);
+assert.ok(gesture.begin(at(3,156,44)));
+assert.equal(gesture.begin(at(4,250)),false);
+const inward=gesture.move(at(3,206,44))!;
+const outward=gesture.move(at(1,6,44))!;
+eps(inward.zoom+outward.zoom,-Math.log(2));
+assert.equal(inward.x,0);assert.equal(outward.y,0);
+gesture.end(1);
+assert.deepEqual(gesture.move(at(3,210,50)),{x:4,y:6,zoom:0});
+gesture.end(1);assert.ok(gesture.active);gesture.end(3);assert.equal(gesture.active,false);
+assert.ok(gesture.begin(at(1,50)));assert.ok(gesture.begin(at(2,50)));assert.equal(gesture.move(at(1,50))?.zoom,0);
+gesture.clear();assert.ok(!gesture.active&&!gesture.pinching);
 const probe=new Playback(),a=Float32Array.from(R0);
 a[R.x]=2;a[R.yaw]=Math.PI-.12;probe.capture(a);
 a[R.x]=3;a[R.yaw]=-Math.PI+.12;

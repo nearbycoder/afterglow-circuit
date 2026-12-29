@@ -77,6 +77,14 @@ test('phone and landscape HUD, touch camera and simultaneous thumb transitions',
   await expect(page.locator('#speed')).toHaveText('0');
   await send('touchCancel');
   await expect(page.locator('#stick')).not.toHaveClass(/engaged/);
+  const left={id:7,x:368,y:188},right={id:8,x:452,y:188};
+  await send('touchStart',left);
+  await send('touchStart',left,right);
+  await expect(page.locator('#hint')).toContainText('Follow distance');
+  await send('touchMove',{...left,x:316},{...right,x:556});
+  await expect(page.locator('#hint')).toContainText('3.35 m');
+  await send('touchEnd');
+  await expect(page.locator('#hint')).not.toContainText('Follow distance');
   await driver.detach();
  }else{
   await page.locator(jump).tap();await expect(page.locator('#style')).toHaveText('Air');

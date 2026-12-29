@@ -1,4 +1,5 @@
 import {Button,button,promptRow,type PadState} from './bindings';
+import {CameraGesture} from './gesture';
 import {nav} from './navigation';
 import { R } from './schema';
 import {clamp,type Chase} from './camera';
@@ -14,7 +15,7 @@ export class Photo {
  panel=document.createElement('section');
  yaw=0;pitch=.1;range=4.5;fov=55;lift=1;pan=0;weather=0;exposure=100;flags=4095;
  subject=true;snap=false;
- pointer=-1;lastX=0;lastY=0;
+ private gesture=new CameraGesture();
  constructor(readonly hud:HUD,readonly chase:Chase,signal:AbortSignal){
   const panel=this.panel;
   panel.id='photo';panel.hidden=true;panel.setAttribute('aria-label','Photo mode');hud.host.append(panel);
@@ -22,14 +23,16 @@ export class Photo {
   canvas.addEventListener('pointerdown',e=>{
    if(!this.active)return;
    if(this.panel.hidden&&e.pointerType==='touch'){this.toggle();return}
-   this.pointer=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY;
+   if(!this.gesture.begin(e))return;
    canvas.setPointerCapture(e.pointerId);canvas.focus();
   },{signal});
-  canvas.addEventListener('lostpointercapture',()=>{this.pointer=-1},{signal});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(ev,e=>this.gesture.end(e.pointerId),{signal});
   canvas.addEventListener('pointermove',e=>{
-   if(!this.active||e.pointerId!==this.pointer)return;
-   const dx=(e.clientX-this.lastX)/canvas.clientWidth,dy=(e.clientY-this.lastY)/canvas.clientHeight;
-   this.lastX=e.clientX;this.lastY=e.clientY;
+   if(!this.active)return;
+   const drag=this.gesture.move(e);
+   if(!drag)return;
+   if(this.gesture.pinching){this.range=clamp(this.range*Math.exp(drag.zoom),.75,45);this.sync();return}
+   const dx=drag.x/canvas.clientWidth,dy=drag.y/canvas.clientHeight;
    if(e.buttons&2||e.shiftKey){
     this.pan=clamp(this.pan-dx*this.range*1.4,-12,12);
     this.lift=clamp(this.lift+dy*this.range,-1.5,15);this.sync();
@@ -68,7 +71,7 @@ export class Photo {
  }
  open(){
   const panel=this.panel,h=this.hud,p=h.hints.run.player;
-  h.radio.pause(true);h.input.clear();h.el.hidden=true;
+  h.radio.pause(true);h.input.clear();this.gesture.clear();h.el.hidden=true;
   this.active=this.dirty=true;this.subject=true;this.snap=false;
   this.range=clamp(this.chase.arm,.9,14);this.yaw=this.chase.yaw+this.chase.bias;this.pitch=.16;
   this.pan=0;this.fov=Math.min(61,p.settings.fov);this.lift=1.1;
@@ -103,7 +106,7 @@ export class Photo {
   }
  }
  exit(){
-  this.active=false;this.panel.hidden=true;this.snap=false;this.pointer=-1;
+  this.active=false;this.panel.hidden=true;this.snap=false;this.gesture.clear();
   const h=this.hud;h.el.hidden=h.hide;h.radio.pause(false);h.input.clear();
   h.input.canvas.focus({preventScroll:true});
  }
@@ -111,7 +114,7 @@ export class Photo {
   const slot=this.panel.querySelector<HTMLElement>('[role=status]');
   if(!slot||!this.active)return;
   if(this.hud.input.gamepad)slot.innerHTML=promptRow(Button.RS,'Orbit')+promptRow(Button.LT,'Out')+promptRow(Button.RT,'In')+promptRow(Button.X,'Save')+promptRow(Button.Y,'Hide')+promptRow(Button.B,'Back');
-  else slot.textContent=this.hud.input.device==='touch'?'Swipe to orbit. Tap to restore hidden controls.':'Drag to orbit  /  Scroll to zoom  /  B hides controls';
+  else slot.textContent=this.hud.input.device==='touch'?'Swipe to orbit. Pinch to zoom. Tap to show controls.':'Drag to orbit  /  Scroll to zoom  /  B hides controls';
  }
  navigate(s:PadState){
   if(button(s.edge,Button.B)||button(s.edge,Button.Menu)){this.exit();return}

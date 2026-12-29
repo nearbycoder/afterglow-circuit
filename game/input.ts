@@ -1,4 +1,5 @@
 import {Layout} from './layout';
+import {CameraGesture} from './gesture';
 import {IntentQueue} from './intent';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
@@ -23,7 +24,12 @@ export class Input {
  orbit=0;tilt=0;orbitTime=0;
  zoom=0;
  joyX=0;joyY=0;
- pointer=-1;stickId=-1;
+ stickId=-1;
+ private gesture=new CameraGesture();
+ private viewHeld=false;
+ private viewAdjusted=false;
+ get changingDistance(){return this.viewHeld||this.gesture.pinching}
+ private dolly(delta:number){this.zoom=Math.max(-1.5,Math.min(2,this.zoom+delta))}
  invert=false;
  sensitivity=1;turnRate=1;
  vibration=true;autoPush=false;cruising=false;
@@ -43,10 +49,11 @@ export class Input {
  private actuator?:GamepadHapticActuator;
  private resetStick:()=>void=()=>{};
  get gamepad(){return this.device==='xbox'}
- get orbiting(){return this.pointer>=0||this.orbitTime>0}
+ get orbiting(){return this.gesture.active||this.orbitTime>0}
  private using(next:Device){
   if(this.device===next)return;
   if(next!=='touch')this.cruising=false;
+  this.viewHeld=this.viewAdjusted=false;
   this.device=next;
   this.deviceChange(next);
  }
@@ -110,21 +117,20 @@ export class Input {
   };
   window.addEventListener('pointerup',settle,{...opts,capture:true});
   window.addEventListener('pointercancel',()=>{menuPointer=-1},opts);
-  let lastX=0,lastY=0;
   canvas.addEventListener('pointerdown',e=>{
-   if(this.isMenu()||this.pointer!==-1)return;
+   if(this.isMenu()||!this.gesture.begin(e))return;
    canvas.focus({preventScroll:true});
    canvas.setPointerCapture(e.pointerId);
-   this.pointer=e.pointerId;
-   lastX=e.clientX;lastY=e.clientY;
    if(e.button===1){e.preventDefault();this.middle=true;this.push(Action.Jump)}
   },opts);
   canvas.addEventListener('contextmenu',e=>e.preventDefault(),opts);
   canvas.addEventListener('pointermove',e=>{
-   if(this.isMenu()||e.pointerId!==this.pointer)return;
+   if(this.isMenu())return;
+   const drag=this.gesture.move(e);
+   if(!drag)return;
    this.using(pointerMode(e));
-   const x=e.clientX-lastX,y=e.clientY-lastY;
-   lastX=e.clientX;lastY=e.clientY;
+   const {x,y,zoom}=drag;
+   if(this.gesture.pinching){this.dolly(zoom*2.65);return}
    const touch=e.pointerType!=='mouse';
    if(touch||e.buttons&2){
     this.orbit+=x*(touch?4.7/Math.max(320,canvas.clientWidth):.0053)*this.sensitivity;
@@ -133,13 +139,15 @@ export class Input {
    this.tilt=tiltLimit(this.tilt+(this.invert?-1:1)*y*(touch?1.12/Math.max(240,canvas.clientHeight):.0033));
   },opts);
   const release=(e:PointerEvent)=>{
-   if(e.pointerId===this.pointer){this.pointer=-1;this.middle=false}
+   this.gesture.end(e.pointerId);
+   if(!this.gesture.active)this.middle=false;
   };
   for(const event of ['pointerup','pointercancel','lostpointercapture'] as const)canvas.addEventListener(event,release,opts);
   canvas.addEventListener('wheel',e=>{
    if(this.isMenu()||e.ctrlKey)return;
    this.using('keyboard');e.preventDefault();
-   this.zoom=Math.min(2,Math.max(-1.5,this.zoom+Math.sign(e.deltaY)*.3));
+   const pixels=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?360:1);
+   this.dolly(Math.max(-.45,Math.min(.45,pixels*.003)));
   },{...opts,passive:false});
  }
  touchButton(el:HTMLElement,code:string){
@@ -213,14 +221,27 @@ export class Input {
   }
   let held=0,buttons=0;
   if(pad&&this.gamepad){
+   // Tap View for the map. A vertical stick movement while held instead
+   // adjusts the camera and consumes the tap, including at the limits.
+   if(button(frame.edge&physical,Button.View))this.viewHeld=true;
+   if(this.viewHeld){
+    if(!button(physical,Button.View)){
+     const open=!this.viewAdjusted&&button(frame.released,Button.View);
+     this.viewHeld=this.viewAdjusted=false;
+     if(open){this.command('KeyM');return}
+    }else if(Math.abs(frame.ry)>.095){
+     this.dolly(frame.ry*dt*3.1);this.viewAdjusted=true;
+    }
+   }
    for(let i=0;i<16;i++){
+    if(i===Button.View)continue;
     const slot=this.layout.buttons[i];
     if(button(physical,i))buttons|=padBits[slot];
     if(!padCommand[slot]||!button(frame.edge&physical,i))continue;
     this.command(slot===Button.Down&&this.tracing()?'KeyP':padCommand[slot]);
     if(this.isMenu())return;
    }
-   if(frame.rx||frame.ry){
+   if(!this.viewHeld&&(frame.rx||frame.ry)){
     this.orbit+=frame.rx*dt*3.44*this.sensitivity;
     this.tilt=tiltLimit(this.tilt+frame.ry*dt*1.28*this.sensitivity*(this.invert?-1:1));
     this.orbitTime=.41;
@@ -248,6 +269,7 @@ export class Input {
   for(const el of this.buttons.values())el.classList.remove('held');
   this.buttons.clear();this.resetStick();
   this.held=this.gas=this.look=this.turn=this.priorPad=this.orbitTime=0;
-  this.pointer=-1;this.queued.clear();this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
+  this.gesture.clear();this.viewHeld=this.viewAdjusted=false;
+  this.queued.clear();this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
 }

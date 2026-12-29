@@ -79,7 +79,7 @@ export function trafficWindow(view:Float32Array,world:Float32Array,count:number,
 
 export class Chase {
  lift=0;bias=0;eye=0;
- yaw=0; y=0; arm=4.85; boost=0; grade=0;
+ yaw=0; y=0; arm=4.85; zoom=0; boost=0; grade=0;
  first=true;
  fov=66;
  reduced=false;
@@ -95,7 +95,8 @@ export class Chase {
   const feet=p[R.y]+p[R.recoil_y];
   this.y=snap?feet:damp(this.y,feet,p[R.vy]<0?12:16,dt);
   this.boost=damp(this.boost,p[R.boosted],7,dt);
-  const range=4.85+input.zoom+speed*.035+this.boost*.36+(aspect<1?1.19:0);
+  this.zoom=snap?input.zoom:damp(this.zoom,input.zoom,16,dt);
+  const range=4.85+this.zoom+speed*.035+this.boost*.36+(aspect<1?1.19:0);
   const ax=-Math.sin(yaw),az=Math.cos(yaw);
   const rise=p[R.mode]===1||p[R.mode]===3||this.reduced?0:clamp(-ax*p[R.grade_x]-az*p[R.grade_z],-.5,.5);
   this.grade=snap?rise:damp(this.grade,rise,7,dt);
