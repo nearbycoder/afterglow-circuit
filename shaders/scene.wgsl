@@ -1,6 +1,6 @@
 diagnostic(off, derivative_uniformity);
 struct Camera {
-    vp:mat4x4f, light:mat4x4f, eye:vec4f, aim:vec4f, weather:vec4f, frame:vec4f, fx:vec4f
+    vp:mat4x4f, light:mat4x4f, eye:vec4f, aim:vec4f, weather:vec4f, frame:vec4f, fx:vec4f,subject:vec4f
 }
 @group(0) @binding(0) var<uniform> cam:Camera;
 @group(1) @binding(0) var atlas:texture_2d_array<f32>;

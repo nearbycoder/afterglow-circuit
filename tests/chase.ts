@@ -57,8 +57,8 @@ export class CameraTest {
  }
  report(){
   console.log('Chase camera',JSON.stringify({frames:this.frames,inside:this.inside,lost:this.lost,short:this.short,jerk:this.jerk,minArm:this.minArm,worstDrop:this.worstDrop,pan:this.maxPan,pitch:this.maxPitch,vert:this.maxLift,step:this.maxStep}));
-  if(this.inside||this.lost){
-   console.error('Chase lost the rider or entered scenery',Object.fromEntries(this.examples));
+  if(this.inside||this.lost||this.jerk||this.short){
+   console.error('Chase lost framing, crossed scenery or pulled in too fast',Object.fromEntries(this.examples));
    process.exitCode=1;
   }
   if(process.env.TRACE_CAMERA)for(const [problem,example] of this.examples)console.log(problem,example);

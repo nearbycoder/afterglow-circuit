@@ -11,7 +11,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
  const gpu=await adapter.requestDevice({label:'Prism Bay'});
  const format=navigator.gpu.getPreferredCanvasFormat();
  gpu.pushErrorScope('validation');
- const uniform=gpu.createBuffer({label:'Camera',size:52*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+ const uniform=gpu.createBuffer({label:'Camera',size:56*4,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
  const shader=gpu.createShaderModule({label:'City ink',code:sceneCode});
  const post=gpu.createShaderModule({label:'Halftone edges',code:postCode});
  const mips=gpu.createShaderModule({label:'Paper mipmaps',code:mipCode});
@@ -179,7 +179,7 @@ export async function webgpu(canvas:HTMLCanvasElement,meshes:Mesh[],sheets:HTMLC
   update(layer,sheet){upload(layer,sheet);reduce(layer,1)},
   draw(view,q){
    prepare(canvas.width,canvas.height,Math.max(1,view[46]),view[49]===4?3:4);
-   gpu.queue.writeBuffer(uniform,0,view.buffer as ArrayBuffer,view.byteOffset,208);
+   gpu.queue.writeBuffer(uniform,0,view.buffer as ArrayBuffer,view.byteOffset,view.byteLength);
    gather(q,view);
    const encoder=gpu.createCommandEncoder();
    const quad=(view:GPUTextureView,pipeline:GPURenderPipeline,binds:GPUBindGroup)=>{

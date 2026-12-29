@@ -58,7 +58,7 @@ export class Kernel {
  }
  get rider(){return new Float32Array(this.e.memory.buffer,this.p,R0.length)}
  get outfit(){return new Uint32Array(this.e.memory.buffer,this.look,L0.length)}
- get camera(){return new Float32Array(this.e.memory.buffer,this.view,52)}
+ get camera(){return new Float32Array(this.e.memory.buffer,this.view,56)}
  get world(){return new Float32Array(this.e.memory.buffer,this.shapes,12000*8)}
  static async load(){
   if(location.protocol==='prism:'){
@@ -69,8 +69,10 @@ export class Kernel {
   return new Kernel(instance.exports as unknown as Exports);
  }
  frame(x:number,y:number,z:number,yaw:number,pitch:number,aspect:number,fov:number,span:number){
-  this.e.ac_view(this.view,52,x,y,z,yaw,pitch,aspect,fov,span);
-  return this.camera;
+  this.e.ac_view(this.view,56,x,y,z,yaw,pitch,aspect,fov,span);
+  const view=this.camera;
+  view.fill(0,52);
+  return view;
  }
  figure(p?:Float32Array,look=this.look,detail=1){
   if(p)new Float32Array(this.e.memory.buffer,this.display,R0.length).set(p);

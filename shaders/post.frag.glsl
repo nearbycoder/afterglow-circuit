@@ -7,7 +7,7 @@ uniform highp sampler2DShadow shadows;
 uniform highp sampler2D air;
 uniform highp sampler2D blur;
 uniform highp sampler2D halo;
-layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; };
+layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; vec4 subject; };
 out vec4 pixel;
 #define pick(a,b,test) ((test)?(b):(a))
 float linearDepth(vec2 p) {return .10/(1.-.99981818*texture(sceneDepth,p).r);}

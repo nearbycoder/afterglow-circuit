@@ -178,6 +178,11 @@ pub fn live(p:Rider,id:u32,t:f32,active:u32,mut out:[Stamp],mut shapes:[Shape],m
     r.z-=dist.z
     let scene=Scene {}
     traffic(mut scene,r,id,t)
+    // Reserve a negative print layer on moving vehicles for the chase
+    // camera's view cut. Lifts, passengers and light rails retain their paint.
+    if id!=2 {
+        for i in 0..scene.pieces.len() { scene.pieces[i].layer= -1.0 }
+    }
     if id==2 && r.z> -49.0 { pier_wheel(mut scene,t) }
     if id==4 { pumping(mut scene,r,t) }
     if id==6 { updraft_live(mut scene,r,t) }

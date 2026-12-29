@@ -11,7 +11,7 @@ The first command performs two TypeScript checks, Blood unit tests, save validat
 
 [Rail clearance](../tests/clearance.ts) sweeps the skater's height and width along each static rail and unlocked Remix line. It tests decks, ramps and curved banks including crests. It also sends the Blood rider over each two-part light rail in both directions and checks for exactly one catch.
 
-The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
+The ride test also projects the skater into the chase camera at 30 Hz, checks each position against solid geometry, ramps, banks and lifts and measures changes in distance and orientation. The checks flag a zoom of more than two metres in one sample or a camera distance below 1.2 metres on the standard event lines. Set `LENS=1` to enable these checks for a standalone run. `TRACE_CAMERA=1` includes examples of sharp changes.
 
 ## Reproducing a ride
 

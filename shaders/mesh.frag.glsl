@@ -7,7 +7,7 @@ in vec2 st;
 flat in vec4 paint;
 flat in vec4 detail;
 in vec4 sunClip;
-layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; };
+layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; vec4 subject; };
 uniform highp sampler2DShadow shadows;
 uniform sampler2DArray atlas;
 uniform highp sampler2D bay;

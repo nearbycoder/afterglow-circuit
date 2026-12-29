@@ -38,7 +38,7 @@ Use [Kernel](../game/kernel.ts) as the calling example. The browser instantiates
 | `ac_step` | Rider, shapes, push axis, turn axis, held mask, pressed mask, yaw delta. Advances one 1/120 second tick. |
 | `ac_reward` · `ac_bank` | Credit a move ID and base amount, or close the rider’s current combo. |
 | `ac_contract` | Contract, rider, gates and local light mask. Updates progress and outcome in the contract. |
-| `ac_view` | 52-float view block, eye XYZ, yaw, pitch, aspect, vertical field of view and shadow span. Writes view and sun matrices and camera fields. |
+| `ac_view` | 56-float view block, eye XYZ, yaw, pitch, aspect, vertical field of view and shadow span. Writes view and sun matrices and camera fields. The host adds the chase subject in the final four floats. The XYZ values mark the torso. W sets the halftone cutaway radius on traffic with a negative print layer. Photo mode resets that radius. |
 | `ac_pose` | Rider, look, output stamps and detail flag. Returns written stamp count. The host reserves 384 stamps per full rig. |
 | `ac_district` | Zone, stamps, shapes and two uint32 counts. Builds the authored district. |
 | `ac_layout` | Zone, ten-float addition records as one float slice, stamps, shapes and counts. The editor and city baker both call this entry. |

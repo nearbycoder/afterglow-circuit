@@ -83,6 +83,22 @@ fn cityColor(p:vec3f,baseNormal:vec3f,st:vec2f,paint:vec4f,params:vec4f,sunClip:
     let dist:f32=length(cam.eye.xyz-p);
     let sun:vec3f=normalize(vec3f(.62,1.,.44));
     if (mirrored&&(m==8||p.y<cam.fx.z-.02)){discard;}
+    // Only moving traffic uses a negative layer. Cut away the part that
+    // crosses the sight line with a screen-print edge. Carriages keep
+    // their full collisions, shadows, reflections and photo silhouettes.
+    if (!mirrored&&params.z<-.5&&cam.subject.w>0.){
+        let ray:vec3f=cam.subject.xyz-cam.eye.xyz;
+        let segment:f32=max(.001,length(ray));
+        let axis:vec3f=ray/segment;
+        let offset:vec3f=p-cam.eye.xyz;
+        let along:f32=dot(offset,axis);
+        if (along>0.&&along<segment+.12){
+            let radius:f32=max(.001,(.34+along*.41)*cam.subject.w);
+            let ratio:f32=length(offset-along*axis)/radius;
+            let inkDot:vec2f=fract(pixelCoord*.2)-.5;
+            if (ratio<.69+.81*dot(inkDot,inkDot)){discard;}
+        }
+    }
     // The replay is a second inverse-kinematics rig. A screen-door mask
     // keeps the rider in front visible without a sorted transparency pass.
     if (m==24){

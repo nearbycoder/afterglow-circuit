@@ -27,7 +27,7 @@ export function webgl(canvas:HTMLCanvasElement, meshes:Mesh[], sheets:HTMLCanvas
  const post=program(gl,postVertex,postFragment);
  const matrices=gl.createBuffer();
  gl.bindBuffer(gl.UNIFORM_BUFFER,matrices);
- gl.bufferData(gl.UNIFORM_BUFFER,52*4,gl.DYNAMIC_DRAW);
+ gl.bufferData(gl.UNIFORM_BUFFER,56*4,gl.DYNAMIC_DRAW);
  gl.bindBufferBase(gl.UNIFORM_BUFFER,0,matrices);
  const geom=meshes.map(({vertices,indices})=>{
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);

@@ -8,7 +8,7 @@ layout(location=4) in vec4 colY;
 layout(location=5) in vec4 colZ;
 layout(location=6) in vec4 ink;
 layout(location=7) in vec4 params;
-layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; };
+layout(std140) uniform Camera { mat4 VP; mat4 lightVP; vec4 eye; vec4 aim; vec4 weather; vec4 frame; vec4 fx; vec4 subject; };
 out vec3 P;
 out vec3 N;
 out vec2 st;
