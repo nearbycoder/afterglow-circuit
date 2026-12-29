@@ -116,7 +116,7 @@ test('one radio, real media, captions, clean pause and resume',async({page},info
  expect(errors).toEqual([]);
 });
 test('controller navigation from the cover to the game',async({page})=>{
- const {tap,sample}=await xbox(page);
+ const {tap,sample}=await xbox(page,B.A);
  const errors=await cover(page);await page.waitForTimeout(500);
  await tap(B.Right);
  await expect(page.locator('.watch')).toBeFocused();
@@ -127,7 +127,13 @@ test('controller navigation from the cover to the game',async({page})=>{
  await sample([B.A]).catch(e=>{if(!String(e).includes('navigation')&&!String(e).includes('destroyed'))throw e});
  await expect(page.locator('#hud')).toBeVisible({timeout:30000});
  await expect(page.locator('#loader')).toBeHidden({timeout:30000});
+ await expect(page.locator('#ui')).toHaveAttribute('data-device','xbox');
+ await expect(page.locator('#hint .xb-A')).toBeVisible();
+ expect(await page.locator('#style').textContent()).toBe('Skate');
+ await expect(page.locator('#pause')).toBeHidden();
+ expect(await page.evaluate(()=>sessionStorage.getItem('afterglow-circuit:launch'))).toBeNull();
  await sample([],[0,-1,0,0],10);
  await expect(page.locator('#ui')).toHaveAttribute('data-device','xbox');
+ await tap(B.A);await expect(page.locator('#style')).toHaveText('Air');
  expect(errors).toEqual([]);
 });

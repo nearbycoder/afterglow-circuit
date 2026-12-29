@@ -1,5 +1,6 @@
 import {Button,button,promptRow,type PadState} from './bindings';
 import {CameraGesture} from './gesture';
+import {menuTaps} from './input';
 import {nav} from './navigation';
 import {framing} from './snap';
 import {nearest} from './space';
@@ -24,6 +25,7 @@ export class Photo {
  constructor(readonly hud:HUD,readonly chase:Chase,history:RideHistory,signal:AbortSignal){
   this.replay=new Replay(history);
   const panel=this.panel;
+  menuTaps(panel);
   panel.id='photo';panel.hidden=true;panel.setAttribute('aria-label','Photo mode');hud.host.append(panel);
   const canvas=hud.input.canvas;
   canvas.addEventListener('pointerdown',e=>{

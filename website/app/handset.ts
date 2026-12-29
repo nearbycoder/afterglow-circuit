@@ -1,19 +1,35 @@
 import {useEffect} from 'react';
-import {PadReader,Button,button} from '../../game/bindings';
+import {PadReader,Button,button,type Device} from '../../game/bindings';
+import {leavingCover} from '../../game/arrival';
+import {play} from '@/lib/root';
 import {moveFocus,aim,activate} from '../../game/navigation';
 
 // Share the same analog filtering and direction repeat with the in-game menus.
 // A connected controller can get from the cover to the street on its own.
 export function useHandset(){
  useEffect(()=>{
-  if(!navigator.getGamepads)return;
   const root=document.querySelector<HTMLElement>('main')!;
   const reader=new PadReader(),cancel=new AbortController(),{signal}=cancel;
   let frame=0,then=performance.now(),hot=false;
   const release=()=>{
    hot=false;root.classList.remove('padMode');
   };
-  for(const e of ['pointerdown','keydown'])document.addEventListener(e,release,{signal});
+  let last:Device|undefined;
+  document.addEventListener('pointerdown',e=>{
+   release();last=e.pointerType==='touch'||e.pointerType==='pen'?'touch':'keyboard';
+  },{signal});
+  document.addEventListener('keydown',e=>{
+   if(!e.isTrusted)return;
+   release();last='keyboard';
+  },{signal});
+  root.addEventListener('click',e=>{
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.defaultPrevented)return;
+   const a=(e.target as Element).closest('a');
+   if(!a||a.origin!==location.origin||a.pathname!==play||a.target==='_blank')return;
+   if(hot)leavingCover('xbox',reader.value.bits);
+   else if(last)leavingCover(last);
+  },{signal,capture:true});
+  if(!navigator.getGamepads)return ()=>cancel.abort();
   const key=(n:HTMLElement,k:string)=>n.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
   const poll=(time:number)=>{
    const dt=Math.min(.06,(time-then)*.001);then=time;

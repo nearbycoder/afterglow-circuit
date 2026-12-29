@@ -2,6 +2,7 @@ import {Layout} from './layout';
 import {MouseSteer} from './mouse';
 import {CameraGesture,Thumb} from './gesture';
 import {IntentQueue} from './intent';
+import {arrival} from './arrival';
 import {Action,Button,PadReader,button,controls,padBits,padCommand,stick,type Device,type PadState} from './bindings';
 
 const clip=(n:number)=>Math.max(-1,Math.min(1,n));
@@ -23,7 +24,7 @@ function controllers(){
 export function menuTaps(panel:HTMLElement){
  let button:HTMLButtonElement|undefined,start:Touch|undefined,drag=false;
  panel.addEventListener('touchstart',e=>{
-  button=e.touches.length===1?(e.target as Element).closest<HTMLButtonElement>('button[data-act]')??undefined:undefined;
+  button=e.touches.length===1?(e.target as Element).closest<HTMLButtonElement>('button:enabled')??undefined:undefined;
   start=button?e.touches[0]:undefined;drag=false;
  },{passive:true});
  const moved=(end:Touch)=>start&&Math.hypot(end.clientX-start.clientX,end.clientY-start.clientY)>=7;
@@ -64,6 +65,8 @@ export class Input {
  sensitivity=1;
  private byKey=false;
  private tap?:{bits:0,gas:number,turn:number,keys:boolean};
+ private pulse={bits:0 as const,turn:0,gas:0};
+ private flick:'idle'|'fresh'|'sampled'='idle';
  get keySteering(){return this.byKey||!!this.tap?.keys}
  vibration=true;autoPush=false;cruising=false;floating=false;stickRight=false;
  isMenu=()=>false;
@@ -76,7 +79,7 @@ export class Input {
  private padRiding=false;
  private padSuppress=0;
  private queued=new IntentQueue();
- get pending(){return this.queued.first??this.tap}
+ get pending(){return this.queued.first??this.tap??(this.flick==='fresh'&&!this.gas&&!this.turn?this.pulse:undefined)}
  get pressed(){return this.queued.pressed}
  private middle=false;
  private actuator?:GamepadHapticActuator;
@@ -89,7 +92,7 @@ export class Input {
   if(next!=='touch')this.cruising=false;
   if(next!=='keyboard')this.mouse.release();
   this.viewHeld=this.viewAdjusted=false;
-  this.device=next;
+  this.device=next;this.flick='idle';
   this.deviceChange(next);
  }
  private sampleAxes(){
@@ -103,14 +106,25 @@ export class Input {
   this.byKey=!!(left||right);
   this.turn=this.byKey?right-left:clip((this.padRiding?x:0)+this.joyX);
   this.gas=forward||back?forward-back:this.mouse.pushing?1:clip(push-(this.padRiding?y:0));
+  // A stick may return to center between ticks, especially in a lesson
+  // at half speed. Keep one unsampled deflection. A live direction, key
+  // press or the direction of a trick always takes precedence.
+  if(this.byKey||forward||back||this.mouse.pushing)this.flick='idle';
+  else if(Math.abs(this.turn)>.1||Math.abs(this.gas)>.1){
+   if(this.flick==='idle'||this.pulse.gas*this.gas+this.pulse.turn*this.turn<0)this.flick='fresh';
+   this.pulse.gas=this.gas;this.pulse.turn=this.turn;
+  }else if(this.flick==='sampled')this.flick='idle';
   this.queued.brake(this.gas,this.turn);
  }
  private push(bits:number){
   if(!bits)return;
   this.sampleAxes();this.queued.push(bits,this.gas,this.turn);
  }
- consume(){this.queued.consume();this.tap=undefined}
- discardEdges(){this.queued.clear();this.tap=undefined;this.look=0}
+ consume(){
+  this.queued.consume();this.tap=undefined;
+  if(this.flick==='fresh')this.flick=this.gas||this.turn?'sampled':'idle';
+ }
+ discardEdges(){this.queued.clear();this.tap=undefined;this.look=0;this.flick='idle'}
  private aim(x:number,y:number,orbit:boolean,touch=false){
   if(touch||orbit){
    this.orbit+=x*(touch?4.7/Math.max(320,this.canvas.clientWidth):.0053)*this.sensitivity;
@@ -125,6 +139,13 @@ export class Input {
  }
  constructor(public canvas:HTMLCanvasElement,signal:AbortSignal){
   const opts={signal};
+  const handoff=arrival();
+  if(handoff){
+   this.device=handoff.device;
+   // A freshly loaded page sees a held Play or Menu button as a new
+   // press. Consume just those same switches until their first release.
+   this.padSuppress=handoff.buttons;
+  }
   this.mouse=new MouseSteer(canvas,signal);
   this.mouse.pause=()=>{if(!this.isMenu())this.command('Escape')};
   this.mouse.move=(x,y,orbit)=>{if(!this.isMenu())this.aim(x,y,orbit)};
@@ -180,7 +201,7 @@ export class Input {
    this.keys.delete(code);
   },opts);
   window.addEventListener('blur',()=>this.clear(),opts);
-  window.addEventListener('resize',()=>{if(this.stickId!==-1)this.resetStick()},opts);
+  window.addEventListener('resize',()=>{if(this.stickId!==-1){this.resetStick();this.flick='idle'}},opts);
   // Removing the gamepad footer on pointerdown can move a button out
   // from under a finger before click is delivered. Finish the gesture first.
   let menuPointer=-1;
@@ -350,10 +371,15 @@ export class Input {
   };
   el.onpointermove=move;
   this.resetStick=()=>{
+   if(this.flick==='sampled')this.flick='idle';
    this.stickId=-1;anchor=undefined;this.joyX=this.joyY=0;
    el.style.translate='';thumb.style.transform='';el.classList.remove('engaged','floating');
   };
-  const end=(e:PointerEvent)=>{if(e.pointerId===this.stickId)this.resetStick()};
+  const end=(e:PointerEvent)=>{
+   if(e.pointerId!==this.stickId)return;
+   if(e.type!=='pointerup')this.flick='idle';
+   this.resetStick();
+  };
   el.onpointerup=el.onpointercancel=el.onlostpointercapture=end;
  }
  poll(dt:number){
@@ -429,6 +455,6 @@ export class Input {
   this.buttons.clear();this.resetStick();
   this.held=this.gas=this.look=this.turn=this.orbitTime=0;this.padRiding=false;
   this.gesture.clear();this.viewHeld=this.viewAdjusted=false;
-  this.queued.clear();this.tap=undefined;this.byKey=false;this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
+  this.discardEdges();this.byKey=false;this.cruising=false;this.middle=false;this.padSuppress=this.reader.value.bits;
  }
 }

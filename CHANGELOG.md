@@ -13,6 +13,7 @@
 - Wide catches ease the skater and camera onto a rail. A pop off a lower rail lifts the skater on the first tick, including when a catch is still settling.
 - Momentum-based inline skating at 120 simulation ticks per second. Directional air tricks, grinding, wall rides, ledge moves, buffered jumps, manuals, slides, boosts and Switchbacks.
 - A 3D trick book with live input prompts, angle and playback controls, 40 practice starts, persistent stamps and a Full Set badge. Grind poses now keep one skate planted through a Unity and grab the lifted boot on a Makio.
+- The opening prompts follow your input from Play now. A and Menu can stay held during loading without triggering an action on arrival. Short thumb corrections register between ticks, and taps work just after a swipe in Photo mode and the art editor.
 - Drag or tap to swap any of the nine touch actions. Undo and reset the grid independently of keyboard and controller assignments. On-screen commands register on release even just after a swipe.
 - Practice marks let you retry an approach or a cable grind without losing your entry speed.
 - Endless Flow from any street with records for each district. Expand a finished ride for gate splits, speed, jumps, bails and distances by move.

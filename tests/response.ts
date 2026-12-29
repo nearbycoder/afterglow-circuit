@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {Action,Button} from '../game/bindings';
 import {Input,keyRise} from '../game/input';
 import {R,R0} from '../game/schema';
-import {engine} from './bench';
+import {engine,storage} from './bench';
+import {arrival,leavingCover} from '../game/arrival';
 
 // Dispatch real input listeners at known points between polls. These are
 // simulation timings. Browser presentation and physical I/O add latency.
@@ -15,6 +16,28 @@ Object.assign(globalThis,{window:win,document:{hidden:false},matchMedia:()=>({ma
 Object.defineProperty(globalThis,'navigator',{value:{getGamepads:()=>pad.connected?[pad]:[]}});
 Object.assign(surface,{setPointerCapture(){},focus(){}});
 Object.assign(thumb,{setPointerCapture(){},classList:{add(){},remove(){}}});
+// The link press on the cover carries over to the first gamepad poll.
+Object.assign(globalThis,{sessionStorage:storage()});
+const launch=new AbortController();
+for(const key of [Button.A,Button.Menu]){
+ leavingCover('xbox',1<<key);
+ const ride=new Input(surface as HTMLCanvasElement,launch.signal);
+ assert.equal(ride.device,'xbox');assert.equal(arrival(),undefined);
+ let pauses=0;ride.command=code=>{if(code==='Escape')pauses++};
+ pad.buttons[key]={value:1,pressed:true};ride.poll(1/60);
+ assert.equal(ride.held,0);assert.equal(ride.pressed,0);assert.equal(pauses,0);
+ pad.buttons[key]={value:0,pressed:false};ride.poll(1/60);
+ pad.buttons[key]={value:1,pressed:true};ride.poll(1/60);
+ if(key===Button.A)assert.equal(ride.pressed,Action.Jump);
+ else assert.equal(pauses,1);
+ pad.buttons[key]={value:0,pressed:false};
+}
+launch.abort();
+leavingCover('touch');assert.equal(arrival()?.device,'touch');assert.equal(arrival(),undefined);
+sessionStorage.setItem('afterglow-circuit:launch','broken');
+assert.equal(arrival(),undefined);
+sessionStorage.setItem('afterglow-circuit:launch',JSON.stringify({device:'xbox',buttons:1,at:Date.now()-70000}));
+assert.equal(arrival(),undefined);
 const abort=new AbortController();
 const input=new Input(surface as HTMLCanvasElement,abort.signal);
 input.touchButton(thumb as HTMLElement,'Space');
@@ -113,5 +136,42 @@ const left=p[R.yaw];tick();skate();assert.ok(p[R.yaw]-left>.022,'the held stick 
 assert.equal(p[R.key_rise],0);
 pad.axes[0]=0;tick();input.clear();p.set(R0);
 down('KeyD');up('KeyD');win.dispatchEvent(new Event('blur'));tick();skate();assert.equal(p[R.yaw],0);
+// A flick can start and end before the next step on a touch panel.
+const joystick=new EventTarget();
+const style={transform:'',translate:''};
+Object.assign(joystick,{setPointerCapture(){},style,firstElementChild:{style},
+ classList:{add(){},remove(){},toggle(){}},
+ getBoundingClientRect:()=>({x:0,y:0,width:100,height:100})});
+Object.assign(surface,{clientWidth:800,clientHeight:400});
+input.joystick(joystick as HTMLElement);
+const flick=(sign:number,cancel=false)=>{
+ const xyz={pointerType:'touch',pointerId:5,clientX:50+36*sign,clientY:50};
+ send(win,'pointerdown',xyz);
+ (joystick as HTMLElement).onpointerdown!(xyzWithEvent(xyz,'pointerdown'));
+ const name=cancel?'onpointercancel':'onpointerup';
+ (joystick as HTMLElement)[name]!(xyzWithEvent(xyz,name.slice(2)));
+};
+function xyzWithEvent(xyz:object,type:string){
+ return Object.assign(new Event(type,{cancelable:true}),xyz) as PointerEvent;
+}
+for(const sign of [-1,1]){
+ for(const device of ['touch','xbox']){
+  p.set(R0);input.clear();
+  if(device==='touch')flick(sign);
+  else{pad.axes[0]=sign;input.poll(1/240);pad.axes[0]=0}
+  input.poll(1/240);tick();skate();
+  assert.ok(sign*p[R.yaw]>.022,device+' missed a short stick correction');
+  const at=p[R.yaw];
+  for(let n=0;n<12;n++){tick();skate()}
+  assert.equal(p[R.yaw],at);
+ }
+ input.clear();p.set(R0);pad.axes[0]=sign;tick();skate();
+ const at=p[R.yaw];input.poll(1/240);pad.axes[0]=0;tick();skate();
+ assert.equal(p[R.yaw],at,'a direction already applied must stop as soon as it is released');
+ input.clear();p.set(R0);flick(sign,true);tick();skate();assert.equal(p[R.yaw],0);
+ flick(sign);input.discardEdges();tick();skate();assert.equal(p[R.yaw],0);
+ flick(sign);down('KeyJ');up('KeyJ');tick();skate();
+ assert.equal(p[R.trick],1,'a released direction cannot change a later grab');
+}
 abort.abort();
-console.log(seen+' first-tick jumps at 30–240 Hz, mixed device holds, key aliases, brake override and disconnect passed');
+console.log(seen+' first-tick jumps at 30–240 Hz, mixed device holds, short stick flicks, key aliases, brake override and disconnect passed');

@@ -4,7 +4,7 @@ import {launch} from './helpers';
 import {xbox} from './pad';
 
 test.use({hasTouch:true,viewport:{width:1100,height:670}});
-test('replay an actual trick from another angle and return to the paused ride',async({page},info)=>{
+test('replay an actual trick from another angle and return to the paused ride',async({page,browserName,context},info)=>{
  test.setTimeout(130000);
  const {tap,sample}=await xbox(page);
  const errors=await launch(page,['vulkan','dawn'].includes(info.project.name)?'webgpu':'webgl');
@@ -46,7 +46,23 @@ test('replay an actual trick from another angle and return to the paused ride',a
  await sample();await shot('replay-tall');
  await page.setViewportSize({width:844,height:390});
  await act('prev').tap();await act('next').tap();
- await act('angle').tap();await expect(act('angle')).toHaveText('Follow');await sample();await shot('replay-wide');
+ if(browserName==='chromium'){
+  // Some browsers suppress the synthesized click on the first tap
+  // immediately after a camera swipe. Exercise the physical touch path.
+  const client=await context.newCDPSession(page);
+  const send=(type:'touchStart'|'touchMove'|'touchEnd',...touchPoints:{id:number,x:number,y:number}[])=>
+   client.send('Input.dispatchTouchEvent',{type,touchPoints});
+  const rect=(await act('angle').boundingBox())!;
+  const button={id:1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+  for(const label of ['Follow','Front','Side','Above','Follow']){
+   await send('touchStart',{id:1,x:380,y:190});
+   await send('touchMove',{id:1,x:512,y:190});await send('touchEnd');
+   await send('touchStart',button);await send('touchEnd');
+   await expect(act('angle')).toHaveText(label);
+  }
+  await client.detach();
+ }else await act('angle').tap();
+ await expect(act('angle')).toHaveText('Follow');await sample();await shot('replay-wide');
  await page.setViewportSize({width:320,height:568});
  await act('angle').tap();await expect(act('angle')).toHaveText('Front');await sample();await shot('replay-small');
  const misses=await page.locator('#photo').evaluate(bar=>Array.from(bar.querySelectorAll('.filmbar input,.filmbar button,.snap-strip button,.shutter button')).filter(el=>{
