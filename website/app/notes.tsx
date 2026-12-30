@@ -4,7 +4,7 @@ import {home} from '@/lib/catalog';
 
 const doc=home+'/blob/main/';
 const groups=[
- ['Community',['Join development',doc+'CONTRIBUTING.md'],['Share a route',home+'/discussions'],['Report a problem',home+'/issues/new/choose']],
+ ['Community',['Join development',doc+'CONTRIBUTING.md'],['Share a route',home+'/discussions'],['Report a problem',home+'/issues/new/choose'],['Buy me a coffee','https://buymeacoffee.com/nearbycoder']],
  ['Under the hood',['Source code',home],['Engine guide',doc+'docs/engine.md'],['Art pipeline',doc+'docs/assets.md']],
  ['Credits',['Contributors',home+'/graphs/contributors'],['Code license',doc+'LICENSE'],['Art & music credits',doc+'ASSETS.md']]
 ] as const;
