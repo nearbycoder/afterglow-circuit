@@ -73,6 +73,8 @@ for(const path of ['','play/']){
  const name='static/'+(path?'play':'site')+'-'+digest(client.contents)+'.js';
  const title=path?'Play Afterglow Circuit':'Afterglow Circuit — Skate Prism Bay';
  const desc='A free open-world inline skating adventure. Chain tricks, paint murals and throw a festival across Prism Bay. Play in your browser.';
+ // The anonymous counter runs on the public front page only, never in the game or the desktop app.
+ const counter=path||process.env.AC_TARGET==='desktop'?'':'<script referrerpolicy="no-referrer">(async u=>{try{await fetch(u,{referrerPolicy:"no-referrer"});await import(u)}catch{}})("https://app.bloodhog.com/t.js?k=bhp_h8dvxdVLGP7hhwcOqZQI5LTuE1sz5b-GOAku_bpzio4")</script>';
  const html=`<!doctype html><html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="afterglow-offline" content="1"><meta name="theme-color" content="#0a0a0e"><title>${title}</title>
@@ -84,7 +86,7 @@ for(const path of ['','play/']){
 <link rel="canonical" href="${url}${path}"><link rel="stylesheet" href="${origin}${cssFile}">
 <link rel="preload" href="${origin}fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="${origin}${name}"></script>
-</head><body><noscript>Turn on JavaScript to skate in Prism Bay.</noscript><div id="root">${exp.exports}</div></body></html>`;
+</head><body><noscript>Turn on JavaScript to skate in Prism Bay.</noscript><div id="root">${exp.exports}</div>${counter}</body></html>`;
  write(name,client.contents);write(path+'index.html',html);
  shells.push(path+'index.html',name);
  console.log(origin+path,client.contents.length,'bytes of client code');

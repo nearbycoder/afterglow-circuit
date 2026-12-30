@@ -46,7 +46,7 @@ export function Notes(){
   <footer><div className="spread">
    <a href="#home" aria-label="Back to top"><img src={base+'art/ac.webp'} loading="lazy" alt="AC"/></a>
    {groups.map(([heading,...links])=><div key={heading}><h3>{heading}</h3>{links.map(([name,link])=><a href={link} key={link}>{name}<ArrowUpRight/></a>)}</div>)}
-   <small>Afterglow Circuit &nbsp; / &nbsp; 0.1</small>
+   <small>No accounts, cookies or player tracking. This website counts visitors, page views and play clicks anonymously.<br/>Afterglow Circuit &nbsp; / &nbsp; 0.1</small>
   </div></footer>
  </>
 }
