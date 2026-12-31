@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 source tools/env.sh
 mkdir -p website/public/game .tools
 (
- sdk="${WASM_SDK:-$PWD/.tools/wasi-sdk-35}"
+ sdk="${WASM_SDK:-$PWD/.tools/wasi-sdk-33}"
  if [[ ! -x "$sdk/bin/clang" || ! -x "$sdk/bin/wasm-ld" ]]; then
    echo 'Missing WebAssembly compiler tools. Run npm run setup -- --engine-only.' >&2
    exit 1

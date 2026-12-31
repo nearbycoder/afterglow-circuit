@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Fetch the exact pair used for the kit and the simulation. Engine-only skips media headers.
+# Engine builds use the release archive. Only the art pipeline needs Bloodshot.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source tools/env.sh
+bash tools/install-blood.sh
+if [[ -z "${WASM_SDK:-}" ]]; then bash tools/wasm-toolchain.sh; fi
+if [[ ${1:-} == "--engine-only" ]]; then exit 0; fi
 shot=c3226e3b375bb0b9acabe508093c81f6b97066c8
-compiler=f3fc22cb0beab5bef698feaf274a7d472deb61af
+shot_compiler=f3fc22cb0beab5bef698feaf274a7d472deb61af
 if [[ ! -d "$BLOODSHOT_HOME/.git" ]]; then
     git init --quiet "$BLOODSHOT_HOME"
     git -C "$BLOODSHOT_HOME" remote add origin https://github.com/anomalyco/bloodshot.git
@@ -12,13 +15,7 @@ if [[ ! -d "$BLOODSHOT_HOME/.git" ]]; then
     git -C "$BLOODSHOT_HOME" checkout --quiet --detach FETCH_HEAD
 fi
 [[ $(git -C "$BLOODSHOT_HOME" rev-parse HEAD) == "$shot" ]]
-[[ $(cat "$BLOODSHOT_HOME/scripts/BLOOD_SHA") == "$compiler" ]]
-if [[ -z "${WASM_SDK:-}" ]]; then bash tools/wasm-toolchain.sh; fi
-if [[ ${1:-} == "--engine-only" ]]; then
-    "$BLOODSHOT_HOME/scripts/install-toolchain.sh" --no-pkg
-    blood --version
-    exit
-fi
+[[ $(cat "$BLOODSHOT_HOME/scripts/BLOOD_SHA") == "$shot_compiler" ]]
 if [[ $(uname -sm) == 'Linux x86_64' && ! -f "$WGPU_HOME/include/webgpu/webgpu.h" ]]; then
     mkdir -p .tools "$WGPU_HOME"
     curl -fsSL --retry 2 https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o .tools/wgpu.zip
@@ -26,4 +23,3 @@ if [[ $(uname -sm) == 'Linux x86_64' && ! -f "$WGPU_HOME/include/webgpu/webgpu.h
     unzip -q -o .tools/wgpu.zip -d "$WGPU_HOME"
 fi
 "$BLOODSHOT_HOME/scripts/bloodshot" setup --no-oidn
-blood --version

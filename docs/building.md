@@ -32,15 +32,15 @@ The site dev server reads game files from `website/public/game`. Rebundle and re
 
 | Component | Revision | Where it is used |
 | --- | --- | --- |
-| [Blood compiler distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.23) | 0.0.23 | Native library, tests, Wasm and Bloodshot |
-| [Blood package snapshot](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af) | `f3fc22cb0beab5bef698feaf274a7d472deb61af` | Upstream Bloodshot installer lock |
+| [Blood compiler distribution](https://github.com/anomalyco/blood/releases/tag/v0.0.28) | 0.0.28 | Native game library, tests and Wasm |
+| [Blood package snapshot](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af) | `f3fc22cb0beab5bef698feaf274a7d472deb61af` | Bloodshot’s private 0.0.23 toolchain for art and film |
 | [Bloodshot](https://github.com/anomalyco/bloodshot/tree/c3226e3b375bb0b9acabe508093c81f6b97066c8) | `c3226e3b375bb0b9acabe508093c81f6b97066c8` | GLB exporter and offline renderer |
-| [WASI SDK](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-35) | 35.0 | Clang 23.1.6 and wasm-ld for freestanding Wasm builds |
+| [WASI SDK](https://github.com/WebAssembly/wasi-sdk/releases/tag/wasi-sdk-33) | 33.0 | Clang 22.1.0 and wasm-ld for freestanding Wasm builds |
 | [wgpu-native](https://github.com/gfx-rs/wgpu-native/releases/tag/v29.0.1.1) | 29.0.1.1 | Linux x86-64 offline renderer only |
 
-[setup.sh](../tools/setup.sh) fetches an exact Git commit, checks the upstream Blood lock and calls the upstream installer. The Linux wgpu archive and the Clang and linker package are checked by SHA-256. The SDK supplies compiler tools only. Full link-time optimization avoids the path-dependent partitioning seen with ThinLTO. The Wasm target remains `wasm32-unknown-unknown`, without WASI imports. `WASM_SDK` can point to an equivalent unpacked SDK for an offline build. A different compiler may change the binary. City and mesh streams use the same pinned `fflate` encoder on all hosts. The compiler’s internal build string can differ from the package snapshot. The tested Linux release reports `blood 0.0.23 (#304e45c1, store vintage #ce5d0f30)`. The reference Linux executable requires x86-64-v3. If the host lacks AVX2/BMI2, use the checked-in browser artifacts or a compatible build host.
+[Setup](../tools/setup.sh) verifies the SHA-256 digests of the [Blood release](../tools/install-blood.sh) and the Clang and linker package. The full setup also checks the Bloodshot commit, its own Blood lock and the Linux wgpu archive. The SDK supplies compiler tools only. Full link-time optimization avoids the path-dependent partitioning seen with ThinLTO. The Wasm target remains `wasm32-unknown-unknown`, without WASI imports. `WASM_SDK` can point to an equivalent unpacked SDK for an offline build. A different compiler may change the binary. City and mesh streams use the same pinned `fflate` encoder on all hosts. The tested Linux release reports `blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)`. We use SDK 33 because Blood flags a loop-vectorization bug in SDK 35’s Clang 23.1.6. The reference Linux executable requires x86-64-v3. If the host lacks AVX2/BMI2, use the checked-in browser artifacts or a compatible build host.
 
-For engine work with no film dependencies, install Bash, Git, curl, tar, gzip, standard build tools and a C compiler, then run the following.
+For engine work with no film dependencies, install Bash, curl, tar, gzip, standard build tools and Clang 16 or newer, then run the following.
 
 ```sh
 npm run setup -- --engine-only

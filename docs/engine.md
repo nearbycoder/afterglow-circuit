@@ -1,6 +1,6 @@
 # Engine architecture and API
 
-[Blood](https://blood-lang.org/) owns the skating simulation, contact resolution, movement events, combo economy, contract progression, pose rig, world constructors, resident paths, camera matrices and surface baking. Its exports are the boundary between the browser and native builds. See [the pinned FFI guide](https://github.com/anomalyco/blood/blob/v0.0.23/docs/guide/ffi.md).
+[Blood](https://blood-lang.org/) owns the skating simulation, contact resolution, movement events, combo economy, contract progression, pose rig, world constructors, resident paths, camera matrices and surface baking. Its exports are the boundary between the browser and native builds. See [the pinned FFI guide](https://github.com/anomalyco/blood/blob/v0.0.28/docs/guide/ffi.md).
 
 The project uses two platform hosts. The browser loads a self-contained Wasm module and TypeScript game client. Linux links the native static library to a WebKit web process extension. Both use the same TypeScript input, gameplay presentation, rendering, storage and audio code. Bloodshot is an offline asset tool.
 
